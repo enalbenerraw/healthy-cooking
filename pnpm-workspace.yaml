@@ -3,13 +3,9 @@ packages:
   - "tracker"
   - "packages/*"
 
-allowBuilds:
-  esbuild: set this to true or false
-  sharp: set this to true or false
-
-# Postinstall build scripts pnpm 10+ requires to be explicitly allow-listed.
-# esbuild and sharp are both pulled in by Astro and need their native binaries
+# pnpm 11 requires postinstall build scripts to be explicitly allowlisted.
+# esbuild and sharp are pulled in by Astro and need their native binaries
 # unpacked at install time; without this the site build fails.
-onlyBuiltDependencies:
-  - esbuild
-  - sharp
+allowBuilds:
+  esbuild: true
+  sharp: true
