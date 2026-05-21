@@ -1,7 +1,7 @@
 # Healthy Cooking — Project Plan
 
 **Status:** Planning, no code yet.
-**Last updated:** 2026-05-21 (Phase 2 complete)
+**Last updated:** 2026-05-21 (Phase 3 complete)
 **Owner:** Blane Warrene
 
 A single repo that holds the writing, research, and recipes for a healthy-cooking
@@ -291,10 +291,17 @@ These live in `discovery/src/sites.ts` so they can be updated in code review.
 - `scripts/setup-whisper.sh` clones, builds, and downloads the base.en model
 - CI now type-checks the tracker on every push
 
-**Phase 3 — Tracker, live mode (1 sitting)**
-- Service-account Sheets client
-- Confirm prompt + edit affordance
-- First real meal logged
+**Phase 3 — Tracker, live mode ✅ (complete 2026-05-21)**
+- Service-account Sheets client using `google-auth-library` + REST fetch
+  (no heavyweight `googleapis` metapackage)
+- Service account JSON stored in macOS Keychain, not on disk
+- Header row auto-initialized on first write
+- `[y/n/edit]` confirmation prompt; `edit` opens `$EDITOR` on a JSON
+  tempfile and parses back
+- New flags: `--test` (writes to `SHEETS_ID_TEST`), `--yes` (skip prompt)
+- `--dry-run` default flipped from true to false; explicit `--dry-run`
+  keeps the safe path
+- `docs/google-sheets-setup.md` walks through Google Cloud setup end-to-end
 
 **Phase 3.5 — Recipe discovery, CLI (2 sittings)**
 - `discovery/` workspace

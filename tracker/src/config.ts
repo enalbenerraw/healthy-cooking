@@ -25,6 +25,7 @@ export const WHISPER_MODEL = join(REPO_ROOT, 'vendor', 'whisper.cpp', 'models', 
 const KEYCHAIN_SERVICE: Record<string, string> = {
   ANTHROPIC_API_KEY: 'healthy-cooking/anthropic',
   FDC_API_KEY: 'healthy-cooking/fdc',
+  GOOGLE_SHEETS_CREDENTIALS_JSON: 'healthy-cooking/google-sheets',
 };
 
 const keychainCache: Record<string, string | null> = {};

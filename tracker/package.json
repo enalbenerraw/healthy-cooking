@@ -11,6 +11,7 @@
     "@anthropic-ai/sdk": "^0.90.0",
     "@healthy-cooking/shared": "workspace:*",
     "dotenv": "^16.4.0",
+    "google-auth-library": "^9.14.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {

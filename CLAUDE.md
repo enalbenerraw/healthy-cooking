@@ -6,15 +6,14 @@ sequence — this file holds only the conventions.
 
 ## Current phase
 
-**Phase 2 complete.** Tracker CLI in `tracker/` with dry-run mode:
-record (sox) → whisper.cpp → parse (Claude Haiku 4.5 via `messages.parse()`
-+ Zod) → USDA FDC lookup → print the row it would write. Shared TypeScript
-types live in `packages/shared/`. CI type-checks tracker and site.
+**Phase 3 complete.** Tracker writes to Google Sheets via a service-account.
+Default flow: voice/text → parse → FDC lookup → `[y/n/edit]` confirm →
+append to `SHEETS_ID`. `--test` swaps in `SHEETS_ID_TEST`. `--dry-run`
+never touches Sheets. Service account JSON stored in Keychain alongside
+the other secrets.
 
-Next: **Phase 3 — Tracker, live mode.** Service-account Google Sheets
-client, `[y/n/edit]` confirmation prompt, first real meal logged. The
-`--dry-run` flag stops being the default; an explicit `--dry-run` keeps
-the safe path available.
+Next: **Phase 3.5 — Recipe discovery CLI** (or Phase 4 — publish the
+site to Cloudflare/Vercel — both are unblocked).
 
 ## Working with the site
 
@@ -28,16 +27,26 @@ the safe path available.
 ## Working with the tracker
 
 - `pnpm log --help` — usage
-- `pnpm log --dry-run --text "..."` — full parse + FDC lookup, no mic/whisper
-- `pnpm log --dry-run` — full flow including voice (requires `sox` + whisper.cpp)
+- `pnpm log --dry-run --text "..."` — parse + FDC lookup, no Sheets call
+- `pnpm log --test --text "..."` — writes to `SHEETS_ID_TEST`
+- `pnpm log` — default: voice → parse → FDC → confirm → `SHEETS_ID`
 - `pnpm --filter tracker check` — TypeScript check
-- First-time setup: `bash scripts/setup-secrets.sh` (stores keys in macOS Keychain),
-  then `bash scripts/setup-whisper.sh` (clones + builds whisper.cpp, downloads model)
-- Required secrets: `ANTHROPIC_API_KEY`, `FDC_API_KEY`. The tracker resolves
-  these in order: env var → macOS Keychain → error. On macOS, prefer Keychain
-  (`scripts/setup-secrets.sh`) over plaintext `.env`. Keychain service names
-  are `healthy-cooking/anthropic` and `healthy-cooking/fdc` — if you add a new
-  secret, update the `KEYCHAIN_SERVICE` map in `tracker/src/config.ts`.
+- First-time setup: `bash scripts/setup-secrets.sh` (stores all three keys
+  in Keychain), then `bash scripts/setup-whisper.sh` (builds whisper.cpp).
+  For Google Sheets specifically, follow `docs/google-sheets-setup.md`.
+- Required secrets: `ANTHROPIC_API_KEY`, `FDC_API_KEY`,
+  `GOOGLE_SHEETS_CREDENTIALS_JSON`. The tracker resolves each in order:
+  env var → macOS Keychain → error. On macOS, prefer Keychain over
+  plaintext `.env`. Keychain service names are `healthy-cooking/anthropic`,
+  `healthy-cooking/fdc`, `healthy-cooking/google-sheets`. When adding a new
+  secret: update the `KEYCHAIN_SERVICE` map in `tracker/src/config.ts` and
+  add a prompt step in `scripts/setup-secrets.sh`.
+- Required non-secret env (in `.env`): `SHEETS_ID`, optionally
+  `SHEETS_ID_TEST` and `SHEETS_TAB`.
+- **SDK auto-env-read gotcha:** Any SDK that "auto-reads from env" silently
+  bypasses the Keychain fallback. Always pass secrets explicitly:
+  `new Anthropic({ apiKey: requireEnv('ANTHROPIC_API_KEY') })`,
+  `new GoogleAuth({ credentials: JSON.parse(requireEnv(...)) })`.
 - Model: **`claude-haiku-4-5`** (bare alias — do not append a date suffix).
 - Structured output: **always** via `client.messages.parse()` + Zod's
   `zodOutputFormat` (`@anthropic-ai/sdk/helpers/zod`). Do not regress to
