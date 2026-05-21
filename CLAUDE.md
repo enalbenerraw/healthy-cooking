@@ -31,8 +31,13 @@ the safe path available.
 - `pnpm log --dry-run --text "..."` — full parse + FDC lookup, no mic/whisper
 - `pnpm log --dry-run` — full flow including voice (requires `sox` + whisper.cpp)
 - `pnpm --filter tracker check` — TypeScript check
-- First-time setup: `bash scripts/setup-whisper.sh` (clones + builds whisper.cpp, downloads model)
-- Required env vars in `.env`: `ANTHROPIC_API_KEY`, `FDC_API_KEY`
+- First-time setup: `bash scripts/setup-secrets.sh` (stores keys in macOS Keychain),
+  then `bash scripts/setup-whisper.sh` (clones + builds whisper.cpp, downloads model)
+- Required secrets: `ANTHROPIC_API_KEY`, `FDC_API_KEY`. The tracker resolves
+  these in order: env var → macOS Keychain → error. On macOS, prefer Keychain
+  (`scripts/setup-secrets.sh`) over plaintext `.env`. Keychain service names
+  are `healthy-cooking/anthropic` and `healthy-cooking/fdc` — if you add a new
+  secret, update the `KEYCHAIN_SERVICE` map in `tracker/src/config.ts`.
 - Model: **`claude-haiku-4-5`** (bare alias — do not append a date suffix).
 - Structured output: **always** via `client.messages.parse()` + Zod's
   `zodOutputFormat` (`@anthropic-ai/sdk/helpers/zod`). Do not regress to
