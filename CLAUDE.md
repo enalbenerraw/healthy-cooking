@@ -6,11 +6,23 @@ sequence — this file holds only the conventions.
 
 ## Current phase
 
-**Phase 0 complete.** Repo skeleton in place. No application code yet.
+**Phase 1 complete.** Astro 5 site under `/site` reads from `/content` via the
+Content Layer `glob` loader. Three collections (article, research, recipe)
+with Zod schemas. First article + first recipe published. GitHub Action
+type-checks and builds on every push.
 
-Next: **Phase 1 — Content + site.** Astro scaffold under `/site` with Zod
-schemas enforcing content frontmatter, plus one real article and one real
-recipe to prove the pipeline.
+Next: **Phase 2 — Tracker, dry-run mode.** `tracker/` workspace with
+`pnpm log --dry-run`: record audio, whisper.cpp transcribe, Claude Haiku
+parse, USDA FDC lookup, print the row it *would* write. No Sheets call yet.
+
+## Working with the site
+
+- `pnpm dev` — Astro dev server (HMR for content + components)
+- `pnpm build` — static build into `site/dist/`
+- `pnpm check` — TypeScript + Astro type-check
+- Adding content: copy a file from `/content/_templates/` into the
+  appropriate collection dir, fill the frontmatter, write the body.
+- A bad frontmatter fails the build (Zod). That's intentional.
 
 ## Repo layout (planned — see PROJECT.md §5 for the full tree)
 

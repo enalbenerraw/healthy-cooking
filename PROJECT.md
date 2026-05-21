@@ -1,7 +1,7 @@
 # Healthy Cooking — Project Plan
 
 **Status:** Planning, no code yet.
-**Last updated:** 2026-05-21
+**Last updated:** 2026-05-21 (Phase 1 complete)
 **Owner:** Blane Warrene
 
 A single repo that holds the writing, research, and recipes for a healthy-cooking
@@ -272,13 +272,15 @@ These live in `discovery/src/sites.ts` so they can be updated in code review.
 - pnpm workspace, .gitignore, CLAUDE.md, README, .env.example
 - `git init`, private GitHub repo at github.com/enalbenerraw/healthy-cooking, pushed
 
-**Phase 1 — Content + site (1–2 sittings)**
-- Astro scaffold under `/site`
-- Content collections with Zod schemas for article/research/recipe
-- Frontmatter templates in `/content/_templates`
-- Site filters `published: true`
-- One real article, one real recipe to prove the pipeline
-- GitHub Action: build site on push (don't deploy yet)
+**Phase 1 — Content + site ✅ (complete 2026-05-21)**
+- Astro 5 scaffold under `/site`, Content Layer `glob` loader reading from `/content`
+- Content collections with Zod schemas for article/research/recipe; recipe
+  schema enforces `source.url` when `subtype` is adapted/found
+- Frontmatter templates in `/content/_templates/`
+- Site filters `published: true` everywhere
+- First article (`welcome.md`) and first recipe (sheet-pan lemon-herb
+  chicken with kale and white beans) both published
+- GitHub Action: type-check + build on push/PR, uploads `dist` artifact
 
 **Phase 2 — Tracker, dry-run mode (2 sittings)**
 - `pnpm log --dry-run` records, transcribes, parses, looks up nutrition, prints
