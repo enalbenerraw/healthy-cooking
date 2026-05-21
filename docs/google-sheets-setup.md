@@ -16,49 +16,60 @@ API call errors with a pointer to both setup scripts.
 
 ---
 
-## Path A — User OAuth (recommended)
+## Path A — Service-account impersonation (no JSON key on disk)
 
-### A1. Create (or pick) a Google Cloud project and enable the Sheets API
+This path uses a service account for identity but never downloads its key.
+You authenticate to Google as yourself via `gcloud`; gcloud holds a refresh
+token for your user identity and mints short-lived SA access tokens on
+demand. The tracker calls the Sheets API as the SA.
 
-1. Open https://console.cloud.google.com and create a project (or pick an
-   existing one). Note the **project ID**.
-2. With that project selected, open
-   https://console.cloud.google.com/apis/library/sheets.googleapis.com → **Enable**.
+> **Why not pure user OAuth?** The default ADC OAuth client is registered
+> only for Google Cloud APIs. The Sheets API is a Workspace API, so
+> requesting the `spreadsheets` scope via plain `gcloud auth
+> application-default login` gets blocked. Impersonation is Google's
+> documented workaround.
 
-### A2. Create the log sheet
+### A1. Create the project, enable the Sheets API, create the SA
 
-1. Open https://sheets.google.com and create a new blank sheet.
-2. Name it "Healthy Cooking Log".
-3. Copy the **sheet ID** from the URL — the part between `/d/` and `/edit`.
-4. (Recommended) Create a second sheet for safe testing — its ID becomes `SHEETS_ID_TEST`.
+1. https://console.cloud.google.com → create project. Note the **project ID**.
+2. https://console.cloud.google.com/apis/library/sheets.googleapis.com → **Enable**.
+3. https://console.cloud.google.com/iam-admin/serviceaccounts → **+ Create service account**.
+   Name: `tracker-cli`. Skip the "Grant access to project" step. Click **Done**.
+   Note the SA's email: `tracker-cli@<project-id>.iam.gserviceaccount.com`.
 
-> The sheet must be in (or shared into) the Google account you'll log in as
-> next step. Since you're creating it from your own Google account, you're
-> already covered.
+### A2. Create the log sheet and share with the SA
 
-### A3. Authenticate via gcloud
+1. https://sheets.google.com → new sheet → name it "Healthy Cooking Log".
+2. Copy the **sheet ID** from the URL (between `/d/` and `/edit`).
+3. **Share** → paste the SA email from A1 step 3 → **Editor** access → uncheck "Notify people".
+4. (Recommended) Repeat for a second test sheet → `SHEETS_ID_TEST`.
 
-1. Install gcloud if you don't have it:
+### A3. Authenticate via gcloud with impersonation
+
+1. Install gcloud if needed:
    ```sh
    brew install --cask google-cloud-sdk
    ```
-2. Run the setup helper:
+2. Run:
    ```sh
    bash scripts/setup-gcloud-adc.sh
    ```
-   It walks you through `gcloud auth application-default login` with the
-   right OAuth scopes, then sets the quota project. A browser will open.
+   It will:
+   - Make sure you're logged in to gcloud as yourself (browser flow if not)
+   - Prompt for the SA email and project ID from A1
+   - Grant your user `roles/iam.serviceAccountTokenCreator` on the SA
+     (falls back to Console instructions if you don't have IAM admin)
+   - Run `gcloud auth application-default login --impersonate-service-account=...`
+     with the spreadsheets scope (impersonation unblocks it)
+   - Set the quota project
 
 ### A4. Wire up `.env`
 
 ```sh
-# in .env at repo root
 SHEETS_ID=<id from step A2>
 SHEETS_ID_TEST=<test sheet id, optional>
+# Leave GOOGLE_SHEETS_CREDENTIALS_JSON blank/omitted — code falls through to ADC.
 ```
-
-Leave `GOOGLE_SHEETS_CREDENTIALS_JSON` blank or omit it entirely — the
-code will fall through to ADC.
 
 ### A5. First write
 
