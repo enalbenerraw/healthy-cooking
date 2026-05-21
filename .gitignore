@@ -1,0 +1,35 @@
+# OS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Node
+node_modules/
+*.log
+pnpm-debug.log*
+
+# Build outputs
+dist/
+.astro/
+
+# Caches
+.cache/
+tracker/.cache/
+
+# Secrets
+.env
+.env.local
+.env.*.local
+.secrets/
+
+# Claude Code — user-local settings only; shared .claude/settings.json is tracked
+.claude/settings.local.json
+
+# Audio clips (recorded by the tracker)
+*.wav
+
+# whisper.cpp (built locally; managed by scripts/setup-whisper.sh)
+vendor/whisper.cpp/

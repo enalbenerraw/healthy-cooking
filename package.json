@@ -1,0 +1,14 @@
+{
+  "name": "healthy-cooking",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Articles, research, recipes, and a voice-driven food tracker.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "echo 'site not built yet — see PROJECT.md Phase 1' && exit 1",
+    "build": "echo 'site not built yet — see PROJECT.md Phase 1' && exit 1",
+    "log": "echo 'tracker not built yet — see PROJECT.md Phase 2' && exit 1"
+  }
+}
