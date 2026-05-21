@@ -1,6 +1,9 @@
 # OS
 .DS_Store
 
+# App-specific folder metadata (Ulysses, etc.)
+.Ulysses-*.plist
+
 # Editors
 .vscode/
 .idea/
