@@ -1,130 +1,152 @@
 # Google Sheets setup (Phase 3)
 
-One-time setup so the tracker can append meal rows to a Google Sheet. Takes
-about 10 minutes the first time. You only do this once.
+One-time setup so the tracker can append meal rows to a Google Sheet. Pick
+**one** of two auth paths. The code supports both; resolution order is:
 
-## What we're building
+1. `GOOGLE_SHEETS_CREDENTIALS_JSON` env var or Keychain entry → service account
+2. Application Default Credentials → user-OAuth via `gcloud auth application-default login`
 
-```
-Tracker CLI ──(service-account auth)──► Google Sheets API ──► your meal log
-```
+If you set up both, the service account wins. If neither is set up, the first
+API call errors with a pointer to both setup scripts.
 
-A **service account** is a non-human Google identity. We give it permission to
-edit one specific sheet (not your whole Drive), and the tracker authenticates
-as it. No browser OAuth flow, no token refresh — just a JSON key file.
+| Path | Key on disk? | Browser flow? | Extra tooling | Notes |
+|---|---|---|---|---|
+| **A. User OAuth (gcloud ADC)** | No (refresh token in `~/.config/gcloud/`) | Yes, once | `gcloud` CLI (~700MB via Homebrew) | Cleanest "no service-account key" story. Sheet is shared with your personal Gmail. Best for a single-user setup like ours. |
+| **B. Service account key** | Yes (in Keychain) | No | None beyond what's already set up | Portable across machines (just import the same JSON). No gcloud dependency. Long-lived key — rotate quarterly. |
 
-## Steps
+---
 
-### 1. Create (or pick) a Google Cloud project
+## Path A — User OAuth (recommended)
 
-1. Open https://console.cloud.google.com.
-2. Top bar → project picker → **New Project**.
-3. Name it something like `healthy-cooking-tracker`. No organization needed
-   for personal use.
-4. Wait ~10 seconds for the project to provision.
+### A1. Create (or pick) a Google Cloud project and enable the Sheets API
 
-### 2. Enable the Sheets API on that project
+1. Open https://console.cloud.google.com and create a project (or pick an
+   existing one). Note the **project ID**.
+2. With that project selected, open
+   https://console.cloud.google.com/apis/library/sheets.googleapis.com → **Enable**.
 
-1. With your new project selected, go to
-   https://console.cloud.google.com/apis/library/sheets.googleapis.com
-2. Click **Enable**.
-
-### 3. Create a service account
-
-1. Go to https://console.cloud.google.com/iam-admin/serviceaccounts.
-2. **+ Create service account**.
-3. Name: `tracker-cli`. Click **Create and continue**.
-4. Skip the "Grant this service account access to project" step (we don't
-   need project-level roles — we'll share individual sheets instead).
-5. Click **Done**.
-
-### 4. Download a JSON key for that service account
-
-1. In the service accounts list, click the one you just created.
-2. **Keys** tab → **Add key** → **Create new key** → **JSON** → **Create**.
-3. A JSON file downloads to your Mac (`tracker-cli-xxxxxxxx.json` or similar).
-4. Note the **service account email** — it looks like
-   `tracker-cli@your-project-id.iam.gserviceaccount.com`. You'll need it in
-   step 6.
-
-### 5. Create the log sheet
+### A2. Create the log sheet
 
 1. Open https://sheets.google.com and create a new blank sheet.
-2. Name it something like **Healthy Cooking Log**.
-3. Copy the **sheet ID** from the URL — it's the part between `/d/` and
-   `/edit`. Example:
+2. Name it "Healthy Cooking Log".
+3. Copy the **sheet ID** from the URL — the part between `/d/` and `/edit`.
+4. (Recommended) Create a second sheet for safe testing — its ID becomes `SHEETS_ID_TEST`.
+
+> The sheet must be in (or shared into) the Google account you'll log in as
+> next step. Since you're creating it from your own Google account, you're
+> already covered.
+
+### A3. Authenticate via gcloud
+
+1. Install gcloud if you don't have it:
+   ```sh
+   brew install --cask google-cloud-sdk
    ```
-   https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit
-                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-                                          this is your SHEETS_ID
+2. Run the setup helper:
+   ```sh
+   bash scripts/setup-gcloud-adc.sh
    ```
-4. (Optional but recommended) Create a second sheet for testing — same
-   process. Its ID becomes `SHEETS_ID_TEST`.
+   It walks you through `gcloud auth application-default login` with the
+   right OAuth scopes, then sets the quota project. A browser will open.
 
-### 6. Share the sheet with the service account
-
-1. In the sheet, click **Share** (top right).
-2. Paste the service account email from step 4.
-3. Give it **Editor** access. Uncheck "Notify people" (it's a robot).
-4. Click **Share**.
-
-Do this for the test sheet too if you made one.
-
-### 7. Tell the tracker where the sheet is
-
-Add the sheet ID(s) to `.env` at the repo root (not secrets — these are
-fine in `.env`):
+### A4. Wire up `.env`
 
 ```sh
-SHEETS_ID=1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789
-SHEETS_ID_TEST=1ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210
+# in .env at repo root
+SHEETS_ID=<id from step A2>
+SHEETS_ID_TEST=<test sheet id, optional>
 ```
 
-### 8. Store the service account key in Keychain
+Leave `GOOGLE_SHEETS_CREDENTIALS_JSON` blank or omit it entirely — the
+code will fall through to ADC.
 
-```sh
-bash scripts/setup-secrets.sh
-```
-
-When it prompts for the Google Sheets JSON file, paste the path to the
-file you downloaded in step 4 (the script handles `~` expansion). It will:
-
-- Read the file's contents
-- Store them in Keychain (service name: `healthy-cooking/google-sheets`)
-- Print the service account email back to you (handy if you didn't note it
-  in step 4)
-- Tell you it's now safe to delete the JSON file from your Mac
-
-**Delete the JSON file after this step.** The secret is in Keychain;
-keeping a copy on disk defeats the purpose.
-
-### 9. First write
-
-Smoke test against the test sheet first if you made one:
+### A5. First write
 
 ```sh
 pnpm log --test --text "a banana"
 ```
 
-It will:
-- Parse, look up the banana in USDA FDC
-- Show you the row it's about to write
-- Ask `Log to TEST sheet? [y/n/edit]`
-- Type `y` → row appears in your test sheet
-- The first write will also create the header row at the top
+---
 
-If that works, drop `--test` and log a real meal:
+## Path B — Service account key
+
+Original Phase 3 design. Use this if:
+
+- You don't want to install gcloud
+- You want to use the tracker from a machine where you can't run a browser
+- You want a credential that lives in Keychain rather than `~/.config/gcloud/`
+
+### B1. Create the project + enable the Sheets API
+
+Same as A1.
+
+### B2. Create a service account
+
+1. Go to https://console.cloud.google.com/iam-admin/serviceaccounts.
+2. **+ Create service account**.
+3. Name: `tracker-cli`. Click **Create and continue**.
+4. **Skip** the "Grant this service account access to project" step —
+   we'll grant access per-sheet instead.
+5. Click **Done**.
+
+### B3. Download a JSON key
+
+1. Click the new service account → **Keys** tab → **Add key** → **Create new key** → **JSON** → **Create**.
+2. A JSON file downloads. Note the service account email
+   (`tracker-cli@<project-id>.iam.gserviceaccount.com`).
+
+### B4. Create the log sheet + share with the service account
+
+1. Create the sheet at https://sheets.google.com.
+2. **Share** → paste the service account email → **Editor** access → uncheck "Notify people".
+
+### B5. Import the JSON into Keychain, then delete the file
 
 ```sh
-pnpm log --text "two scrambled eggs and a slice of sourdough toast for breakfast"
+bash scripts/setup-secrets.sh
 ```
+
+When it prompts for the Google Sheets JSON path, paste the path to the
+file you downloaded in step B3. It will:
+
+- Read the file's contents into Keychain (service: `healthy-cooking/google-sheets`)
+- Print the service account email back so you can verify it matches the share in B4
+- Remind you to delete the on-disk JSON
+
+**Delete the JSON file** after this step. The secret is in Keychain;
+keeping a copy on disk defeats the purpose.
+
+### B6. Wire up `.env` and write
+
+Same as A4 + A5.
+
+---
+
+## Verifying which path is active at runtime
+
+The tracker prints which auth mode it's using on the first Sheets call. If
+you set up both, the service account wins.
+
+To force ADC even when a Keychain entry exists, temporarily unset:
+
+```sh
+security delete-generic-password -a "$USER" -s "healthy-cooking/google-sheets"
+```
+
+---
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `Sheets API 403 (permission denied)` | You didn't share the sheet with the service account email, or you shared it as Viewer. | Re-share with **Editor** access. |
-| `Sheets API 404` | `SHEETS_ID` is wrong or the sheet was deleted. | Re-copy the ID from the sheet URL. |
-| `GOOGLE_SHEETS_CREDENTIALS_JSON is not set` | Keychain entry missing. | Re-run `bash scripts/setup-secrets.sh`. |
-| `... is missing client_email or private_key` | You imported the wrong JSON file (e.g. an OAuth client, not a service account key). | Re-download the JSON from the service account's **Keys** tab. |
-| Rows appear under a tab named "Sheet1" but you wanted "Log" | The tracker writes to the first tab by default. | Rename the tab to "Log", or set `SHEETS_TAB=Log` in `.env`. |
+| `Sheets API 403 (permission denied)` | Sheet not shared with the right identity. | Path A: share with your personal Gmail. Path B: share with service account email (Editor). |
+| `Sheets API 404` | `SHEETS_ID` is wrong. | Re-copy the ID from the sheet URL (the part between `/d/` and `/edit`). |
+| `No Google credentials available` | Neither path is set up. | Run `bash scripts/setup-gcloud-adc.sh` or `bash scripts/setup-secrets.sh`. |
+| `GOOGLE_SHEETS_CREDENTIALS_JSON is missing client_email or private_key` | Imported the wrong JSON file (OAuth client, not service account key). | Re-download from the service account's **Keys** tab in IAM. |
+| Rows land under "Sheet1" but you wanted "Log" | Tracker writes to first tab by default. | Rename the tab to "Log", or set `SHEETS_TAB=Log` in `.env`. |
+| `requires a billing account` or quota warnings on Path A | ADC has no quota project set. | `gcloud auth application-default set-quota-project YOUR_PROJECT_ID` |
+
+## Rotating credentials
+
+- **Path A:** `gcloud auth application-default revoke && bash scripts/setup-gcloud-adc.sh`
+- **Path B:** In Cloud Console → Service Accounts → your SA → Keys → delete the old key → create a new one → `bash scripts/setup-secrets.sh` to import → delete the JSON

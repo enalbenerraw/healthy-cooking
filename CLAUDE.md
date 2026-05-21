@@ -31,16 +31,22 @@ site to Cloudflare/Vercel — both are unblocked).
 - `pnpm log --test --text "..."` — writes to `SHEETS_ID_TEST`
 - `pnpm log` — default: voice → parse → FDC → confirm → `SHEETS_ID`
 - `pnpm --filter tracker check` — TypeScript check
-- First-time setup: `bash scripts/setup-secrets.sh` (stores all three keys
-  in Keychain), then `bash scripts/setup-whisper.sh` (builds whisper.cpp).
-  For Google Sheets specifically, follow `docs/google-sheets-setup.md`.
-- Required secrets: `ANTHROPIC_API_KEY`, `FDC_API_KEY`,
-  `GOOGLE_SHEETS_CREDENTIALS_JSON`. The tracker resolves each in order:
-  env var → macOS Keychain → error. On macOS, prefer Keychain over
-  plaintext `.env`. Keychain service names are `healthy-cooking/anthropic`,
-  `healthy-cooking/fdc`, `healthy-cooking/google-sheets`. When adding a new
-  secret: update the `KEYCHAIN_SERVICE` map in `tracker/src/config.ts` and
-  add a prompt step in `scripts/setup-secrets.sh`.
+- First-time setup: `bash scripts/setup-secrets.sh` (stores keys in
+  Keychain), then `bash scripts/setup-whisper.sh` (builds whisper.cpp).
+  For Google Sheets specifically, follow `docs/google-sheets-setup.md` —
+  it documents two interchangeable auth paths (gcloud user ADC vs
+  service-account key in Keychain).
+- Required Anthropic + USDA secrets: `ANTHROPIC_API_KEY`, `FDC_API_KEY`
+  resolve env var → Keychain → error. Keychain services:
+  `healthy-cooking/anthropic`, `healthy-cooking/fdc`. When adding a new
+  secret, update `KEYCHAIN_SERVICE` in `tracker/src/config.ts` and add
+  a prompt step in `scripts/setup-secrets.sh`.
+- Google Sheets auth resolves: `GOOGLE_SHEETS_CREDENTIALS_JSON` env or
+  Keychain (service account) → Application Default Credentials (user OAuth
+  via `gcloud auth application-default login`). If both are set up, the
+  service account wins. The `sheets.ts` module catches the
+  "Could not load the default credentials" error and rewrites it to point
+  at both setup scripts.
 - Required non-secret env (in `.env`): `SHEETS_ID`, optionally
   `SHEETS_ID_TEST` and `SHEETS_TAB`.
 - **SDK auto-env-read gotcha:** Any SDK that "auto-reads from env" silently

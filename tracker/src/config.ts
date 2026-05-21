@@ -56,17 +56,24 @@ function readFromKeychain(envName: string): string | undefined {
 }
 
 /**
- * Resolve a secret. Tries the environment first (so .env, CI secrets, and
- * shell exports all work transparently), then falls back to macOS Keychain.
- * The error message tells the user exactly which `security` command to run
- * if they want to store the missing key in Keychain.
+ * Resolve a secret if present. Tries the environment first (so .env, CI
+ * secrets, and shell exports work transparently), then falls back to macOS
+ * Keychain. Returns undefined if neither has it — callers that can fall
+ * back further (e.g. sheets.ts to gcloud ADC) use this; callers that need
+ * the value use requireEnv() instead.
  */
-export function requireEnv(name: string): string {
+export function tryEnv(name: string): string | undefined {
   const fromEnv = process.env[name];
   if (fromEnv) return fromEnv;
+  return readFromKeychain(name);
+}
 
-  const fromKeychain = readFromKeychain(name);
-  if (fromKeychain) return fromKeychain;
+/**
+ * Like tryEnv() but throws with a helpful hint if the secret is missing.
+ */
+export function requireEnv(name: string): string {
+  const value = tryEnv(name);
+  if (value) return value;
 
   const service = KEYCHAIN_SERVICE[name];
   const hint = service

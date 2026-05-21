@@ -39,7 +39,7 @@ a Google Sheet, enriched with USDA FoodData Central nutrition data.
 | 4   | Tracker stack    | TypeScript / Node                            | Shares language with Astro site; single toolchain                                              |
 | 5   | Speech-to-text   | whisper.cpp locally                          | Free, private, fast on Apple Silicon                                                           |
 | 6   | Site generator   | Astro                                        | Content collections + Zod schemas catch bad frontmatter at build time                          |
-| 7   | Sheets auth      | Service account                              | No browser flow, no token refresh, ideal for CLI                                               |
+| 7   | Sheets auth      | User OAuth (gcloud ADC) primary, service-account key as fallback | WIF doesn't fit a personal Mac CLI (no OIDC issuer); ADC is the actual "no long-lived key" path. SA key in Keychain remains a portable backup. |
 | 8   | Meal parsing     | LLM-only (Claude Haiku, structured output)   | \~$0.001/meal, robust to natural phrasing                                                      |
 | 9   | Repo visibility  | Private on GitHub                            | Matches "private first" posture                                                                |
 | 10  | Nutrition source | USDA FoodData Central (api.nal.usda.gov/fdc) | Authoritative, free, well-documented (note: FDA does *not* publish a nutrition API; USDA does) |

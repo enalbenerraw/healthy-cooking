@@ -1,6 +1,6 @@
 import { GoogleAuth } from 'google-auth-library';
 import type { MealRow } from '@healthy-cooking/shared';
-import { requireEnv } from './config.js';
+import { requireEnv, tryEnv } from './config.js';
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
 
@@ -27,34 +27,72 @@ interface ServiceAccountCredentials {
 }
 
 let auth: GoogleAuth | undefined;
+let authMode: 'service-account' | 'adc' | undefined;
 
+/**
+ * Build a GoogleAuth instance. Resolution order:
+ *   1. GOOGLE_SHEETS_CREDENTIALS_JSON (env or Keychain) → service-account JWT auth
+ *   2. Application Default Credentials → user-OAuth refresh tokens from
+ *      `gcloud auth application-default login` (or any other ADC source)
+ *
+ * If neither is set, construction succeeds but the first API call throws.
+ * getAccessToken() catches that and rewrites the error to point the user
+ * at scripts/setup-secrets.sh or scripts/setup-gcloud-adc.sh.
+ */
 function getAuth(): GoogleAuth {
   if (!auth) {
-    const raw = requireEnv('GOOGLE_SHEETS_CREDENTIALS_JSON');
-    let credentials: ServiceAccountCredentials;
-    try {
-      credentials = JSON.parse(raw) as ServiceAccountCredentials;
-    } catch {
-      throw new Error(
-        'GOOGLE_SHEETS_CREDENTIALS_JSON is set but not valid JSON. ' +
-          'Re-run scripts/setup-secrets.sh to re-import the service account file.',
-      );
+    const raw = tryEnv('GOOGLE_SHEETS_CREDENTIALS_JSON');
+    if (raw) {
+      let credentials: ServiceAccountCredentials;
+      try {
+        credentials = JSON.parse(raw) as ServiceAccountCredentials;
+      } catch {
+        throw new Error(
+          'GOOGLE_SHEETS_CREDENTIALS_JSON is set but not valid JSON. ' +
+            'Re-run scripts/setup-secrets.sh to re-import the service account file.',
+        );
+      }
+      if (!credentials.client_email || !credentials.private_key) {
+        throw new Error(
+          'GOOGLE_SHEETS_CREDENTIALS_JSON is missing client_email or private_key — ' +
+            'not a service account key file?',
+        );
+      }
+      auth = new GoogleAuth({ credentials, scopes: SCOPES });
+      authMode = 'service-account';
+    } else {
+      // ADC: auto-discovers ~/.config/gcloud/application_default_credentials.json,
+      // GOOGLE_APPLICATION_CREDENTIALS, GCE/GKE metadata, etc.
+      auth = new GoogleAuth({ scopes: SCOPES });
+      authMode = 'adc';
     }
-    if (!credentials.client_email || !credentials.private_key) {
-      throw new Error(
-        'GOOGLE_SHEETS_CREDENTIALS_JSON is missing client_email or private_key — ' +
-          'not a service account key file?',
-      );
-    }
-    auth = new GoogleAuth({ credentials, scopes: SCOPES });
   }
   return auth;
 }
 
+export function getAuthMode(): 'service-account' | 'adc' | undefined {
+  return authMode;
+}
+
 async function getAccessToken(): Promise<string> {
-  // GoogleAuth.getAccessToken() resolves to string | null | undefined.
-  // (The {token, res} object shape is AuthClient.getAccessToken(), not this one.)
-  const token = await getAuth().getAccessToken();
+  let token: string | null | undefined;
+  try {
+    token = await getAuth().getAccessToken();
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (
+      msg.includes('Could not load the default credentials') ||
+      msg.includes('Application Default Credentials')
+    ) {
+      throw new Error(
+        'No Google credentials available. Set up one of:\n' +
+          '  • Service account (key in Keychain):  bash scripts/setup-secrets.sh\n' +
+          '  • User OAuth via gcloud ADC:          bash scripts/setup-gcloud-adc.sh\n' +
+          'See docs/google-sheets-setup.md for the full walkthrough.',
+      );
+    }
+    throw err;
+  }
   if (!token) throw new Error('Could not obtain Google access token');
   return token;
 }
