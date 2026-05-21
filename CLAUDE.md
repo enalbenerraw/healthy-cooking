@@ -6,14 +6,15 @@ sequence — this file holds only the conventions.
 
 ## Current phase
 
-**Phase 1 complete.** Astro 5 site under `/site` reads from `/content` via the
-Content Layer `glob` loader. Three collections (article, research, recipe)
-with Zod schemas. First article + first recipe published. GitHub Action
-type-checks and builds on every push.
+**Phase 2 complete.** Tracker CLI in `tracker/` with dry-run mode:
+record (sox) → whisper.cpp → parse (Claude Haiku 4.5 via `messages.parse()`
++ Zod) → USDA FDC lookup → print the row it would write. Shared TypeScript
+types live in `packages/shared/`. CI type-checks tracker and site.
 
-Next: **Phase 2 — Tracker, dry-run mode.** `tracker/` workspace with
-`pnpm log --dry-run`: record audio, whisper.cpp transcribe, Claude Haiku
-parse, USDA FDC lookup, print the row it *would* write. No Sheets call yet.
+Next: **Phase 3 — Tracker, live mode.** Service-account Google Sheets
+client, `[y/n/edit]` confirmation prompt, first real meal logged. The
+`--dry-run` flag stops being the default; an explicit `--dry-run` keeps
+the safe path available.
 
 ## Working with the site
 
@@ -23,6 +24,22 @@ parse, USDA FDC lookup, print the row it *would* write. No Sheets call yet.
 - Adding content: copy a file from `/content/_templates/` into the
   appropriate collection dir, fill the frontmatter, write the body.
 - A bad frontmatter fails the build (Zod). That's intentional.
+
+## Working with the tracker
+
+- `pnpm log --help` — usage
+- `pnpm log --dry-run --text "..."` — full parse + FDC lookup, no mic/whisper
+- `pnpm log --dry-run` — full flow including voice (requires `sox` + whisper.cpp)
+- `pnpm --filter tracker check` — TypeScript check
+- First-time setup: `bash scripts/setup-whisper.sh` (clones + builds whisper.cpp, downloads model)
+- Required env vars in `.env`: `ANTHROPIC_API_KEY`, `FDC_API_KEY`
+- Model: **`claude-haiku-4-5`** (bare alias — do not append a date suffix).
+- Structured output: **always** via `client.messages.parse()` + Zod's
+  `zodOutputFormat` (`@anthropic-ai/sdk/helpers/zod`). Do not regress to
+  raw tool-use forcing — `messages.parse()` validates against the schema
+  and returns `parsed_output` typed.
+- Nutrition rule: if FDC returns no match, write `null` to the row, never
+  guess. Log the miss for the user to fix manually.
 
 ## Repo layout (planned — see PROJECT.md §5 for the full tree)
 

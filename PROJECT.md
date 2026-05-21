@@ -1,7 +1,7 @@
 # Healthy Cooking — Project Plan
 
 **Status:** Planning, no code yet.
-**Last updated:** 2026-05-21 (Phase 1 complete)
+**Last updated:** 2026-05-21 (Phase 2 complete)
 **Owner:** Blane Warrene
 
 A single repo that holds the writing, research, and recipes for a healthy-cooking
@@ -282,11 +282,14 @@ These live in `discovery/src/sites.ts` so they can be updated in code review.
   chicken with kale and white beans) both published
 - GitHub Action: type-check + build on push/PR, uploads `dist` artifact
 
-**Phase 2 — Tracker, dry-run mode (2 sittings)**
-- `pnpm log --dry-run` records, transcribes, parses, looks up nutrition, prints
-  the row it *would* write. No Sheets call yet.
-- whisper.cpp setup script
-- USDA FDC client + caching of common lookups
+**Phase 2 — Tracker, dry-run mode ✅ (complete 2026-05-21)**
+- `tracker/` workspace + `packages/shared/` types package
+- `pnpm log --dry-run` records (sox) → transcribes (whisper.cpp) → parses
+  (Claude Haiku 4.5 via `messages.parse()` + Zod schema) → looks up nutrition
+  (USDA FoodData Central with disk cache) → prints the row(s) it would write
+- `--text "..."` flag bypasses recording/transcription for testing
+- `scripts/setup-whisper.sh` clones, builds, and downloads the base.en model
+- CI now type-checks the tracker on every push
 
 **Phase 3 — Tracker, live mode (1 sitting)**
 - Service-account Sheets client

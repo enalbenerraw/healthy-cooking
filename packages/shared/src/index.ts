@@ -1,0 +1,47 @@
+// Types shared across the tracker, discovery, and (eventually) site workspaces.
+// Keep this module dependency-free so any workspace can import it cheaply.
+
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+export interface MealItem {
+  name: string;
+  qty: number;
+  unit: string;
+}
+
+export interface ParsedMeal {
+  meal_type: MealType;
+  items: MealItem[];
+}
+
+export interface FdcNutrients {
+  kcal?: number;
+  protein_g?: number;
+  carbs_g?: number;
+  fat_g?: number;
+  fiber_g?: number;
+}
+
+export interface FdcFood {
+  fdc_id: number;
+  description: string;
+  data_type: string;
+  nutrients: FdcNutrients;
+}
+
+/** One row in the Google Sheet log. Null nutrients = FDC lookup miss; never fabricate. */
+export interface MealRow {
+  timestamp: string;
+  meal_type: MealType;
+  item: string;
+  qty: number;
+  unit: string;
+  kcal: number | null;
+  protein_g: number | null;
+  carbs_g: number | null;
+  fat_g: number | null;
+  fiber_g: number | null;
+  fdc_id: number | null;
+  fdc_description: string | null;
+  raw_transcript: string;
+}

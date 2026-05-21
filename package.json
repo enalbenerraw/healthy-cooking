@@ -11,6 +11,7 @@
     "build": "pnpm --filter site build",
     "check": "pnpm --filter site check",
     "preview": "pnpm --filter site preview",
-    "log": "echo 'tracker not built yet — see PROJECT.md Phase 2' && exit 1"
+    "log": "pnpm --filter tracker log",
+    "log:check": "pnpm --filter tracker check"
   }
 }
