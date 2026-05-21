@@ -60,8 +60,12 @@ gcloud auth application-default login \
   --impersonate-service-account="$SA_EMAIL" \
   --scopes=openid,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/spreadsheets
 
-gcloud auth application-default set-quota-project "$PROJECT_ID"
-echo "✓ Quota project set to: $PROJECT_ID"
+# Note: `gcloud auth application-default set-quota-project` rejects ADC
+# configured with impersonation ("not user credentials"). That's fine —
+# quota for impersonated SA calls is billed to the SA's home project
+# automatically. Skip the call to avoid the noisy error.
+echo "ℹ︎  Skipping set-quota-project (impersonation-shaped ADC doesn't accept it;"
+echo "   quota is billed to the SA's home project automatically)."
 
 echo
 echo "✓ ADC + service-account impersonation configured."
