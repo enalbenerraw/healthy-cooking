@@ -47,8 +47,10 @@ let client: Anthropic | undefined;
 
 function getClient(): Anthropic {
   if (!client) {
-    requireEnv('ANTHROPIC_API_KEY');
-    client = new Anthropic();
+    // Pass apiKey explicitly so the Keychain fallback in requireEnv() is
+    // honored — `new Anthropic()` with no arg would auto-read process.env
+    // and miss the Keychain-only path.
+    client = new Anthropic({ apiKey: requireEnv('ANTHROPIC_API_KEY') });
   }
   return client;
 }
