@@ -17,7 +17,8 @@ recipe to prove the pipeline.
 - `/content` — markdown source of truth (articles, research, recipes)
 - `/site` — Astro static site (Phase 1)
 - `/tracker` — CLI food logger (Phase 2+)
-- `/packages/shared` — TypeScript types shared between site and tracker
+- `/discovery` — CLI recipe discovery (Phase 3.5; writes drafts to `/content/recipes/adapted/`)
+- `/packages/shared` — TypeScript types shared across workspaces
 - `/scripts` — setup scripts (whisper.cpp, etc.)
 
 ## Conventions
@@ -35,6 +36,11 @@ fails or is ambiguous, surface that to the user; do not fabricate values.
 **Citations.** Anything not original (research, adapted recipes, found
 recipes) requires a populated `source:` block in its frontmatter (author, url,
 license) before it can be published.
+
+**Discovery drafts.** Recipes pulled by the discovery CLI always land as
+`published: false` in `/content/recipes/adapted/`. Never republish the source's
+prose verbatim; ingredient lists (facts) are fine. Respect `robots.txt` and
+per-host rate limits when fetching; cache by URL with a TTL.
 
 **Protein preferences (user-specific).** When suggesting, discovering, or
 adapting recipes:
