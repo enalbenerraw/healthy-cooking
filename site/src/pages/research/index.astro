@@ -1,0 +1,26 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const entries = (
+  await getCollection('research', (entry) => entry.data.published)
+).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+
+<BaseLayout title="Research · Healthy Cooking">
+  <h1>Research</h1>
+  {
+    entries.length === 0 ? (
+      <p>No research notes published yet.</p>
+    ) : (
+      <ul class="index">
+        {entries.map((entry) => (
+          <li>
+            <a href={`/research/${entry.id}`}>{entry.data.title}</a>
+            <p class="summary">{entry.data.summary}</p>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</BaseLayout>

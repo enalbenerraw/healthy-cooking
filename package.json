@@ -7,8 +7,10 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "echo 'site not built yet — see PROJECT.md Phase 1' && exit 1",
-    "build": "echo 'site not built yet — see PROJECT.md Phase 1' && exit 1",
+    "dev": "pnpm --filter site dev",
+    "build": "pnpm --filter site build",
+    "check": "pnpm --filter site check",
+    "preview": "pnpm --filter site preview",
     "log": "echo 'tracker not built yet — see PROJECT.md Phase 2' && exit 1"
   }
 }

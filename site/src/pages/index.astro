@@ -1,0 +1,74 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const isPublished = (entry: { data: { published: boolean } }) => entry.data.published;
+const byDateDesc = (a: { data: { date: Date } }, b: { data: { date: Date } }) =>
+  b.data.date.valueOf() - a.data.date.valueOf();
+
+const articles = (await getCollection('articles', isPublished)).sort(byDateDesc);
+const recipes = (await getCollection('recipes', isPublished)).sort(byDateDesc);
+const research = (await getCollection('research', isPublished)).sort(byDateDesc);
+---
+
+<BaseLayout
+  title="Healthy Cooking"
+  description="Articles, recipes, and research on healthy home cooking."
+>
+  <h1>Healthy Cooking</h1>
+  <p>Articles, recipes, and research on healthy home cooking.</p>
+
+  {
+    articles.length > 0 && (
+      <section>
+        <h2>
+          <a href="/articles">Articles</a>
+        </h2>
+        <ul class="index">
+          {articles.slice(0, 3).map((entry) => (
+            <li>
+              <a href={`/articles/${entry.id}`}>{entry.data.title}</a>
+              <p class="summary">{entry.data.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    recipes.length > 0 && (
+      <section>
+        <h2>
+          <a href="/recipes">Recipes</a>
+        </h2>
+        <ul class="index">
+          {recipes.slice(0, 3).map((entry) => (
+            <li>
+              <a href={`/recipes/${entry.id}`}>{entry.data.title}</a>
+              <p class="summary">{entry.data.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    research.length > 0 && (
+      <section>
+        <h2>
+          <a href="/research">Research</a>
+        </h2>
+        <ul class="index">
+          {research.slice(0, 3).map((entry) => (
+            <li>
+              <a href={`/research/${entry.id}`}>{entry.data.title}</a>
+              <p class="summary">{entry.data.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</BaseLayout>

@@ -1,0 +1,44 @@
+---
+import { type CollectionEntry, getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('research', (entry) => entry.data.published);
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'research'>;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<BaseLayout title={entry.data.title} description={entry.data.summary}>
+  <article>
+    <header>
+      <h1>{entry.data.title}</h1>
+      <p class="meta">
+        <time datetime={entry.data.date.toISOString()}>
+          {entry.data.date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          })}
+        </time>
+        {entry.data.tags.length > 0 && <span> · {entry.data.tags.join(', ')}</span>}
+      </p>
+      <p class="source">
+        Source:
+        <a href={entry.data.source.url} rel="noopener">
+          {entry.data.source.author || entry.data.source.url}
+        </a>
+      </p>
+    </header>
+    <Content />
+  </article>
+</BaseLayout>
