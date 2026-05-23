@@ -23,18 +23,17 @@ short bullets; three takeaways; light CTA. Attach the photo.
 ```
 I logged a meal by talking last night. It was in my food log before I sat down to eat.
 
-Spent ~5 hours this week building a personal healthy-cooking system:
+Spent ~5 hours this week building a personal healthy-cooking setup:
 
-→ Voice → meal → Google Sheet (with USDA FoodData Central nutrition data)
-→ Markdown content store with strict frontmatter, validated at build
-→ Static site that filters to a published flag — no copy-paste between the two
+→ Talk to my laptop → a Google Sheet with calories and macros from the USDA
+→ All my writing in one folder of plain text files. The system rejects anything missing the basics like date or topic.
+→ A website that only shows pieces I've marked public — no copy-paste between the two.
 
 Three things I learned:
 
 1. Building was faster than evaluating off-the-shelf options.
-2. The full system runs at ~$0.06/month at 60 meals.
-3. The hardest design call wasn't about AI — it was using gcloud impersonation
-   for Google Sheets instead of a long-lived service-account key.
+2. The full setup runs at ~$0.06/month at 60 meals.
+3. The hardest decision wasn't about the AI — it was where access keys live. They're in the Mac's secure storage, not in files on disk. Matters the day someone walks off with your laptop.
 
 Writing about this as it evolves — building, cooking, mistakes, recipes.
 First post is up: https://blanewarrene.substack.com/
@@ -57,7 +56,7 @@ it was in my food log before i sat down to eat
 
 5 hours of build time, $0.06/month to run
 
-speak a meal → claude parses it → USDA looks up nutrition → row in a google sheet
+speak a meal → claude figures out what i ate → USDA fills in the calories and macros → row in a google sheet
 
 first post is up:
 https://blanewarrene.substack.com/
@@ -85,23 +84,23 @@ thread on what i built and why 👇
 
 nothing connected. things got lost.
 
-so i built one repo that fixes all of it.
+so i built one tidy place that handles all of it.
 ```
 
 ```
 3/ the meal logger is the part i'm most excited about:
 
-mic → whisper.cpp (local) → claude haiku → USDA FDC → confirm → google sheet
+press a key → talk → press a key to stop. my laptop turns the audio into text on its own. claude reads the sentence and pulls out what i ate. USDA fills in the nutrition.
 
-speech never leaves the device. only structured text goes to claude. USDA is the only nutrition source — i never let the model invent values when the lookup misses.
+audio never leaves my machine. the AI never invents calories — if USDA has no match, i fill it in by hand.
 ```
 
 ```
 4/ what it took:
 
-→ ~5 hours from empty directory to working pipeline
-→ $0.06/month at 60 meals (haiku parsing; everything else free-tier)
-→ no long-lived API keys on disk (keychain + short-lived gcloud impersonation)
+→ ~5 hours from empty folder to the first logged meal
+→ $0.06/month at 60 meals (the AI parsing is the only paid piece)
+→ no permanent access keys on disk — everything sensitive lives in the mac's secure storage
 ```
 
 ```
@@ -120,9 +119,9 @@ next post is the recipe for the fettucine above.
 **Tone:** warmer, personal-network voice. ~90 words. Attach the photo.
 
 ```
-Spent this week building something I've wanted for years: a personal healthy-cooking system.
+Spent this week building something I've wanted for years: a personal healthy-cooking setup.
 
-The new piece is a meal logger I built that I just talk to. "I had homemade fettucine with shrimp," and it lands in a Google Sheet with USDA nutrition data, all in about 30 seconds. The whole system replaces three apps for me and runs for about six cents a month.
+The new piece is a meal logger I just talk to. "I had homemade fettucine with shrimp," and it lands in a Google Sheet with calories and macros from the USDA's nutrition database, all in about 30 seconds. The whole setup replaces three apps for me and runs for about six cents a month.
 
 Wrote the first post about it — including the photo of last night's dinner:
 
@@ -139,9 +138,9 @@ caption sets context and points to bio link.
 ```
 Gluten-free homemade fettucine with shrimp in extra-virgin olive oil 🍤
 
-This was the first meal logged by my new voice-driven food tracker — speak a meal, it lands in a Google Sheet with USDA nutrition data, all in about 30 seconds.
+This was the first meal logged by my new talk-to-it food tracker — speak a meal, it lands in a Google Sheet with calories and macros from the USDA's nutrition database, all in about 30 seconds.
 
-Built the whole system this week (~5 hours, $0.06/month to run) and started writing about it. Cooking, building, the occasional mistake.
+Built the whole setup this week (~5 hours, $0.06/month to run) and started writing about it. Cooking, building, the occasional mistake.
 
 Link in bio.
 
