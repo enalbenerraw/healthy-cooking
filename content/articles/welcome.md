@@ -40,7 +40,7 @@ Four pieces. Three of them work today.
 
 The meal logger is the part I'm most excited about. Here's what it actually feels like:
 
-I press a key, say something like *"two scrambled eggs and a slice of sourdough toast with butter,"* and press a key to stop. My Mac Mini turns the audio into text on its own — that audio never leaves the machine. A small AI named Claude reads the sentence and figures out what I ate, how much I ate, and roughly how much it weighs in grams. The USDA's nutrition database provides calorie, protein, carb, fat, and fiber information for each item. I see what's about to be saved, accept or correct it, and it lands in the sheet.
+I press a key, say something like *"two scrambled eggs and a slice of sourdough toast with butter,"* and press a key to stop. My Mac Mini turns the audio into text on its own — that audio never leaves the machine. A small AI named Claude reads the sentence and figures out what I ate, how much I ate, and a reasonable estimate of its weight in grams. The USDA's nutrition database provides calorie, protein, carb, fat, and fiber information for each item. I see what's about to be saved, accept or correct it, and it lands in the sheet.
 
 If the USDA doesn't have a match for something, I see that and fill it in by hand — the AI is never allowed to invent nutrition numbers. Every row passes through my eyes before it gets logged.
 
