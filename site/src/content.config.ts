@@ -29,6 +29,16 @@ const researchSchema = z.object({
   summary: z.string(),
 });
 
+// A loggable ingredient line. Present in recipes you cook often enough to
+// want exact-portion tracking; the tracker reads these directly and skips
+// the AI-grams-estimation step.
+const ingredientSchema = z.object({
+  name: z.string(),
+  qty: z.number().positive(),
+  unit: z.string(),
+  grams: z.number().positive(),
+});
+
 const recipeSchema = z
   .object({
     title: z.string(),
@@ -39,6 +49,10 @@ const recipeSchema = z
     tags: z.array(z.string()).default([]),
     source: sourceSchema.optional(),
     summary: z.string(),
+    // Optional structured block read by the tracker's --recipe path.
+    // Prose-only recipes can omit it entirely.
+    meal_type: z.enum(['breakfast', 'lunch', 'dinner', 'snack']).optional(),
+    ingredients: z.array(ingredientSchema).optional(),
   })
   .refine(
     (data) =>

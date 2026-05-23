@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import Anthropic from '@anthropic-ai/sdk';
 import { parseArgs } from 'node:util';
-import type { MealRow } from '@healthy-cooking/shared';
+import type { MealRow, ParsedMeal } from '@healthy-cooking/shared';
 import { lookupFood } from './fdc.js';
 import { formatNutrients, pad } from './format.js';
 import { parseMeal } from './parse.js';
 import { ask, editJson } from './prompt.js';
+import { loadRecipe, recipeToParsedMeal } from './recipe.js';
 import { recordMeal } from './record.js';
 import { appendRows } from './sheets.js';
 import { transcribe } from './transcribe.js';
@@ -18,8 +19,11 @@ Modes (mutually exclusive):
   --dry-run       Parse, look up nutrition, print the would-write rows.
                   Never touches Sheets.
 
-Input:
+Input (mutually exclusive):
+  (default)       Record voice from the mic and transcribe locally.
   --text "..."    Skip recording + whisper; use this string as the transcript.
+  --recipe <slug> Load content/recipes/original/<slug>.md and use its
+                  ingredients (exact grams, no AI estimation).
 
 Other:
   --yes           Skip the [y/n/edit] confirmation. Use with care.
@@ -28,6 +32,8 @@ Other:
 Examples:
   pnpm log --dry-run --text "two eggs and toast for breakfast"
   pnpm log --test    --text "a banana"
+  pnpm log --recipe sunday-scramble --dry-run    # exact portions, no AI
+  pnpm log:recipe sunday-scramble                # same, via script alias
   pnpm log                                       # voice → live sheet
 `;
 
@@ -85,6 +91,7 @@ async function main(): Promise<void> {
       test: { type: 'boolean', default: false },
       yes: { type: 'boolean', default: false },
       text: { type: 'string' },
+      recipe: { type: 'string' },
       help: { type: 'boolean', default: false },
     },
     allowPositionals: false,
@@ -97,16 +104,30 @@ async function main(): Promise<void> {
   if (values['dry-run'] && values.test) {
     throw new Error('--dry-run and --test are mutually exclusive.');
   }
+  if (values.text && values.recipe) {
+    throw new Error('--text and --recipe are mutually exclusive.');
+  }
 
-  // 1. Transcript (voice or --text)
-  const transcript = await getTranscript(values.text);
-
-  // 2. Structured parse via Claude Haiku 4.5
-  console.log('🤖 Parsing into structured items...');
-  const parsed = await parseMeal(transcript);
-  console.log(`   meal_type: ${parsed.meal_type}`);
-  for (const item of parsed.items) {
-    console.log(`     - ${item.qty} ${item.unit} ${item.name} (≈${item.grams}g)`);
+  // 1. Get ParsedMeal — from recipe file, or from voice/text via Claude.
+  let parsed: ParsedMeal;
+  let transcript: string;
+  if (values.recipe) {
+    const recipe = await loadRecipe(values.recipe);
+    console.log(`📖 Recipe: ${recipe.title} (${recipe.slug})`);
+    parsed = recipeToParsedMeal(recipe);
+    transcript = `[recipe:${recipe.slug}]`;
+    console.log(`   meal_type: ${parsed.meal_type}`);
+    for (const item of parsed.items) {
+      console.log(`     - ${item.qty} ${item.unit} ${item.name} (${item.grams}g exact)`);
+    }
+  } else {
+    transcript = await getTranscript(values.text);
+    console.log('🤖 Parsing into structured items...');
+    parsed = await parseMeal(transcript);
+    console.log(`   meal_type: ${parsed.meal_type}`);
+    for (const item of parsed.items) {
+      console.log(`     - ${item.qty} ${item.unit} ${item.name} (≈${item.grams}g)`);
+    }
   }
 
   // 3. USDA FoodData Central lookups

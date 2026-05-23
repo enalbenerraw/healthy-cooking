@@ -30,6 +30,10 @@ site to Cloudflare/Vercel — both are unblocked).
 - `pnpm log --dry-run --text "..."` — parse + FDC lookup, no Sheets call
 - `pnpm log --test --text "..."` — writes to `SHEETS_ID_TEST`
 - `pnpm log` — default: voice → parse → FDC → confirm → `SHEETS_ID`
+- `pnpm log:recipe <slug>` — load `content/recipes/original/<slug>.md`
+  and use its `ingredients` frontmatter directly (exact grams, no AI
+  estimation). Same `--test` / `--dry-run` / `--yes` flags apply.
+  Create new recipes from `content/_templates/repeating-meal.md`.
 - `pnpm --filter tracker check` — TypeScript check
 - First-time setup: `bash scripts/setup-secrets.sh` (stores keys in
   Keychain), then `bash scripts/setup-whisper.sh` (builds whisper.cpp).
