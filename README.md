@@ -4,23 +4,30 @@ A personal repo for healthy-cooking articles, research, and recipes, plus a CLI
 tool that turns voice-dictated meals into nutrition-enriched rows in a Google
 Sheet, sourced from USDA FoodData Central.
 
-**Status:** Phase 0 — repo skeleton only. See [PROJECT.md](./PROJECT.md) for the
-full plan, architecture, decisions log, and phased build sequence.
+**Status:** Phases 1–3 shipped. Site builds with Astro; the tracker turns
+voice-dictated meals into nutrition-enriched rows in Google Sheets. See
+[PROJECT.md](./PROJECT.md) for the full plan, architecture, decisions log,
+and phased build sequence.
 
 ## Quickstart
 
-Code lands in Phase 1+. Until then, this is a planning repo.
-
 ```sh
-# install dependencies (once workspaces exist — Phase 1)
-pnpm install
+pnpm install         # install workspace deps
 
-# develop the site (Phase 1)
-pnpm dev
+pnpm dev             # run the Astro site locally (HMR)
+pnpm build           # static build into site/dist/
 
-# log a meal (Phase 2+)
-pnpm log
+pnpm log             # voice → parse → FDC → confirm → live sheet
+pnpm log --dry-run --text "two eggs and toast for breakfast"
 ```
+
+First time logging a meal? Follow:
+
+- [docs/voice-logging.md](./docs/voice-logging.md) — full how-to for the
+  voice flow, the `--test` / `--dry-run` / `--text` / `--recipe`
+  variants, and troubleshooting.
+- [docs/google-sheets-setup.md](./docs/google-sheets-setup.md) — one-time
+  Google Sheets auth (pick service-account impersonation or a JSON key).
 
 ## Repository conventions
 
