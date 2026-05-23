@@ -7,6 +7,9 @@ export interface MealItem {
   name: string;
   qty: number;
   unit: string;
+  /** Total weight in grams for this row (qty × per-unit weight). Required so
+   * per-100g FDC nutrients can be scaled to the actual portion. */
+  grams: number;
 }
 
 export interface ParsedMeal {
@@ -36,6 +39,7 @@ export interface MealRow {
   item: string;
   qty: number;
   unit: string;
+  grams: number;
   kcal: number | null;
   protein_g: number | null;
   carbs_g: number | null;

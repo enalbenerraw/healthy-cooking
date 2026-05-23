@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "log": "tsx src/cli.ts",
+    "migrate:add-grams": "tsx scripts/migrate-add-grams.ts",
     "check": "tsc --noEmit"
   },
   "dependencies": {

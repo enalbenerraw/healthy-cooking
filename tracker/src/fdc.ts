@@ -26,6 +26,82 @@ interface FdcSearchResponse {
 }
 
 /**
+ * Crude singular-form stemmer so query "egg" matches description "Eggs, ..."
+ * and "banana" matches "Bananas, ...". Handles regular -s and -ies plurals;
+ * avoids stripping "ss" (cress, glass), "us" (asparagus), and short words.
+ */
+function stem(t: string): string {
+  if (t.length > 4 && t.endsWith('ies')) return t.slice(0, -3) + 'y';
+  if (t.length > 3 && t.endsWith('s') && !t.endsWith('ss') && !t.endsWith('us')) {
+    return t.slice(0, -1);
+  }
+  return t;
+}
+
+function tokenize(s: string): string[] {
+  return s
+    .toLowerCase()
+    .split(/[\s,()/\-]+/)
+    .filter((t) => t.length >= 2)
+    .map(stem);
+}
+
+// Sub-part qualifiers that, when present in the description but not the query,
+// signal a different food than what the user asked for ("egg white" vs "egg",
+// "banana powder" vs "banana"). Each such mismatch adds a -3 to the score.
+const SUBPART_WORDS = new Set([
+  'white', 'yolk', 'shell',
+  'powder', 'dried', 'dehydrated',
+  'concentrate', 'extract', 'syrup', 'paste',
+  'flour',
+]);
+
+/**
+ * Score a candidate description against the query.
+ *
+ *   +10 if the description's head noun (first token, stemmed) matches the
+ *       query's head noun (last token, stemmed). This captures "egg" → "Egg,
+ *       whole, raw" vs "Bagels, egg" — USDA descriptions are "<head>, <mods>"
+ *       and English noun compounds put the head last ("sourdough bread").
+ *   +5 per shared token (heavily weighted so a 2-token match wins over a
+ *       1-token match even with a few extras).
+ *   -1 per extra token the user didn't say.
+ *   -3 per sub-part qualifier the user didn't say (egg-WHITE, banana-POWDER).
+ */
+function scoreMatch(query: string, description: string): number {
+  const qTokens = tokenize(query);
+  const dTokens = tokenize(description);
+  if (qTokens.length === 0 || dTokens.length === 0) return -Infinity;
+
+  const qHead = qTokens[qTokens.length - 1];
+  const dHead = dTokens[0];
+  const headBonus = qHead === dHead ? 10 : 0;
+
+  const qSet = new Set(qTokens);
+  const dSet = new Set(dTokens);
+  let matches = 0;
+  let extras = 0;
+  let subpartPenalty = 0;
+  for (const t of dSet) {
+    if (qSet.has(t)) {
+      matches++;
+    } else {
+      extras++;
+      if (SUBPART_WORDS.has(t)) subpartPenalty += 3;
+    }
+  }
+
+  return headBonus + matches * 5 - extras - subpartPenalty;
+}
+
+function pickBestMatch<T extends { description: string }>(query: string, foods: T[]): T {
+  return [...foods]
+    .map((f, i) => ({ f, i, score: scoreMatch(query, f.description) }))
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    [0]!.f;
+}
+
+/**
  * Look up a food by free-text query. Returns the top match (Foundation +
  * SR Legacy preferred, since those are USDA's most reliable datasets), or
  * null if FDC has nothing. Cached by query to keep repeated lookups free.
@@ -46,7 +122,7 @@ export async function lookupFood(query: string): Promise<FdcFood | null> {
   url.searchParams.set('api_key', apiKey);
   url.searchParams.set('query', query);
   url.searchParams.set('dataType', 'Foundation,SR Legacy');
-  url.searchParams.set('pageSize', '5');
+  url.searchParams.set('pageSize', '10');
 
   const res = await fetch(url);
   if (!res.ok) {
@@ -60,7 +136,7 @@ export async function lookupFood(query: string): Promise<FdcFood | null> {
     return null;
   }
 
-  const top = data.foods[0];
+  const top = pickBestMatch(query, data.foods);
   const nutrients: FdcNutrients = {};
   for (const n of top.foodNutrients ?? []) {
     if (n.nutrientNumber === NUTRIENT_NUMBERS.kcal) nutrients.kcal = n.value;

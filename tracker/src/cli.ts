@@ -43,8 +43,18 @@ async function getTranscript(textArg: string | undefined): Promise<string> {
   return text;
 }
 
+/**
+ * FDC nutrients come back per 100g. Scale to the item's actual grams so the
+ * row reflects what was eaten — `kcal_row = kcal_per_100g * grams / 100`.
+ * Returns null for any nutrient the FDC entry didn't report.
+ */
+function scale(value: number | undefined, grams: number): number | null {
+  if (value === undefined) return null;
+  return Math.round((value * grams) / 100 * 10) / 10;
+}
+
 function buildRow(
-  item: { name: string; qty: number; unit: string },
+  item: { name: string; qty: number; unit: string; grams: number },
   parsed: { meal_type: MealRow['meal_type'] },
   food: Awaited<ReturnType<typeof lookupFood>>,
   timestamp: string,
@@ -56,11 +66,12 @@ function buildRow(
     item: item.name,
     qty: item.qty,
     unit: item.unit,
-    kcal: food?.nutrients.kcal ?? null,
-    protein_g: food?.nutrients.protein_g ?? null,
-    carbs_g: food?.nutrients.carbs_g ?? null,
-    fat_g: food?.nutrients.fat_g ?? null,
-    fiber_g: food?.nutrients.fiber_g ?? null,
+    grams: item.grams,
+    kcal: scale(food?.nutrients.kcal, item.grams),
+    protein_g: scale(food?.nutrients.protein_g, item.grams),
+    carbs_g: scale(food?.nutrients.carbs_g, item.grams),
+    fat_g: scale(food?.nutrients.fat_g, item.grams),
+    fiber_g: scale(food?.nutrients.fiber_g, item.grams),
     fdc_id: food?.fdc_id ?? null,
     fdc_description: food?.description ?? null,
     raw_transcript: transcript,
@@ -95,7 +106,7 @@ async function main(): Promise<void> {
   const parsed = await parseMeal(transcript);
   console.log(`   meal_type: ${parsed.meal_type}`);
   for (const item of parsed.items) {
-    console.log(`     - ${item.qty} ${item.unit} ${item.name}`);
+    console.log(`     - ${item.qty} ${item.unit} ${item.name} (≈${item.grams}g)`);
   }
 
   // 3. USDA FoodData Central lookups

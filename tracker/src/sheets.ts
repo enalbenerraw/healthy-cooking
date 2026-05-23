@@ -4,12 +4,13 @@ import { requireEnv, tryEnv } from './config.js';
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
 
-const HEADER_ROW = [
+export const HEADER_ROW = [
   'timestamp',
   'meal_type',
   'item',
   'qty',
   'unit',
+  'grams',
   'kcal',
   'protein_g',
   'carbs_g',
@@ -19,6 +20,10 @@ const HEADER_ROW = [
   'fdc_description',
   'raw_transcript',
 ];
+
+// Last column letter for the sheet range, derived from HEADER_ROW length.
+// 14 columns → 'N'. Kept derived so adding columns doesn't drift.
+const LAST_COL = String.fromCharCode('A'.charCodeAt(0) + HEADER_ROW.length - 1);
 
 interface ServiceAccountCredentials {
   client_email: string;
@@ -74,7 +79,7 @@ export function getAuthMode(): 'service-account' | 'adc' | undefined {
   return authMode;
 }
 
-async function getAccessToken(): Promise<string> {
+export async function getAccessToken(): Promise<string> {
   let token: string | null | undefined;
   try {
     token = await getAuth().getAccessToken();
@@ -98,22 +103,41 @@ async function getAccessToken(): Promise<string> {
 }
 
 /**
- * Pick a target tab name: env override `SHEETS_TAB` wins; otherwise read
- * the spreadsheet's first sheet (whatever name Google gave it — "Sheet1"
- * by default for an empty new sheet, or "Log" if the user renamed it).
+ * Resolve the target tab: env override `SHEETS_TAB` wins; otherwise the
+ * spreadsheet's first sheet. Returns both the title (for A1 range refs)
+ * and the numeric `sheetId` (gid; required by batchUpdate requests like
+ * insertDimension).
  */
-async function resolveTabName(spreadsheetId: string): Promise<string> {
-  if (process.env.SHEETS_TAB) return process.env.SHEETS_TAB;
+export async function resolveTab(
+  spreadsheetId: string,
+): Promise<{ title: string; sheetId: number }> {
   const token = await getAccessToken();
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title`;
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title,sheets.properties.sheetId`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw await sheetsError(res, 'reading sheet metadata');
-  const data = (await res.json()) as { sheets?: Array<{ properties?: { title?: string } }> };
-  const title = data.sheets?.[0]?.properties?.title;
-  if (!title) throw new Error('Spreadsheet has no sheets/tabs?');
-  return title;
+  const data = (await res.json()) as {
+    sheets?: Array<{ properties?: { title?: string; sheetId?: number } }>;
+  };
+  const sheets = data.sheets ?? [];
+
+  const wantTitle = process.env.SHEETS_TAB;
+  if (wantTitle) {
+    const match = sheets.find((s) => s.properties?.title === wantTitle);
+    if (!match?.properties || match.properties.sheetId === undefined) {
+      throw new Error(`SHEETS_TAB="${wantTitle}" set but no tab with that name in the spreadsheet.`);
+    }
+    return { title: wantTitle, sheetId: match.properties.sheetId };
+  }
+
+  const first = sheets[0];
+  if (!first?.properties?.title || first.properties.sheetId === undefined) {
+    throw new Error('Spreadsheet has no sheets/tabs?');
+  }
+  return { title: first.properties.title, sheetId: first.properties.sheetId };
+}
+
+async function resolveTabName(spreadsheetId: string): Promise<string> {
+  return (await resolveTab(spreadsheetId)).title;
 }
 
 async function sheetsError(res: Response, context: string): Promise<Error> {
@@ -137,7 +161,7 @@ async function sheetsError(res: Response, context: string): Promise<Error> {
 
 async function ensureHeaderRow(spreadsheetId: string, tab: string): Promise<void> {
   const token = await getAccessToken();
-  const range = `${encodeURIComponent(tab)}!A1:M1`;
+  const range = `${encodeURIComponent(tab)}!A1:${LAST_COL}1`;
   const getRes = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}`,
     { headers: { Authorization: `Bearer ${token}` } },
@@ -145,7 +169,11 @@ async function ensureHeaderRow(spreadsheetId: string, tab: string): Promise<void
   if (!getRes.ok) throw await sheetsError(getRes, 'reading header row');
   const data = (await getRes.json()) as { values?: unknown[][] };
   const existing = data.values?.[0] ?? [];
-  if (existing.length > 0 && existing[0] === 'timestamp') return;
+  // Rewrite if missing, shorter than HEADER_ROW (old schema), or first cell
+  // is unexpected. Same-length headers with matching first cell are left alone.
+  const looksCurrent =
+    existing.length === HEADER_ROW.length && existing[0] === 'timestamp';
+  if (looksCurrent) return;
 
   const putRes = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueInputOption=RAW`,
@@ -168,6 +196,7 @@ function rowToValues(row: MealRow): (string | number | null)[] {
     row.item,
     row.qty,
     row.unit,
+    row.grams,
     row.kcal,
     row.protein_g,
     row.carbs_g,
@@ -198,7 +227,7 @@ export async function appendRows(rows: MealRow[], opts: AppendOptions = {}): Pro
   await ensureHeaderRow(spreadsheetId, tab);
 
   const token = await getAccessToken();
-  const range = `${encodeURIComponent(tab)}!A:M`;
+  const range = `${encodeURIComponent(tab)}!A:${LAST_COL}`;
   const res = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {

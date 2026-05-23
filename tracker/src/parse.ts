@@ -29,6 +29,19 @@ const MealSchema = z.object({
           .describe(
             'Unit of measure: "piece" (default for countable foods like eggs, apples), "slice" (bread, cheese, deli meat), "cup", "tbsp", "tsp", "oz", "g", "ml", "fl oz".',
           ),
+        grams: z
+          .number()
+          .positive()
+          .describe(
+            'REQUIRED. Total weight in grams for this row (qty × per-unit weight). ' +
+              'Use common averages: large egg ≈ 50g, slice sandwich bread ≈ 28g, ' +
+              'slice sourdough/artisan ≈ 36g, bagel ≈ 105g, slice cheese ≈ 28g, ' +
+              'tbsp butter/oil ≈ 14g, tsp ≈ 5g, cup cooked rice ≈ 158g, ' +
+              'cup cooked pasta ≈ 140g, small apple ≈ 150g, medium banana ≈ 118g, ' +
+              'chicken breast ≈ 170g, fish fillet ≈ 113g, cup leafy greens ≈ 30g, ' +
+              'cup beverage ≈ 240g. Multiply by qty. For vague "a bowl of X" use a ' +
+              'reasonable typical serving (e.g., bowl of pasta ≈ 200g cooked).',
+          ),
       }),
     )
     .describe('Each food item the user actually said they ate.'),
@@ -41,7 +54,8 @@ Rules:
 - Use common cooking units. Prefer "slice" for bread/cheese/deli meats, "piece" for countable items (eggs, apples), "cup" or "tbsp" for measured volumes.
 - If a count isn't stated, use 1.
 - Treat indefinite articles ("a", "an") as quantity 1.
-- Return only what the user said they ate. Do not invent items, garnishes, or assumed sides.`;
+- Return only what the user said they ate. Do not invent items, garnishes, or assumed sides.
+- Always populate \`grams\` with your best estimate of the total weight for the row. This is required so the downstream tracker can scale per-100g nutrient data to the actual portion. If the description is vague (e.g. "a bowl of pasta"), use a reasonable typical serving rather than refusing.`;
 
 let client: Anthropic | undefined;
 
