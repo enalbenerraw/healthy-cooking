@@ -8,7 +8,8 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@healthy-cooking/shared": "workspace:*"
+    "@healthy-cooking/shared": "workspace:*",
+    "robots-parser": "^3.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
