@@ -1,6 +1,8 @@
 // Types shared across the tracker, discovery, and (eventually) site workspaces.
 // Keep this module dependency-free so any workspace can import it cheaply.
 
+export * from './discovery.js';
+
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
 export interface MealItem {
