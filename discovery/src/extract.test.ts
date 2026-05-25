@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { extractRecipes } from './extract.ts';
+import { extractRecipes } from './extract.js';
 
 const SOURCE = 'https://example.com/recipes/x';
 
