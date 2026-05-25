@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "discover": "tsx src/cli.ts",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "tsx --test src/extract.test.ts"
   },
   "dependencies": {
     "@healthy-cooking/shared": "workspace:*",
