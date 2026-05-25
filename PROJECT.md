@@ -125,7 +125,7 @@ healthy-cooking/
 │   └── package.json
 ├── discovery/                     # CLI recipe discovery (ingredients → drafts)
 │   ├── src/
-│   │   ├── cli.ts                 # entry — `pnpm find`
+│   │   ├── cli.ts                 # entry — `pnpm discover`
 │   │   ├── sources/
 │   │   │   ├── index.ts           # RecipeSource interface
 │   │   │   └── favorites.ts       # FavoriteSitesSource (v1)
@@ -195,7 +195,8 @@ sometimes, and the sheet is the source of truth.
 
 ## 8. Recipe discovery flow (ingredients → drafts)
 
-1. `pnpm find "lentils, kale, lemon" --type=main --proteins=chicken,tofu`
+1. `pnpm discover "lentils, kale, lemon" --type=main --proteins=chicken,tofu`
+   (renamed from `pnpm find` — `find` collides with pnpm's built-in `search` alias)
 2. Discovery CLI loads the favorite-sites list from `discovery/src/sites.ts`.
 3. For each site, fetch its sitemap (or RSS / category index, per the site
    entry's strategy), respecting `robots.txt` and a per-host rate limit. All
@@ -396,8 +397,12 @@ Future work, ordered roughly by likely value:
 
 ## Next step
 
-**Phase 0 ✅ complete.** Next is **Phase 1 — Content + site**: Astro scaffold
-under `/site`, content collections with Zod schemas for article/research/recipe,
-frontmatter templates in `/content/_templates`, GitHub Action to build the site
-on push (no deploy yet), and one real article + one real recipe to prove the
-pipeline.
+**Phases 0-3 ✅ complete.** Next is **Phase 3.5 — Recipe discovery, CLI**:
+scaffold `/discovery` as a pnpm workspace, build a `RecipeSource` interface
+with a `FavoriteSitesSource` v1 adapter, a robots.txt-aware fetcher with
+per-host rate limit + URL-keyed disk cache, a `schema.org/Recipe` JSON-LD
+extractor, ingredient-coverage + protein + dish-type ranking, and a draft
+writer that emits `published: false` markdown into
+`/content/recipes/adapted/`. Run end-to-end against the 10 favorite sites
+with a real ingredient query before declaring the phase complete. Phase 4
+(deploy the Astro site) is also unblocked and can run in parallel or after.

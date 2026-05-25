@@ -13,6 +13,8 @@
     "preview": "pnpm --filter site preview",
     "log": "pnpm --filter tracker log",
     "log:recipe": "pnpm --filter tracker log:recipe",
-    "log:check": "pnpm --filter tracker check"
+    "log:check": "pnpm --filter tracker check",
+    "discover": "pnpm --filter discovery discover",
+    "discover:check": "pnpm --filter discovery check"
   }
 }
