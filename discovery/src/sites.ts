@@ -17,21 +17,6 @@ export const FAVORITE_SITES: SiteEntry[] = [
     notes: 'Verified: 9/10 recipes per smoke test. Best-in-class JSON-LD.',
   },
   {
-    name: 'Love and Lemons',
-    host: 'loveandlemons.com',
-    baseUrl: 'https://www.loveandlemons.com',
-    strategy: { kind: 'sitemap' },
-    // URL filter is correct (recipes live at root: single-segment slugs),
-    // but see the deferred note below — extraction returns nothing from
-    // these pages today regardless.
-    urlPathPattern: /^\/[^/]+\/?$/,
-    notes:
-      'Phase 3.5 task 4: JSON-LD on recipe pages is @type:Article only — ' +
-      'no Recipe block, no recipeIngredient. Same blocker as brianlagerstrom. ' +
-      'Deferred until the extractor can scrape HTML ingredient lists or ' +
-      'the site adds Recipe schema.',
-  },
-  {
     name: 'Preppy Kitchen',
     host: 'preppykitchen.com',
     baseUrl: 'https://preppykitchen.com',
@@ -40,17 +25,6 @@ export const FAVORITE_SITES: SiteEntry[] = [
     // preppykitchen.com/valentines-day-sugar-cookies/.
     urlPathPattern: /^\/[^/]+\/?$/,
     notes: 'Verified Phase 3.5 task 4. Strong baking + dinners; clean JSON-LD.',
-  },
-  {
-    name: 'Brian Lagerstrom',
-    host: 'brianlagerstrom.com',
-    baseUrl: 'https://www.brianlagerstrom.com',
-    strategy: { kind: 'sitemap' },
-    notes:
-      'Phase 3.5 task 4: JSON-LD on recipe pages is @type:Article only — ' +
-      'no Recipe block, no ingredients exposed. v1 extractor can\'t use it. ' +
-      'Deferred until either the extractor learns to scrape HTML ingredient ' +
-      'lists or the site adds Recipe schema.',
   },
   {
     name: 'Billy Parisi',
@@ -113,17 +87,6 @@ export const FAVORITE_SITES: SiteEntry[] = [
     notes: 'Verified Phase 3.5 task 3 (10/10 yield). Inspiration/recipes entry path.',
   },
   {
-    name: 'Food Network',
-    host: 'foodnetwork.com',
-    baseUrl: 'https://www.foodnetwork.com',
-    strategy: { kind: 'sitemap' },
-    notes:
-      'Phase 3.5 task 4: sitemap.xml returns HTTP 403/Access Denied even ' +
-      'with a browser UA. Anti-scraping block. Not viable for v1 via ' +
-      'sitemap; would need an alternate ingestion path (e.g., RSS, search ' +
-      'API, or a different sitemap path if one is documented).',
-  },
-  {
     name: 'Bon Appétit',
     host: 'bonappetit.com',
     baseUrl: 'https://www.bonappetit.com',
@@ -135,5 +98,26 @@ export const FAVORITE_SITES: SiteEntry[] = [
     notes:
       'Verified Phase 3.5 task 4. Strong editorial; paywall on some content — ' +
       'JSON-LD may be partial on locked pages; flag the gap in drafts.',
+  },
+  {
+    name: 'Rainbow Plant Life',
+    host: 'rainbowplantlife.com',
+    baseUrl: 'https://rainbowplantlife.com',
+    strategy: {
+      // The site's recipe-index page renders its links via JavaScript, so a
+      // category-index walker would come up empty. The WordPress + Yoast
+      // post-sitemap.xml lists every blog post (which includes the recipes)
+      // and is well-formed.
+      kind: 'sitemap',
+      sitemapUrl: 'https://rainbowplantlife.com/post-sitemap.xml',
+    },
+    // Recipes live at root as single-segment slugs (same shape as
+    // preppykitchen). Some posts at this shape are cookbook promos or
+    // listicles, not recipes — JSON-LD extraction returns nothing on those.
+    urlPathPattern: /^\/[^/]+\/?$/,
+    notes:
+      'Vegan recipes; aligns with the protein-preference rule for ' +
+      'plant-based alternatives. Strong Recipe JSON-LD coverage with ' +
+      'detailed recipeIngredient arrays.',
   },
 ];

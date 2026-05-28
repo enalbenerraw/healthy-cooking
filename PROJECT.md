@@ -294,19 +294,22 @@ case-by-case before anything ships to the public site. Anything moving to
 `published: true` needs my own ingredient list edits and my own narrative;
 the original `source:` block stays for attribution.
 
-### Initial favorite sites (v1)
+### Active favorite sites (post-Phase 3.5)
 
 | Site | Notes |
 |---|---|
-| loveandlemons.com | Vegetable-forward; strong JSON-LD coverage |
-| jamieoliver.com/inspiration | Inspiration section as the entry path |
-| gordonramsay.com | Mostly meat-heavy; protein filter does real work here |
-| brianlagerstrom.com | Technique-driven; useful for adaptation candidates |
-| barefootcontessa.com | Classic; some recipes are blog posts vs structured |
+| seriouseats.com | Best-in-class technique notes; reliable JSON-LD |
 | preppykitchen.com | Strong baking + dinners; clean JSON-LD |
 | billyparisi.com | Italian-leaning; strong ingredient detail |
-| foodnetwork.com | Aggregator; JSON-LD is consistent across contributors |
+| barefootcontessa.com | Classic; structured JSON-LD on recipe pages |
+| gordonramsay.com | Meat-heavy; protein filter does real work here |
+| jamieoliver.com | Inspiration/recipes section as the entry path |
 | bonappetit.com | Strong editorial; paywall on some content |
+| rainbowplantlife.com | Vegan; strong Recipe JSON-LD with detailed ingredients |
+
+Removed during/after Phase 3.5 verification: loveandlemons,
+brianlagerstrom (both Article-only JSON-LD, no Recipe block),
+foodnetwork (sitemap HTTP 403 / anti-scraping).
 | seriouseats.com | Best-in-class technique notes; very reliable JSON-LD |
 
 These live in `discovery/src/sites.ts` so they can be updated in code review.
@@ -377,20 +380,20 @@ These live in `discovery/src/sites.ts` so they can be updated in code review.
 - ✅ Ingredient-coverage scoring + protein-preference filter + dish-type
   match (`rank.ts`); excluded proteins (beef/pork family) hard-dropped;
   +10 dish-type boost, +5 protein boost
-- ✅ Per-site fetch-strategy verification across all 10 favorites
+- ✅ Per-site fetch-strategy verification across the original 10 favorites
   (see `discovery/src/sites.ts` for per-site findings)
 - ✅ End-to-end run with `"chicken, rice"`: 27 URLs visited across 9 sites
-  (foodnetwork blocked), 20 recipes extracted, 17 kept after ranking,
-  3 dropped on the beef/pork rule
+  (foodnetwork blocked at the time), 20 recipes extracted, 17 kept after
+  ranking, 3 dropped on the beef/pork rule
 
-Site disposition after verification:
-- **Working (7):** seriouseats, preppykitchen, billyparisi, barefootcontessa,
-  gordonramsay, jamieoliver, bonappetit.
-- **Deferred — Article-only JSON-LD, no Recipe schema (2):** brianlagerstrom,
-  loveandlemons. Unblock requires either an HTML ingredient-list scraper or
-  the site adopting Recipe schema.
-- **Blocked — HTTP 403 anti-scraping on sitemap (1):** foodnetwork. Would
-  need an alternate ingestion path (search API, partner feed).
+Site list, post-verification — favorites now stands at **8 working sites**:
+seriouseats, preppykitchen, billyparisi, barefootcontessa, gordonramsay,
+jamieoliver, bonappetit, rainbowplantlife (added post-sweep as a vegan
+source for the plant-based-substitute path). Removed during/after the
+sweep: loveandlemons and brianlagerstrom (Article-only JSON-LD with no
+Recipe block), foodnetwork (sitemap HTTP 403 / anti-scraping). Future
+work could unblock the JSON-LD-Article sites with an HTML scraper
+extension and find an alternate ingestion path for foodnetwork.
 
 **Phase 4 — Publish the site (1 sitting)**
 - Cloudflare Pages or Vercel deploy
@@ -474,18 +477,18 @@ Future work, ordered roughly by likely value:
 
 ## Next step
 
-**Phases 0–3.5 ✅ complete.** Discovery ships end-to-end across 7 working
+**Phases 0–3.5 ✅ complete.** Discovery ships end-to-end across 8 working
 favorites (seriouseats, preppykitchen, billyparisi, barefootcontessa,
-gordonramsay, jamieoliver, bonappetit). Two more (brianlagerstrom,
-loveandlemons) are deferred behind an HTML-scraper extension; one
-(foodnetwork) is blocked by anti-scraping and would need an alternate
-ingestion path.
+gordonramsay, jamieoliver, bonappetit, rainbowplantlife). The three
+non-viable sites surfaced during verification (loveandlemons,
+brianlagerstrom, foodnetwork) have been removed from the active list.
 
 **Next: Phase 4 — deploy the Astro site** (Cloudflare Pages or Vercel,
 custom domain, robots/sitemap). Roughly 1 sitting.
 
 **Phase 5+ backlog items** (no dependency on Phase 4):
-- HTML ingredient-list scraper to unblock brianlagerstrom / loveandlemons
+- HTML ingredient-list scraper (would unblock Article-only JSON-LD sites
+  like loveandlemons / brianlagerstrom if re-added later)
 - `WebSearchSource` adapter (Tavily / Brave / Serper) to extend beyond
   the curated favorites list
 - `pnpm log --today` summary; weekly Sheet backup; iOS Shortcut endpoint
