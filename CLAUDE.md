@@ -6,10 +6,14 @@ sequence — this file holds only the conventions.
 
 ## Current phase
 
-**Phases 0–3.5 complete; Phase 4 code prep complete.** Site builds with
-`@astrojs/sitemap`, allow-all `robots.txt`, and
-`site: https://thedigitalwell.com` in `astro.config.mjs`. Cloudflare Pages
-+ DNS is the remaining manual step — see `docs/deploy.md`.
+**Phases 0–4 complete.** Site live at https://thedigitalwell.com via
+Cloudflare Workers Static Assets, auto-deploys on push to `main`.
+`@astrojs/cloudflare` adapter, `@astrojs/sitemap`, and allow-all
+`robots.txt` all wired. See `docs/deploy.md` for the deploy shape.
+
+Next: **Phase 5+ backlog** (no fixed sequencing). Candidates:
+HTML ingredient-list scraper, `WebSearchSource` adapter,
+`pnpm log --today` summary, weekly Sheet backup.
 
 ## Working with the site
 
