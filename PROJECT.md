@@ -1,7 +1,9 @@
 # Healthy Cooking — Project Plan
 
-**Status:** Phase 3.5 (Recipe discovery) complete. Phase 4 (deploy) is next.
-**Last updated:** 2026-05-28 (Phase 3.5 closed: end-to-end run across all 10 sites yielded 20 recipes from 27 URLs, 17 kept after ranking, 3 dropped on protein rules)
+**Status:** Phase 4 code prep complete (sitemap, robots.txt, site URL wired
+to thedigitalwell.com). Cloudflare Pages dashboard connection + DNS is the
+remaining manual step — see `docs/deploy.md`.
+**Last updated:** 2026-05-28 (Phase 4 prep: Cloudflare Pages chosen, domain locked in as thedigitalwell.com, @astrojs/sitemap integrated, allow-all robots.txt)
 **Owner:** Blane Warrene
 
 A single repo that holds the writing, research, and recipes for a healthy-cooking
@@ -48,6 +50,9 @@ a Google Sheet, enriched with USDA FoodData Central nutrition data.
 | 13  | Discovery output | Drafts to `/content/recipes/adapted/`, `published: false` | Keeps curation in the repo; nothing publishes without my review                              |
 | 14  | Discovery flow shape | Two-stage: `--save` → `/discovery/inbox/<slug>.md`, then `discover:normalize <slug>` → `/content/recipes/adapted/<slug>.md` | Decouples URL ingestion from gram-normalization (the actual friction). Discovery can run unattended; normalization is the explicit human-in-the-loop step. |
 | 15  | Recipe schema strictness | `meal_type` + non-empty structured `ingredients[]` required on every recipe subtype (original, adapted, found) | Guarantees every recipe in the library is loggable via `pnpm log:recipe <slug>`; fail-loud at build time, not at log time. |
+| 16  | Site host       | Cloudflare Pages                             | GitHub-integrated deploys (no long-lived keys), free tier covers a static site, edge cache + DNS in one place if the domain moves to Cloudflare |
+| 17  | Domain          | thedigitalwell.com                           | Already owned; broader than a recipe-specific name so the site can grow beyond healthy cooking |
+| 18  | Robots posture  | Allow-all + sitemap.xml                      | Intentionally public; `published: false` already gates drafts, so no soft-launch needed |
 
 ## 4. Architecture
 
@@ -409,7 +414,7 @@ extension and find an alternate ingestion path for foodnetwork.
 
 ## 11. Open questions to revisit
 
-- **Site URL / domain.** Personal name? Topical? Defer until Phase 4.
+- ~~**Site URL / domain.** Personal name? Topical? Defer until Phase 4.~~ Resolved 2026-05-28: **thedigitalwell.com** on Cloudflare Pages.
 - **License for published content.** CC BY 4.0 is the conventional default for
   writing intended to be shared; recipes have weaker copyright protection in the
   US but the prose around them doesn't.
@@ -483,8 +488,13 @@ gordonramsay, jamieoliver, bonappetit, rainbowplantlife). The three
 non-viable sites surfaced during verification (loveandlemons,
 brianlagerstrom, foodnetwork) have been removed from the active list.
 
-**Next: Phase 4 — deploy the Astro site** (Cloudflare Pages or Vercel,
-custom domain, robots/sitemap). Roughly 1 sitting.
+**Phase 4 code prep ✅ complete.** `@astrojs/sitemap` integrated, allow-all
+`robots.txt` shipping, `site:` set to `https://thedigitalwell.com`,
+deploy/DNS steps captured in `docs/deploy.md`.
+
+**Remaining for Phase 4 (manual):** Cloudflare dashboard → connect repo,
+build settings per `docs/deploy.md`, point `thedigitalwell.com` at the
+Pages project, verify cert + sitemap fetch.
 
 **Phase 5+ backlog items** (no dependency on Phase 4):
 - HTML ingredient-list scraper (would unblock Article-only JSON-LD sites

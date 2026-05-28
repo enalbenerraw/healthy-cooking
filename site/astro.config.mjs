@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 
-// Site URL is a placeholder until a domain is chosen in Phase 4.
 export default defineConfig({
-  site: 'https://healthy-cooking.example',
+  site: 'https://thedigitalwell.com',
+  integrations: [sitemap()],
 });

@@ -6,14 +6,10 @@ sequence — this file holds only the conventions.
 
 ## Current phase
 
-**Phase 3 complete.** Tracker writes to Google Sheets via a service-account.
-Default flow: voice/text → parse → FDC lookup → `[y/n/edit]` confirm →
-append to `SHEETS_ID`. `--test` swaps in `SHEETS_ID_TEST`. `--dry-run`
-never touches Sheets. Service account JSON stored in Keychain alongside
-the other secrets.
-
-Next: **Phase 3.5 — Recipe discovery CLI** (or Phase 4 — publish the
-site to Cloudflare/Vercel — both are unblocked).
+**Phases 0–3.5 complete; Phase 4 code prep complete.** Site builds with
+`@astrojs/sitemap`, allow-all `robots.txt`, and
+`site: https://thedigitalwell.com` in `astro.config.mjs`. Cloudflare Pages
++ DNS is the remaining manual step — see `docs/deploy.md`.
 
 ## Working with the site
 
