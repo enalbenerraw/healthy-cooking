@@ -1,7 +1,7 @@
 # Healthy Cooking — Project Plan
 
-**Status:** Phase 3.5 (Recipe discovery) in progress.
-**Last updated:** 2026-05-28 (discovery scaffold + inbox writer + normalize step shipped; ranking, URL pre-filter, and full 10-site end-to-end pending)
+**Status:** Phase 3.5 (Recipe discovery) complete. Phase 4 (deploy) is next.
+**Last updated:** 2026-05-28 (Phase 3.5 closed: end-to-end run across all 10 sites yielded 20 recipes from 27 URLs, 17 kept after ranking, 3 dropped on protein rules)
 **Owner:** Blane Warrene
 
 A single repo that holds the writing, research, and recipes for a healthy-cooking
@@ -359,24 +359,38 @@ These live in `discovery/src/sites.ts` so they can be updated in code review.
   keeps the safe path
 - `docs/google-sheets-setup.md` walks through Google Cloud setup end-to-end
 
-**Phase 3.5 — Recipe discovery, CLI (in progress)**
+**Phase 3.5 — Recipe discovery, CLI ✅ (complete 2026-05-28)**
 - ✅ `discovery/` workspace (2026-05-25)
-- ✅ `RecipeSource` interface + `FavoriteSitesSource` adapter (sitemap strategy)
+- ✅ `RecipeSource` interface + `FavoriteSitesSource` adapter
+  (sitemap + category-index strategies)
 - ✅ `schema.org/Recipe` JSON-LD extractor
 - ✅ robots.txt-aware fetch + per-host rate limit + URL-keyed disk cache
 - ✅ Strict recipe schema (every recipe requires `meal_type` + structured `ingredients[]`)
 - ✅ Inbox writer (`pnpm discover ... --save`) → `/discovery/inbox/<slug>.md`
-  with raw `ingredients_prose:` carry-through (2026-05-28)
+  with raw `ingredients_prose:` carry-through
 - ✅ Normalize step (`pnpm discover:normalize <slug>`) — Claude Haiku
-  per-serving conversion + `[y/n/edit]` review → `/content/recipes/adapted/<slug>.md`
-  (2026-05-28); first adapted recipe shipped: garlicky gochujang tomato bucatini
-- ⏳ Ingredient-coverage scoring + protein-preference filter + dish-type match (`rank.ts`)
-- ⏳ URL pre-filter (per-site `urlPathPattern` to skip listicles up front)
-- ⏳ Category-index + RSS walkers (currently warn-and-skipped; Jamie Oliver
-  contributes zero candidates until this lands)
-- ⏳ Per-site fetch-strategy verification across all 10 sites (only
-  seriouseats is verified end-to-end so far)
-- ⏳ Final end-to-end run against all 10 favorite sites with a real query
+  per-serving conversion + `[y/n/edit]` review → `/content/recipes/adapted/<slug>.md`;
+  first adapted recipe shipped: garlicky gochujang tomato bucatini
+- ✅ URL pre-filter (optional `urlPathPattern` on `SiteEntry`, applied
+  universally across strategies)
+- ✅ Category-index walker (unblocks Jamie Oliver; reused for Gordon Ramsay)
+- ✅ Ingredient-coverage scoring + protein-preference filter + dish-type
+  match (`rank.ts`); excluded proteins (beef/pork family) hard-dropped;
+  +10 dish-type boost, +5 protein boost
+- ✅ Per-site fetch-strategy verification across all 10 favorites
+  (see `discovery/src/sites.ts` for per-site findings)
+- ✅ End-to-end run with `"chicken, rice"`: 27 URLs visited across 9 sites
+  (foodnetwork blocked), 20 recipes extracted, 17 kept after ranking,
+  3 dropped on the beef/pork rule
+
+Site disposition after verification:
+- **Working (7):** seriouseats, preppykitchen, billyparisi, barefootcontessa,
+  gordonramsay, jamieoliver, bonappetit.
+- **Deferred — Article-only JSON-LD, no Recipe schema (2):** brianlagerstrom,
+  loveandlemons. Unblock requires either an HTML ingredient-list scraper or
+  the site adopting Recipe schema.
+- **Blocked — HTTP 403 anti-scraping on sitemap (1):** foodnetwork. Would
+  need an alternate ingestion path (search API, partner feed).
 
 **Phase 4 — Publish the site (1 sitting)**
 - Cloudflare Pages or Vercel deploy
@@ -460,24 +474,18 @@ Future work, ordered roughly by likely value:
 
 ## Next step
 
-**Phases 0–3 ✅ complete. Phase 3.5 ~60% done.** Discovery scaffold,
-inbox writer, and normalize step are shipped end-to-end against
-seriouseats. Remaining work to close Phase 3.5:
+**Phases 0–3.5 ✅ complete.** Discovery ships end-to-end across 7 working
+favorites (seriouseats, preppykitchen, billyparisi, barefootcontessa,
+gordonramsay, jamieoliver, bonappetit). Two more (brianlagerstrom,
+loveandlemons) are deferred behind an HTML-scraper extension; one
+(foodnetwork) is blocked by anti-scraping and would need an alternate
+ingestion path.
 
-1. `rank.ts` — ingredient-coverage scoring + protein-preference filter +
-   dish-type match. The `--proteins` and `--type` flags currently parse
-   but don't filter anything.
-2. URL pre-filter — per-site `urlPathPattern` on `SiteEntry` to skip
-   listicle/article URLs before fetching. Seriouseats yielded ~1 recipe
-   per 10 URLs visited; saving fetches up front is more respectful and
-   gives `rank.ts` a higher-signal input stream.
-3. Category-index + RSS walkers — `FavoriteSitesSource` currently
-   warn-and-skips any site whose strategy isn't `sitemap`. Jamie Oliver
-   (`category-index`) contributes zero candidates until this lands.
-4. Per-site strategy verification — 9 of 10 favorites have strategy
-   assignments that haven't been tested. Settle them during the
-   end-to-end run (open question §11).
-5. Final end-to-end run against all 10 favorite sites with a real query.
+**Next: Phase 4 — deploy the Astro site** (Cloudflare Pages or Vercel,
+custom domain, robots/sitemap). Roughly 1 sitting.
 
-Phase 4 (deploy the Astro site to Cloudflare/Vercel) is unblocked and
-can run in parallel or after.
+**Phase 5+ backlog items** (no dependency on Phase 4):
+- HTML ingredient-list scraper to unblock brianlagerstrom / loveandlemons
+- `WebSearchSource` adapter (Tavily / Brave / Serper) to extend beyond
+  the curated favorites list
+- `pnpm log --today` summary; weekly Sheet backup; iOS Shortcut endpoint
