@@ -1,4 +1,48 @@
+# Default: allow everything. Search crawlers (Googlebot, Bingbot, etc.)
+# are implicitly covered by this group.
 User-agent: *
 Allow: /
+
+# Allowed AI vendors (explicit Allow so these win if Cloudflare's
+# managed bot list is re-enabled and merged into the served file).
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: claude-searchbot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# Blocked AI training / scraping crawlers.
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
 
 Sitemap: https://thedigitalwell.com/sitemap-index.xml
