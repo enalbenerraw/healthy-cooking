@@ -6,35 +6,49 @@ import type { RecipeCandidate } from '@healthy-cooking/shared';
 import { extractRecipes } from './extract.js';
 import { fetchUrl, RobotsBlockedError } from './fetch.js';
 import { saveToInbox } from './inbox.js';
+import { listInbox, normalizeInbox } from './normalize.js';
 import { FAVORITE_SITES } from './sites.js';
 import { FavoriteSitesSource } from './sources/favorites.js';
 
 const HELP = `Usage: pnpm discover "<ingredients>" [options]
+       pnpm discover:normalize <slug> [--yes]
+       pnpm discover:normalize           # list available inbox slugs
 
-Discover recipes from the curated favorite-sites list. Sitting 1 walks
-each site's sitemap, fetches candidate URLs, and prints any schema.org
-Recipe blocks found. Ranking, protein filtering, and draft writing land
-in sitting 2.
+Two-stage flow:
+  1. Discover: walks favorite sites' sitemaps, extracts schema.org Recipe
+     JSON-LD, prints candidates. With --save, prompts to write selected
+     ones to discovery/inbox/<slug>.md (prose ingredients carry-through).
+  2. Normalize: --normalize <slug> reads an inbox file, asks Claude
+     Haiku to convert prose ingredients into structured rows (per
+     serving) + meal_type, [y/n/edit] review, then writes
+     content/recipes/adapted/<slug>.md and deletes the inbox file.
 
-Arguments:
+Discover arguments:
   "<ingredients>"   Comma-separated ingredient list (carried through to
                     sitting 2; currently informational only).
 
-Options:
+Discover options:
   --site <host>     Restrict the search to one favorite site, e.g.
                     'seriouseats.com'.
   --limit <n>       Stop after fetching N candidate URLs (default 10).
   --type <kind>     main | side (sitting 2).
   --proteins <list> Comma-separated allowed proteins (sitting 2).
   --save            After listing candidates, prompt to save selected
-                    ones to discovery/inbox/. Run 'pnpm discover:normalize'
-                    on each to convert prose ingredients into the
-                    structured block the tracker needs.
-  --help            Show this message.
+                    ones to discovery/inbox/.
+
+Normalize options:
+  --normalize <slug>  Normalize one inbox file. With no slug arg
+                      (\`pnpm discover:normalize\`), list available slugs.
+  --yes               Skip the [y/n/edit] confirm and accept the AI
+                      proposal as-is. Useful for batch normalize.
+
+Common:
+  --help              Show this message.
 
 Examples:
-  pnpm discover "lentils, kale, lemon" --site=seriouseats.com
-  pnpm discover "salmon, asparagus" --site=loveandlemons.com --limit=20
+  pnpm discover "lentils, kale" --site=seriouseats.com --save
+  pnpm discover:normalize garlicky-gochujang-tomato-bucatini
+  pnpm discover:normalize             # list inbox
 `;
 
 const DEFAULT_LIMIT = 10;
@@ -47,12 +61,24 @@ async function main(): Promise<void> {
       type: { type: 'string' },
       proteins: { type: 'string' },
       save: { type: 'boolean' },
+      normalize: { type: 'boolean' },
+      yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
     },
     allowPositionals: true,
   });
 
-  if (values.help || positionals.length === 0) {
+  if (values.help) {
+    console.log(HELP);
+    return;
+  }
+
+  if (values.normalize) {
+    await runNormalize(positionals[0], { yes: values.yes ?? false });
+    return;
+  }
+
+  if (positionals.length === 0) {
     console.log(HELP);
     return;
   }
@@ -178,6 +204,29 @@ async function promptAndSave(candidates: RecipeCandidate[]): Promise<void> {
     `\n${picks.length} candidate(s) saved to inbox. ` +
       `Next: pnpm discover:normalize <slug> for each.`,
   );
+}
+
+/** Handle the --normalize mode. No slug → list inbox; slug → normalize one. */
+async function runNormalize(
+  slug: string | undefined,
+  opts: { yes: boolean },
+): Promise<void> {
+  if (!slug) {
+    const slugs = await listInbox();
+    if (slugs.length === 0) {
+      console.log(
+        'Inbox is empty. Run `pnpm discover ... --save` to add candidates first.',
+      );
+      return;
+    }
+    console.log(`Inbox (${slugs.length}):`);
+    for (const s of slugs) console.log(`  ${s}`);
+    console.log(`\nNext: pnpm discover:normalize <slug>`);
+    return;
+  }
+  const adaptedPath = await normalizeInbox(slug, { yes: opts.yes });
+  console.error(`\n✓ Wrote ${adaptedPath}`);
+  console.error(`  Inbox file removed.`);
 }
 
 main().catch((err) => {

@@ -98,13 +98,21 @@ fails or is ambiguous, surface that to the user; do not fabricate values.
 recipes) requires a populated `source:` block in its frontmatter (author, url,
 license) before it can be published.
 
-**Discovery drafts.** Discovery is two-stage: `pnpm discover ... --save`
-writes selected candidates to `/discovery/inbox/<slug>.md` with raw
-`ingredients_prose:` carry-through and `published: false`. The schema
-doesn't apply there — inbox files are pre-normalization. A separate
-normalize step (`pnpm discover:normalize <slug>`, not yet built) converts
-prose lines into the structured `ingredients:` block and moves the file
-to `/content/recipes/adapted/`. Never republish the source's prose
+**Discovery drafts.** Discovery is two-stage:
+- `pnpm discover ... --save` writes selected candidates to
+  `/discovery/inbox/<slug>.md` with raw `ingredients_prose:` carry-through
+  and `published: false`. The Astro schema doesn't apply to inbox files.
+- `pnpm discover:normalize <slug>` reads the inbox file, asks Claude
+  Haiku to convert prose lines into structured `{name, qty, unit, grams}`
+  rows (per single serving, scaled from `recipe_yield`) plus a
+  `meal_type`, presents a `[y/n/edit]` review (same pattern as the
+  tracker), then writes `/content/recipes/adapted/<slug>.md` and deletes
+  the inbox file. With no slug arg, lists available inbox slugs.
+
+Provenance lives in the adapted file's `ingredients_prose:` (the raw
+imported lines) and `normalize_skipped:` (skipped seasonings/garnishes
+with AI reasons). Astro's Zod strips those silently — they survive in
+the file for audit but don't render. Never republish the source's prose
 verbatim; ingredient lists (facts) are fine. Respect `robots.txt` and
 per-host rate limits when fetching; cache by URL with a TTL.
 

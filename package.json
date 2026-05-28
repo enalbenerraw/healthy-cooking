@@ -16,6 +16,7 @@
     "log:check": "pnpm --filter tracker check",
     "log:test": "pnpm --filter tracker test",
     "discover": "pnpm --filter discovery discover",
+    "discover:normalize": "pnpm --filter discovery normalize",
     "discover:check": "pnpm --filter discovery check",
     "discover:test": "pnpm --filter discovery test"
   }

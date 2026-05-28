@@ -5,13 +5,18 @@
   "type": "module",
   "scripts": {
     "discover": "tsx src/cli.ts",
+    "normalize": "tsx src/cli.ts --normalize",
     "check": "tsc --noEmit",
-    "test": "tsx --test src/extract.test.ts src/inbox.test.ts"
+    "test": "tsx --test src/extract.test.ts src/inbox.test.ts src/normalize.test.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.90.0",
     "@healthy-cooking/shared": "workspace:*",
+    "dotenv": "^16.4.0",
     "linkedom": "^0.18.0",
-    "robots-parser": "^3.0.1"
+    "robots-parser": "^3.0.1",
+    "yaml": "^2.7.0",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
