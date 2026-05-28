@@ -13,12 +13,22 @@ const LOC_RE = /<loc>\s*([^<\s][^<]*?)\s*<\/loc>/g;
 
 type SitemapSite = SiteEntry & { strategy: Extract<SiteEntry['strategy'], { kind: 'sitemap' }> };
 
+/** Pure predicate: does this URL pass the site's pathname pattern?
+ * Unset pattern → always pass. Unparseable URL → fail (defensive).
+ * Exported for testing. */
+export function passesUrlFilter(url: string, pattern: RegExp | undefined): boolean {
+  if (!pattern) return true;
+  try {
+    return pattern.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+}
+
 /** v1 source: enumerate URLs from each favorite site's sitemap. RSS and
- * category-index strategies are stubbed — they warn and skip until sitting 2.
- *
- * No per-site URL filtering yet. Combined with the CLI's --limit, that's
- * enough to prove the pipeline end-to-end. Filtering recipe vs non-recipe
- * URLs is a follow-up if signal/noise turns out poor. */
+ * category-index strategies are stubbed — they warn and skip until that
+ * walker lands. URL pre-filter (urlPathPattern) is applied universally
+ * across strategies so the category-index walker gets it for free. */
 export class FavoriteSitesSource implements RecipeSource {
   readonly name = 'favorites';
 
@@ -45,12 +55,19 @@ export class FavoriteSitesSource implements RecipeSource {
   }
 
   private async *discoverSite(site: SiteEntry): AsyncGenerator<string> {
+    const inner = this.discoverSiteRaw(site);
+    for await (const url of inner) {
+      if (passesUrlFilter(url, site.urlPathPattern)) yield url;
+    }
+  }
+
+  private async *discoverSiteRaw(site: SiteEntry): AsyncGenerator<string> {
     if (site.strategy.kind === 'sitemap') {
       yield* this.discoverViaSitemap(site as SitemapSite);
       return;
     }
     console.warn(
-      `[favorites] strategy "${site.strategy.kind}" not yet implemented for ${site.host}; skipping (sitting 2).`,
+      `[favorites] strategy "${site.strategy.kind}" not yet implemented for ${site.host}; skipping.`,
     );
   }
 

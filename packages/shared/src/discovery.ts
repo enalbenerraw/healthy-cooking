@@ -31,6 +31,10 @@ export interface SiteEntry {
   /** Full origin used for fetches and resolving relative URLs. */
   baseUrl: string;
   strategy: SiteStrategy;
+  /** Optional include-filter applied to the URL pathname before fetch.
+   * Saves fetches when the source (sitemap, RSS, category index) returns a
+   * mix of recipes and non-recipe content. Unset = yield everything. */
+  urlPathPattern?: RegExp;
   /** Free-text editor note (e.g. 'paywall on some content'). */
   notes?: string;
 }

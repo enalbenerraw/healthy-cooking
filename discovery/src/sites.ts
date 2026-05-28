@@ -10,6 +10,11 @@ export const FAVORITE_SITES: SiteEntry[] = [
     host: 'seriouseats.com',
     baseUrl: 'https://www.seriouseats.com',
     strategy: { kind: 'sitemap' },
+    // Modern Serious Eats recipe URLs end in `-recipe-<digits>`; listicles,
+    // tips, and how-to articles end in just `-<digits>`. Older recipes
+    // (pre-2020-ish) also end in `-<digits>` and will be filtered out —
+    // acceptable trade-off since fresh sitemap entries skew modern.
+    urlPathPattern: /-recipe-\d+$/,
     notes: 'Best-in-class technique notes; very reliable JSON-LD.',
   },
   {
