@@ -416,8 +416,6 @@ These live in `discovery/src/sites.ts` so they can be updated in code review.
 
 ## 12. Conventions for future Claude sessions
 
-(These will be lifted into `CLAUDE.md` at scaffold time.)
-
 - Never publish content (`published: false → true`) without explicit user
   confirmation.
 - Never log to the real Google Sheet from a test run; use `--dry-run` or a
