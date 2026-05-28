@@ -76,7 +76,9 @@ site to Cloudflare/Vercel — both are unblocked).
 - `/content` — markdown source of truth (articles, research, recipes)
 - `/site` — Astro static site (Phase 1)
 - `/tracker` — CLI food logger (Phase 2+)
-- `/discovery` — CLI recipe discovery (Phase 3.5; writes drafts to `/content/recipes/adapted/`)
+- `/discovery` — CLI recipe discovery (Phase 3.5; saves prose drafts to
+  `/discovery/inbox/`, then a normalize step promotes them to
+  `/content/recipes/adapted/` once structured ingredients are filled in)
 - `/packages/shared` — TypeScript types shared across workspaces
 - `/scripts` — setup scripts (whisper.cpp, etc.)
 
@@ -96,9 +98,14 @@ fails or is ambiguous, surface that to the user; do not fabricate values.
 recipes) requires a populated `source:` block in its frontmatter (author, url,
 license) before it can be published.
 
-**Discovery drafts.** Recipes pulled by the discovery CLI always land as
-`published: false` in `/content/recipes/adapted/`. Never republish the source's
-prose verbatim; ingredient lists (facts) are fine. Respect `robots.txt` and
+**Discovery drafts.** Discovery is two-stage: `pnpm discover ... --save`
+writes selected candidates to `/discovery/inbox/<slug>.md` with raw
+`ingredients_prose:` carry-through and `published: false`. The schema
+doesn't apply there — inbox files are pre-normalization. A separate
+normalize step (`pnpm discover:normalize <slug>`, not yet built) converts
+prose lines into the structured `ingredients:` block and moves the file
+to `/content/recipes/adapted/`. Never republish the source's prose
+verbatim; ingredient lists (facts) are fine. Respect `robots.txt` and
 per-host rate limits when fetching; cache by URL with a TTL.
 
 **Protein preferences (user-specific).** When suggesting, discovering, or

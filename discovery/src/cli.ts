@@ -1,8 +1,11 @@
 #!/usr/bin/env node
+import readline from 'node:readline/promises';
+import { stdin, stdout } from 'node:process';
 import { parseArgs } from 'node:util';
 import type { RecipeCandidate } from '@healthy-cooking/shared';
 import { extractRecipes } from './extract.js';
 import { fetchUrl, RobotsBlockedError } from './fetch.js';
+import { saveToInbox } from './inbox.js';
 import { FAVORITE_SITES } from './sites.js';
 import { FavoriteSitesSource } from './sources/favorites.js';
 
@@ -23,6 +26,10 @@ Options:
   --limit <n>       Stop after fetching N candidate URLs (default 10).
   --type <kind>     main | side (sitting 2).
   --proteins <list> Comma-separated allowed proteins (sitting 2).
+  --save            After listing candidates, prompt to save selected
+                    ones to discovery/inbox/. Run 'pnpm discover:normalize'
+                    on each to convert prose ingredients into the
+                    structured block the tracker needs.
   --help            Show this message.
 
 Examples:
@@ -39,6 +46,7 @@ async function main(): Promise<void> {
       limit: { type: 'string' },
       type: { type: 'string' },
       proteins: { type: 'string' },
+      save: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
     allowPositionals: true,
@@ -124,6 +132,52 @@ async function main(): Promise<void> {
       console.log(`      ... and ${c.ingredients.length - 5} more`);
     }
   }
+
+  if (values.save && candidates.length > 0) {
+    await promptAndSave(candidates);
+  }
+}
+
+/** Parse a save-selection answer like "1,3,5" or "all" into zero-based indexes
+ * into the candidates array. Out-of-range and non-numeric entries are skipped. */
+export function parsePicks(answer: string, n: number): number[] {
+  const lower = answer.trim().toLowerCase();
+  if (!lower) return [];
+  if (lower === 'all') return Array.from({ length: n }, (_, i) => i);
+  const ids = new Set<number>();
+  for (const part of lower.split(',').map((p) => p.trim()).filter(Boolean)) {
+    const i = Number.parseInt(part, 10);
+    if (Number.isInteger(i) && i >= 1 && i <= n) ids.add(i - 1);
+  }
+  return [...ids].sort((a, b) => a - b);
+}
+
+async function promptAndSave(candidates: RecipeCandidate[]): Promise<void> {
+  const rl = readline.createInterface({ input: stdin, output: stdout });
+  let answer: string;
+  try {
+    answer = (
+      await rl.question(
+        `\nSave to inbox? (comma-separated indexes, 'all', or empty to skip): `,
+      )
+    ).trim();
+  } finally {
+    rl.close();
+  }
+
+  const picks = parsePicks(answer, candidates.length);
+  if (picks.length === 0) {
+    console.error('  (no candidates saved)');
+    return;
+  }
+  for (const i of picks) {
+    const path = await saveToInbox(candidates[i]!);
+    console.error(`  saved → ${path}`);
+  }
+  console.error(
+    `\n${picks.length} candidate(s) saved to inbox. ` +
+      `Next: pnpm discover:normalize <slug> for each.`,
+  );
 }
 
 main().catch((err) => {

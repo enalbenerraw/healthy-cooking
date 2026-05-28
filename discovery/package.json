@@ -6,7 +6,7 @@
   "scripts": {
     "discover": "tsx src/cli.ts",
     "check": "tsc --noEmit",
-    "test": "tsx --test src/extract.test.ts"
+    "test": "tsx --test src/extract.test.ts src/inbox.test.ts"
   },
   "dependencies": {
     "@healthy-cooking/shared": "workspace:*",
