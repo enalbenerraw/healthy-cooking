@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { passesUrlFilter } from './favorites.js';
+import { extractCandidateLinks, passesUrlFilter } from './favorites.js';
 
 test('passesUrlFilter returns true when no pattern is configured', () => {
   assert.equal(passesUrlFilter('https://example.com/anything', undefined), true);
@@ -53,4 +53,64 @@ test("passesUrlFilter handles Serious Eats' -recipe-<digits> shape correctly", (
 test('passesUrlFilter returns false for malformed URLs instead of throwing', () => {
   assert.equal(passesUrlFilter('not-a-url', /./), false);
   assert.equal(passesUrlFilter('', /./), false);
+});
+
+test('extractCandidateLinks pulls same-host hrefs from a category-index page', () => {
+  const html = `<!doctype html><html><body>
+    <a href="https://www.example.com/recipes/lemon-soup/">Lemon Soup</a>
+    <a href="/recipes/kale-salad/">Kale Salad</a>
+    <a href="https://www.example.com/about/">About</a>
+    <a href="https://twitter.com/example">Twitter</a>
+    <a href="mailto:hi@example.com">Mail</a>
+    <a>No href</a>
+  </body></html>`;
+  const links = extractCandidateLinks(html, 'https://www.example.com/recipes/', 'example.com');
+  assert.deepEqual(links.sort(), [
+    'https://www.example.com/about/',
+    'https://www.example.com/recipes/kale-salad/',
+    'https://www.example.com/recipes/lemon-soup/',
+  ]);
+});
+
+test('extractCandidateLinks strips query/fragment for dedup', () => {
+  const html = `<!doctype html><html><body>
+    <a href="https://www.example.com/recipes/soup">Plain</a>
+    <a href="https://www.example.com/recipes/soup?utm_source=newsletter">Tracked</a>
+    <a href="https://www.example.com/recipes/soup#instructions">Anchored</a>
+  </body></html>`;
+  const links = extractCandidateLinks(html, 'https://www.example.com/', 'example.com');
+  assert.deepEqual(links, ['https://www.example.com/recipes/soup']);
+});
+
+test('extractCandidateLinks normalizes leading www. in same-host comparison', () => {
+  // Site host is stored without 'www.'; page links use the canonical
+  // 'www.' form. Should still match.
+  const html = `<a href="https://www.example.com/recipes/x">X</a>`;
+  const links = extractCandidateLinks(html, 'https://www.example.com/', 'example.com');
+  assert.deepEqual(links, ['https://www.example.com/recipes/x']);
+});
+
+test('extractCandidateLinks resolves relative hrefs against the index URL', () => {
+  const html = `
+    <a href="kale-salad/">Relative</a>
+    <a href="/recipes/abs">Absolute path</a>
+  `;
+  const links = extractCandidateLinks(
+    html,
+    'https://www.example.com/recipes/category/',
+    'example.com',
+  );
+  assert.deepEqual(links.sort(), [
+    'https://www.example.com/recipes/abs',
+    'https://www.example.com/recipes/category/kale-salad/',
+  ]);
+});
+
+test('extractCandidateLinks skips malformed hrefs without throwing', () => {
+  const html = `
+    <a href="https://[bad-url">Invalid</a>
+    <a href="https://www.example.com/recipes/ok">Valid</a>
+  `;
+  const links = extractCandidateLinks(html, 'https://www.example.com/', 'example.com');
+  assert.deepEqual(links, ['https://www.example.com/recipes/ok']);
 });

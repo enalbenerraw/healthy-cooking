@@ -65,8 +65,15 @@ export const FAVORITE_SITES: SiteEntry[] = [
     baseUrl: 'https://www.jamieoliver.com',
     strategy: {
       kind: 'category-index',
-      indexUrls: ['https://www.jamieoliver.com/recipes/'],
+      indexUrls: ['https://www.jamieoliver.com/recipes/all/'],
     },
+    // Recipe URLs are /recipes/<category>/<slug>/. Several first-segments
+    // are meta-categories (books, course, dishtype, special-diets, ...)
+    // whose 2-segment children are still index pages, not recipes — exclude
+    // those via negative lookahead. Single-segment /recipes/<category>/ is
+    // a category index and naturally fails the two-segment requirement.
+    urlPathPattern:
+      /^\/recipes\/(?!(?:books|course|dishtype|special-diets|inspiration|ingredients|family-favourites|tv|all|new)\/)[^/]+\/[^/]+\/?$/,
     notes: 'PROJECT.md calls out the inspiration/recipes section as the entry path.',
   },
   {

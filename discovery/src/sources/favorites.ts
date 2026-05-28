@@ -4,6 +4,7 @@ import type {
   RecipeSource,
   SiteEntry,
 } from '@healthy-cooking/shared';
+import { parseHTML } from 'linkedom';
 import { fetchUrl, getSitemapUrls } from '../fetch.js';
 
 const SITEMAP_MAX_DEPTH = 3;
@@ -12,6 +13,45 @@ const SITEMAP_MAX_DEPTH = 3;
 const LOC_RE = /<loc>\s*([^<\s][^<]*?)\s*<\/loc>/g;
 
 type SitemapSite = SiteEntry & { strategy: Extract<SiteEntry['strategy'], { kind: 'sitemap' }> };
+type CategoryIndexSite = SiteEntry & {
+  strategy: Extract<SiteEntry['strategy'], { kind: 'category-index' }>;
+};
+
+/** Extract same-host anchor URLs from a category-index page, deduped and
+ * with query/fragment stripped. Pure helper, exported for testing.
+ *
+ * Trusts the per-site `urlPathPattern` to drop non-recipe pages — this
+ * function does not try to distinguish recipe links from nav/social links.
+ * Same-host comparison normalizes the leading `www.`. */
+export function extractCandidateLinks(
+  html: string,
+  baseUrl: string,
+  sameHost: string,
+): string[] {
+  const { document } = parseHTML(html);
+  const anchors = document.querySelectorAll('a[href]');
+  const wantHost = sameHost.replace(/^www\./, '');
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const a of Array.from(anchors)) {
+    const href = a.getAttribute('href');
+    if (!href) continue;
+    let resolved: URL;
+    try {
+      resolved = new URL(href, baseUrl);
+    } catch {
+      continue;
+    }
+    if (resolved.hostname.replace(/^www\./, '') !== wantHost) continue;
+    resolved.search = '';
+    resolved.hash = '';
+    const normalized = resolved.toString();
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    out.push(normalized);
+  }
+  return out;
+}
 
 /** Pure predicate: does this URL pass the site's pathname pattern?
  * Unset pattern → always pass. Unparseable URL → fail (defensive).
@@ -66,9 +106,44 @@ export class FavoriteSitesSource implements RecipeSource {
       yield* this.discoverViaSitemap(site as SitemapSite);
       return;
     }
+    if (site.strategy.kind === 'category-index') {
+      yield* this.discoverViaCategoryIndex(site as CategoryIndexSite);
+      return;
+    }
+    // RSS: no favorite site uses this yet. Implement when one needs it
+    // rather than write speculative code.
     console.warn(
       `[favorites] strategy "${site.strategy.kind}" not yet implemented for ${site.host}; skipping.`,
     );
+  }
+
+  private async *discoverViaCategoryIndex(
+    site: CategoryIndexSite,
+  ): AsyncGenerator<string> {
+    const seen = new Set<string>();
+    for (const indexUrl of site.strategy.indexUrls) {
+      let body: string;
+      try {
+        const res = await fetchUrl(indexUrl);
+        if (res.status !== 200) {
+          console.warn(
+            `[favorites] category-index ${indexUrl} returned ${res.status}; skipping.`,
+          );
+          continue;
+        }
+        body = res.body;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.warn(`[favorites] failed to fetch category-index ${indexUrl}: ${message}`);
+        continue;
+      }
+      for (const url of extractCandidateLinks(body, indexUrl, site.host)) {
+        if (!seen.has(url)) {
+          seen.add(url);
+          yield url;
+        }
+      }
+    }
   }
 
   private async *discoverViaSitemap(site: SitemapSite): AsyncGenerator<string> {
