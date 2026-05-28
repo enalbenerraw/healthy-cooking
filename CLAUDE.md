@@ -33,7 +33,13 @@ site to Cloudflare/Vercel — both are unblocked).
 - `pnpm log:recipe <slug>` — load `content/recipes/original/<slug>.md`
   and use its `ingredients` frontmatter directly (exact grams, no AI
   estimation). Same `--test` / `--dry-run` / `--yes` flags apply.
-  Create new recipes from `content/_templates/repeating-meal.md`.
+  Create new recipes from `content/_templates/recipe.md`. Convention:
+  grams in `ingredients:` represent a single serving — `log:recipe`
+  logs the recipe as one meal; edit at the `[y/n/edit]` step if you
+  ate more than one serving. Every recipe in any subcollection
+  (`original`, `adapted`, `found`) must include `meal_type` and at
+  least one structured ingredient; the schema enforces this so the
+  whole library stays loggable.
 - `pnpm --filter tracker check` — TypeScript check
 - First-time setup: `bash scripts/setup-secrets.sh` (stores keys in
   Keychain), then `bash scripts/setup-whisper.sh` (builds whisper.cpp).

@@ -6,6 +6,32 @@ published: true
 date: 2026-05-21
 tags: [chicken, sheet-pan, weeknight, mediterranean]
 summary: A one-pan dinner — bone-in chicken thighs roasted over kale and cannellini beans, finished with lemon and fresh herbs.
+
+meal_type: dinner
+# Serves 4. Grams below are per single serving (one thigh + 1/4 of the
+# bean/kale base). Seasonings (salt, pepper, oregano, herbs, lemon) are
+# omitted — their nutritional contribution is negligible.
+ingredients:
+  - name: chicken thigh
+    qty: 1
+    unit: piece
+    grams: 225
+  - name: cannellini beans
+    qty: 0.25
+    unit: can
+    grams: 106
+  - name: kale
+    qty: 1
+    unit: cup
+    grams: 35
+  - name: garlic
+    qty: 1
+    unit: clove
+    grams: 4
+  - name: olive oil
+    qty: 0.5
+    unit: tbsp
+    grams: 7
 ---
 
 A weeknight one-pan dinner. The beans soak up the chicken's rendered fat, the kale on top crisps, and the lemon hits everything at the end.

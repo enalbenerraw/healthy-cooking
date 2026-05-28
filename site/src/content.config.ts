@@ -49,10 +49,11 @@ const recipeSchema = z
     tags: z.array(z.string()).default([]),
     source: sourceSchema.optional(),
     summary: z.string(),
-    // Optional structured block read by the tracker's --recipe path.
-    // Prose-only recipes can omit it entirely.
-    meal_type: z.enum(['breakfast', 'lunch', 'dinner', 'snack']).optional(),
-    ingredients: z.array(ingredientSchema).optional(),
+    // Structured block read by the tracker's --recipe path. Required on every
+    // recipe so the library stays loggable end-to-end: `pnpm log:recipe <slug>`
+    // works for anything that ships. Grams represent a single serving.
+    meal_type: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+    ingredients: z.array(ingredientSchema).min(1),
   })
   .refine(
     (data) =>

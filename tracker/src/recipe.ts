@@ -10,7 +10,7 @@ import { REPO_ROOT } from './config.js';
 // source, summary, etc.) — those are ignored here.
 const RecipeFrontmatterSchema = z.object({
   title: z.string(),
-  meal_type: z.enum(['breakfast', 'lunch', 'dinner', 'snack']).default('snack'),
+  meal_type: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
   ingredients: z
     .array(
       z.object({
@@ -44,7 +44,7 @@ export async function loadRecipe(slug: string): Promise<LoadedRecipe> {
     raw = await readFile(path, 'utf8');
   } catch {
     throw new Error(
-      `Recipe not found: ${path}\n  Create one from content/_templates/repeating-meal.md ` +
+      `Recipe not found: ${path}\n  Create one from content/_templates/recipe.md ` +
         `and save it as content/recipes/original/${slug}.md.`,
     );
   }
@@ -69,7 +69,7 @@ export async function loadRecipe(slug: string): Promise<LoadedRecipe> {
       .join('\n');
     throw new Error(
       `Recipe ${slug}: invalid frontmatter.\n${issues}\n` +
-        `  Check the structure against content/_templates/repeating-meal.md.`,
+        `  Check the structure against content/_templates/recipe.md.`,
     );
   }
 
