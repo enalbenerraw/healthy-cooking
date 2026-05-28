@@ -1,7 +1,7 @@
 # Healthy Cooking — Project Plan
 
-**Status:** Planning, no code yet.
-**Last updated:** 2026-05-21 (Phase 3 complete)
+**Status:** Phase 3.5 (Recipe discovery) in progress.
+**Last updated:** 2026-05-28 (discovery scaffold + inbox writer + normalize step shipped; ranking, URL pre-filter, and full 10-site end-to-end pending)
 **Owner:** Blane Warrene
 
 A single repo that holds the writing, research, and recipes for a healthy-cooking
@@ -46,6 +46,8 @@ a Google Sheet, enriched with USDA FoodData Central nutrition data.
 | 11  | Discovery surface | CLI first; Astro UI deferred to backlog        | Same TypeScript stack as tracker; web UI added once core flow proven                          |
 | 12  | Discovery sources | Curated favorites + schema.org JSON-LD extractor | Free, predictable, respectful; pluggable so web-search backend can swap in later             |
 | 13  | Discovery output | Drafts to `/content/recipes/adapted/`, `published: false` | Keeps curation in the repo; nothing publishes without my review                              |
+| 14  | Discovery flow shape | Two-stage: `--save` → `/discovery/inbox/<slug>.md`, then `discover:normalize <slug>` → `/content/recipes/adapted/<slug>.md` | Decouples URL ingestion from gram-normalization (the actual friction). Discovery can run unattended; normalization is the explicit human-in-the-loop step. |
+| 15  | Recipe schema strictness | `meal_type` + non-empty structured `ingredients[]` required on every recipe subtype (original, adapted, found) | Guarantees every recipe in the library is loggable via `pnpm log:recipe <slug>`; fail-loud at build time, not at log time. |
 
 ## 4. Architecture
 
@@ -77,21 +79,32 @@ a Google Sheet, enriched with USDA FoodData Central nutrition data.
                                               ▼         │
                                          sheets.ts ──► Google Sheet (the log)
                                                         │
-  ── DISCOVERY (ingredients → drafts) ──────────────────┤
-  query + filters ──► RecipeSource (interface)          │
-                          │                             │
-                          ├─► FavoriteSitesSource ──► fetch + JSON-LD extract
-                          │   (v1, 10 curated sites)         │
-                          │                                  ▼
-                          └─► WebSearchSource          rank.ts (ingredient
-                              (v2, backlog)             coverage + protein
-                                                        filter + dish type)
-                                                              │
-                                                              ▼
-                                                        confirm in terminal
-                                                              │
-                                                              ▼
-                                                        draft.ts ─────────────┘
+  ── DISCOVERY stage 1: ingest (query → inbox) ─────────┤
+  query ──► RecipeSource (interface)                    │
+              │                                         │
+              ├─► FavoriteSitesSource ──► fetch + JSON-LD extract
+              │   (v1, 10 curated sites)         │
+              │                                  ▼
+              └─► WebSearchSource          rank.ts [PENDING] (coverage
+                  (v2, backlog)             + protein filter + dish type)
+                                                  │
+                                                  ▼
+                                            --save prompt → inbox.ts
+                                                  │
+                                                  ▼
+                                       /discovery/inbox/<slug>.md (prose)
+                                                  │
+  ── DISCOVERY stage 2: normalize (prose → adapted) ────┤
+                                                  │
+                                                  ▼
+                                       normalize.ts (Claude Haiku:
+                                       per-serving structured rows)
+                                                  │
+                                                  ▼
+                                            [y/n/edit] review
+                                                  │
+                                                  ▼
+                                       /content/recipes/adapted/*.md ──┘
 ```
 
 Three tools, one repo, sharing types in `/packages/shared`.
@@ -123,17 +136,20 @@ healthy-cooking/
 │   │   ├── sheets.ts              # Google Sheets append
 │   │   └── config.ts
 │   └── package.json
-├── discovery/                     # CLI recipe discovery (ingredients → drafts)
+├── discovery/                     # CLI recipe discovery (two-stage)
 │   ├── src/
-│   │   ├── cli.ts                 # entry — `pnpm discover`
+│   │   ├── cli.ts                 # entry — `pnpm discover`, `pnpm discover:normalize`
 │   │   ├── sources/
-│   │   │   ├── index.ts           # RecipeSource interface
 │   │   │   └── favorites.ts       # FavoriteSitesSource (v1)
 │   │   ├── sites.ts               # the curated favorite-sites list
 │   │   ├── fetch.ts               # robots.txt-aware fetch + per-host rate limit + cache
 │   │   ├── extract.ts             # schema.org/Recipe JSON-LD extractor
-│   │   ├── rank.ts                # ingredient-coverage + protein + dish-type scoring
-│   │   └── draft.ts               # write candidate → /content/recipes/adapted/*.md
+│   │   ├── inbox.ts               # --save: candidate → /discovery/inbox/<slug>.md (prose)
+│   │   ├── normalize.ts           # Claude Haiku: prose → structured → /content/recipes/adapted/
+│   │   ├── prompt.ts              # ask + editJson helpers (mirror tracker's pattern)
+│   │   ├── secrets.ts             # ANTHROPIC_API_KEY resolution (env → Keychain)
+│   │   └── rank.ts                # PENDING: ingredient-coverage + protein + dish-type
+│   ├── inbox/                     # pre-normalization drafts (transient; untracked)
 │   └── package.json
 ├── packages/
 │   └── shared/                    # MealEntry, FdcFood, RecipeCandidate, frontmatter types
@@ -173,6 +189,14 @@ summary: One-line description for indexes and meta tags.
 quotes copyrighted material stays `published: false` unless I've confirmed fair
 use or the source license allows it.
 
+**Recipe schema strictness:** every recipe — regardless of subtype — additionally
+requires `meal_type` (one of breakfast | lunch | dinner | snack) and a
+non-empty structured `ingredients[]` block (`{name, qty, unit, grams}`, grams
+per single serving). The Astro Zod schema enforces this at build time, which
+keeps the whole library loggable via `pnpm log:recipe <slug>`. Discovery
+output that hasn't been normalized yet sits in `/discovery/inbox/` so the
+strict schema doesn't gate pre-normalization drafts.
+
 ## 7. Tracker flow (voice → sheet)
 
 1. `pnpm log` — CLI prompts "Speak your meal. Press Enter to stop."
@@ -193,18 +217,26 @@ use or the source license allows it.
 The confirmation step is non-negotiable in v1 — STT + LLM parsing will be wrong
 sometimes, and the sheet is the source of truth.
 
-## 8. Recipe discovery flow (ingredients → drafts)
+## 8. Recipe discovery flow (two-stage)
 
-1. `pnpm discover "lentils, kale, lemon" --type=main --proteins=chicken,tofu`
-   (renamed from `pnpm find` — `find` collides with pnpm's built-in `search` alias)
+The original plan had one step from URL discovery to adapted markdown.
+In practice, gram-normalization is the actual friction (JSON-LD gives
+prose like "1 cup lentils"; the schema needs grams per single serving).
+The flow now splits into ingestion and normalization, with `/discovery/inbox/`
+as the staging area in between.
+
+### Stage 1 — Discover and save to inbox
+
+1. `pnpm discover "lentils, kale" --site=seriouseats.com --save`
+   (renamed from `pnpm find` — collides with pnpm's built-in `search` alias)
 2. Discovery CLI loads the favorite-sites list from `discovery/src/sites.ts`.
-3. For each site, fetch its sitemap (or RSS / category index, per the site
-   entry's strategy), respecting `robots.txt` and a per-host rate limit. All
-   fetches are cached on disk by URL with a TTL.
-4. Extract `schema.org/Recipe` JSON-LD blocks from each candidate page. One
-   extractor covers nearly all reputable recipe sites; no per-site parsers
-   needed in v1.
-5. Score each recipe by:
+3. For each site, fetch its sitemap (RSS / category-index walkers are
+   stubbed pending Phase 3.5 completion), respecting `robots.txt` and a
+   per-host rate limit. All fetches are cached on disk by URL with a TTL.
+4. Extract `schema.org/Recipe` JSON-LD blocks from each candidate page.
+   One extractor covers nearly all reputable recipe sites; no per-site
+   parsers needed in v1.
+5. **(PENDING — `rank.ts`)** Score each recipe by:
    - **Ingredient coverage** (primary) — fraction of the user's listed
      ingredients that appear in the recipe's ingredient list
    - **Dish-type match** — `main` vs `side` (from JSON-LD `recipeCategory`
@@ -212,15 +244,38 @@ sometimes, and the sheet is the source of truth.
    - **Protein filter** — drop recipes whose primary protein violates the
      user's protein-preference convention (no beef/pork); flag adaptation
      candidates where a plant-based or chicken/seafood substitute is viable
-6. Print top N candidates with title, source, score, and matched ingredients.
-7. Prompt: `draft which? [numbers, "all", or "none"]`
-8. On confirm, write one markdown draft per selected recipe to
-   `/content/recipes/adapted/<slug>.md`:
-   - `published: false` (always — opt-in publishing is non-negotiable)
-   - `subtype: adapted`
-   - prefilled `source: { author, url, license }` from JSON-LD
-   - ingredients list copied from JSON-LD (facts; not the source's prose)
-   - sections for *my* adaptation notes and observations left empty
+6. Print candidates with title, source, host, category, cuisine, ingredient
+   count. With `--save`, prompt: "Save to inbox? (comma-separated indexes,
+   'all', or empty to skip)".
+7. Selected candidates land in `/discovery/inbox/<slug>.md` with the full
+   draft frontmatter (`subtype: adapted`, `published: false`, source block
+   from JSON-LD) plus `ingredients_prose: string[]` — the raw ingredient
+   lines carried through verbatim. Inbox files sit outside `/content/` on
+   purpose so the strict recipe schema doesn't gate them.
+
+### Stage 2 — Normalize an inbox entry into the adapted library
+
+1. `pnpm discover:normalize <slug>`. With no slug, lists inbox contents.
+2. Reads the inbox file; calls Claude Haiku 4.5 via `messages.parse()` +
+   `zodOutputFormat` to convert each prose line into either:
+   - a structured `{name, qty, unit, grams}` row (per single serving,
+     scaled from `recipe_yield`); or
+   - a `{kind: 'skip', reason}` for pure seasonings, garnishes, and
+     "for serving"/"to taste" lines
+3. The same call infers `meal_type` from category/cuisine/title.
+4. Present the proposal as a table; prompt `[y/n/edit]`. `edit` opens
+   `$EDITOR` on the JSON proposal for hand-tweaking; the edited form is
+   re-validated against the Zod schema before continuing.
+5. On `y`, writes `/content/recipes/adapted/<slug>.md` satisfying the
+   strict recipe schema (`meal_type` + non-empty `ingredients[]` +
+   `source.url`), and deletes the inbox file. Refuses to overwrite an
+   existing adapted file. Provenance survives in two extra keys —
+   `ingredients_prose:` (original lines) and `normalize_skipped:` (skipped
+   lines + AI reasons) — that Astro's Zod strips silently, so they don't
+   render but remain in the file for audit and possible re-normalization.
+
+This decoupling lets ingestion run unattended while gram-normalization
+remains an explicit human-in-the-loop step.
 
 ### Pluggable source architecture
 
@@ -304,14 +359,24 @@ These live in `discovery/src/sites.ts` so they can be updated in code review.
   keeps the safe path
 - `docs/google-sheets-setup.md` walks through Google Cloud setup end-to-end
 
-**Phase 3.5 — Recipe discovery, CLI (2 sittings)**
-- `discovery/` workspace
-- `RecipeSource` interface + `FavoriteSitesSource` adapter
-- `schema.org/Recipe` JSON-LD extractor
-- robots.txt-aware fetch + per-host rate limit + URL-keyed disk cache
-- Ingredient-coverage scoring + protein-preference filter + dish-type match
-- Draft writer → `/content/recipes/adapted/*.md` (`published: false`)
-- Run against the 10 favorite sites end-to-end with a real ingredient query
+**Phase 3.5 — Recipe discovery, CLI (in progress)**
+- ✅ `discovery/` workspace (2026-05-25)
+- ✅ `RecipeSource` interface + `FavoriteSitesSource` adapter (sitemap strategy)
+- ✅ `schema.org/Recipe` JSON-LD extractor
+- ✅ robots.txt-aware fetch + per-host rate limit + URL-keyed disk cache
+- ✅ Strict recipe schema (every recipe requires `meal_type` + structured `ingredients[]`)
+- ✅ Inbox writer (`pnpm discover ... --save`) → `/discovery/inbox/<slug>.md`
+  with raw `ingredients_prose:` carry-through (2026-05-28)
+- ✅ Normalize step (`pnpm discover:normalize <slug>`) — Claude Haiku
+  per-serving conversion + `[y/n/edit]` review → `/content/recipes/adapted/<slug>.md`
+  (2026-05-28); first adapted recipe shipped: garlicky gochujang tomato bucatini
+- ⏳ Ingredient-coverage scoring + protein-preference filter + dish-type match (`rank.ts`)
+- ⏳ URL pre-filter (per-site `urlPathPattern` to skip listicles up front)
+- ⏳ Category-index + RSS walkers (currently warn-and-skipped; Jamie Oliver
+  contributes zero candidates until this lands)
+- ⏳ Per-site fetch-strategy verification across all 10 sites (only
+  seriouseats is verified end-to-end so far)
+- ⏳ Final end-to-end run against all 10 favorite sites with a real query
 
 **Phase 4 — Publish the site (1 sitting)**
 - Cloudflare Pages or Vercel deploy
@@ -397,12 +462,24 @@ Future work, ordered roughly by likely value:
 
 ## Next step
 
-**Phases 0-3 ✅ complete.** Next is **Phase 3.5 — Recipe discovery, CLI**:
-scaffold `/discovery` as a pnpm workspace, build a `RecipeSource` interface
-with a `FavoriteSitesSource` v1 adapter, a robots.txt-aware fetcher with
-per-host rate limit + URL-keyed disk cache, a `schema.org/Recipe` JSON-LD
-extractor, ingredient-coverage + protein + dish-type ranking, and a draft
-writer that emits `published: false` markdown into
-`/content/recipes/adapted/`. Run end-to-end against the 10 favorite sites
-with a real ingredient query before declaring the phase complete. Phase 4
-(deploy the Astro site) is also unblocked and can run in parallel or after.
+**Phases 0–3 ✅ complete. Phase 3.5 ~60% done.** Discovery scaffold,
+inbox writer, and normalize step are shipped end-to-end against
+seriouseats. Remaining work to close Phase 3.5:
+
+1. `rank.ts` — ingredient-coverage scoring + protein-preference filter +
+   dish-type match. The `--proteins` and `--type` flags currently parse
+   but don't filter anything.
+2. URL pre-filter — per-site `urlPathPattern` on `SiteEntry` to skip
+   listicle/article URLs before fetching. Seriouseats yielded ~1 recipe
+   per 10 URLs visited; saving fetches up front is more respectful and
+   gives `rank.ts` a higher-signal input stream.
+3. Category-index + RSS walkers — `FavoriteSitesSource` currently
+   warn-and-skips any site whose strategy isn't `sitemap`. Jamie Oliver
+   (`category-index`) contributes zero candidates until this lands.
+4. Per-site strategy verification — 9 of 10 favorites have strategy
+   assignments that haven't been tested. Settle them during the
+   end-to-end run (open question §11).
+5. Final end-to-end run against all 10 favorite sites with a real query.
+
+Phase 4 (deploy the Astro site to Cloudflare/Vercel) is unblocked and
+can run in parallel or after.
