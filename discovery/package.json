@@ -7,7 +7,7 @@
     "discover": "tsx src/cli.ts",
     "normalize": "tsx src/cli.ts --normalize",
     "check": "tsc --noEmit",
-    "test": "tsx --test src/extract.test.ts src/inbox.test.ts src/normalize.test.ts src/sources/favorites.test.ts"
+    "test": "tsx --test src/extract.test.ts src/inbox.test.ts src/normalize.test.ts src/rank.test.ts src/sources/favorites.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",

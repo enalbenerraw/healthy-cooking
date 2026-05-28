@@ -7,6 +7,7 @@ import { extractRecipes } from './extract.js';
 import { fetchUrl, RobotsBlockedError } from './fetch.js';
 import { saveToInbox } from './inbox.js';
 import { listInbox, normalizeInbox } from './normalize.js';
+import { rankCandidates } from './rank.js';
 import { FAVORITE_SITES } from './sites.js';
 import { FavoriteSitesSource } from './sources/favorites.js';
 
@@ -140,16 +141,36 @@ async function main(): Promise<void> {
     }
   }
 
+  const { kept, dropped } = rankCandidates(candidates, {
+    ingredients,
+    dishType,
+    proteins,
+  });
+
   console.log(
-    `\nVisited ${urlsVisited} URL(s); found ${candidates.length} recipe candidate(s).`,
+    `\nVisited ${urlsVisited} URL(s); ${candidates.length} extracted, ` +
+      `${kept.length} kept, ${dropped.length} dropped.`,
   );
-  for (const [i, c] of candidates.entries()) {
-    console.log(`\n[${i + 1}] ${c.title}`);
+
+  for (const [i, r] of kept.entries()) {
+    const c = r.candidate;
+    const tags: string[] = [`score=${r.score.toFixed(0)}`];
+    if (ingredients.length > 0) {
+      tags.push(`coverage=${Math.round(r.coverage * 100)}%`);
+    }
+    if (r.proteinsDetected.length > 0) {
+      tags.push(`protein=${r.proteinsDetected.join('/')}`);
+    }
+    if (r.dishTypeMatch !== 'unknown') tags.push(r.dishTypeMatch);
+    console.log(`\n[${i + 1}] ${c.title}  (${tags.join(', ')})`);
     console.log(`    source:      ${c.url}`);
     console.log(`    host:        ${c.sourceHost}`);
     if (c.author) console.log(`    author:      ${c.author}`);
     if (c.category) console.log(`    category:    ${c.category}`);
     if (c.cuisine) console.log(`    cuisine:     ${c.cuisine}`);
+    if (r.matchedIngredients.length > 0) {
+      console.log(`    matched:     ${r.matchedIngredients.join(', ')}`);
+    }
     console.log(`    ingredients: ${c.ingredients.length}`);
     for (const ing of c.ingredients.slice(0, 5)) {
       console.log(`      - ${ing}`);
@@ -159,8 +180,15 @@ async function main(): Promise<void> {
     }
   }
 
-  if (values.save && candidates.length > 0) {
-    await promptAndSave(candidates);
+  if (dropped.length > 0) {
+    console.log(`\nDropped (${dropped.length}):`);
+    for (const d of dropped) {
+      console.log(`  · ${d.candidate.title} — ${d.reasons.join('; ')}`);
+    }
+  }
+
+  if (values.save && kept.length > 0) {
+    await promptAndSave(kept.map((r) => r.candidate));
   }
 }
 
