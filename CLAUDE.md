@@ -11,9 +11,9 @@ Cloudflare Workers Static Assets, auto-deploys on push to `main`.
 `@astrojs/cloudflare` adapter, `@astrojs/sitemap`, and allow-all
 `robots.txt` all wired. See `docs/deploy.md` for the deploy shape.
 
-Next: **Phase 5+ backlog** (no fixed sequencing). Candidates:
-HTML ingredient-list scraper, `WebSearchSource` adapter,
-`pnpm log --today` summary, weekly Sheet backup.
+Next: **Phase 5+ backlog** (no fixed sequencing). `pnpm log --today`
+summary ✅ done. Remaining candidates: HTML ingredient-list scraper,
+`WebSearchSource` adapter, weekly Sheet backup, weekly digest.
 
 ## Working with the site
 
@@ -30,6 +30,9 @@ HTML ingredient-list scraper, `WebSearchSource` adapter,
 - `pnpm log --dry-run --text "..."` — parse + FDC lookup, no Sheets call
 - `pnpm log --test --text "..."` — writes to `SHEETS_ID_TEST`
 - `pnpm log` — default: voice → parse → FDC → confirm → `SHEETS_ID`
+- `pnpm log --today` — read-only summary of today's local-day totals
+  (kcal + macros, grouped by meal type). Add `--test` to read the test
+  sheet. FDC-miss rows count as 0 and are flagged, never fabricated.
 - `pnpm log:recipe <slug>` — load `content/recipes/original/<slug>.md`
   and use its `ingredients` frontmatter directly (exact grams, no AI
   estimation). Same `--test` / `--dry-run` / `--yes` flags apply.

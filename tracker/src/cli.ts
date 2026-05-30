@@ -8,7 +8,8 @@ import { parseMeal } from './parse.js';
 import { ask, editJson } from './prompt.js';
 import { loadRecipe, recipeToParsedMeal } from './recipe.js';
 import { recordMeal } from './record.js';
-import { appendRows } from './sheets.js';
+import { appendRows, readRows } from './sheets.js';
+import { formatDaySummary } from './summary.js';
 import { transcribe } from './transcribe.js';
 
 const HELP = `Usage: pnpm log [options]
@@ -18,6 +19,9 @@ Modes (mutually exclusive):
   --test          Same as default but appends to SHEETS_ID_TEST.
   --dry-run       Parse, look up nutrition, print the would-write rows.
                   Never touches Sheets.
+  --today         Read back today's rows and print a totals summary.
+                  Read-only; no recording, parsing, or writing. Combine
+                  with --test to summarize the test sheet.
 
 Input (mutually exclusive):
   (default)       Record voice from the mic and transcribe locally.
@@ -35,6 +39,7 @@ Examples:
   pnpm log --recipe sunday-scramble --dry-run    # exact portions, no AI
   pnpm log:recipe sunday-scramble                # same, via script alias
   pnpm log                                       # voice → live sheet
+  pnpm log --today                               # summarize today's totals
 `;
 
 async function getTranscript(textArg: string | undefined): Promise<string> {
@@ -89,6 +94,7 @@ async function main(): Promise<void> {
     options: {
       'dry-run': { type: 'boolean', default: false },
       test: { type: 'boolean', default: false },
+      today: { type: 'boolean', default: false },
       yes: { type: 'boolean', default: false },
       text: { type: 'string' },
       recipe: { type: 'string' },
@@ -101,6 +107,18 @@ async function main(): Promise<void> {
     process.stdout.write(HELP);
     return;
   }
+
+  // --today is a read-only summary mode: no recording, parsing, or writing.
+  // It only meaningfully combines with --test (which sheet to read).
+  if (values.today) {
+    if (values['dry-run'] || values.text || values.recipe || values.yes) {
+      throw new Error('--today is read-only; combine it only with --test.');
+    }
+    const rows = await readRows({ test: values.test });
+    console.log(formatDaySummary(rows, new Date()));
+    return;
+  }
+
   if (values['dry-run'] && values.test) {
     throw new Error('--dry-run and --test are mutually exclusive.');
   }

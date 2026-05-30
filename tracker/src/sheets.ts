@@ -189,6 +189,35 @@ async function ensureHeaderRow(spreadsheetId: string, tab: string): Promise<void
   if (!putRes.ok) throw await sheetsError(putRes, 'writing header row');
 }
 
+/** Inverse of rowToValues: map a Sheets value array back into a MealRow.
+ * Values come from the API with valueRenderOption=UNFORMATTED_VALUE, so
+ * numbers arrive as numbers; empty cells arrive as "" or are omitted from
+ * short rows. A blank nutrient cell becomes null (an FDC miss), never 0. */
+function valuesToRow(v: unknown[]): MealRow {
+  const str = (x: unknown): string => (x == null ? '' : String(x));
+  const num = (x: unknown): number => (typeof x === 'number' ? x : Number(x) || 0);
+  const nullableNum = (x: unknown): number | null => {
+    if (x === '' || x == null) return null;
+    return typeof x === 'number' ? x : Number(x);
+  };
+  return {
+    timestamp: str(v[0]),
+    meal_type: str(v[1]) as MealRow['meal_type'],
+    item: str(v[2]),
+    qty: num(v[3]),
+    unit: str(v[4]),
+    grams: num(v[5]),
+    kcal: nullableNum(v[6]),
+    protein_g: nullableNum(v[7]),
+    carbs_g: nullableNum(v[8]),
+    fat_g: nullableNum(v[9]),
+    fiber_g: nullableNum(v[10]),
+    fdc_id: nullableNum(v[11]),
+    fdc_description: v[12] == null || v[12] === '' ? null : str(v[12]),
+    raw_transcript: str(v[13]),
+  };
+}
+
 function rowToValues(row: MealRow): (string | number | null)[] {
   return [
     row.timestamp,
@@ -210,6 +239,34 @@ function rowToValues(row: MealRow): (string | number | null)[] {
 
 export interface AppendOptions {
   test?: boolean;
+}
+
+export interface ReadOptions {
+  test?: boolean;
+}
+
+/**
+ * Read every logged meal row back from the configured Google Sheet. Skips
+ * the header row. Read-only — honors `test` (reads SHEETS_ID_TEST) purely
+ * for symmetry with appendRows; reading the live sheet is also harmless.
+ */
+export async function readRows(opts: ReadOptions = {}): Promise<MealRow[]> {
+  const spreadsheetId = requireEnv(opts.test ? 'SHEETS_ID_TEST' : 'SHEETS_ID');
+  const tab = await resolveTabName(spreadsheetId);
+
+  const token = await getAccessToken();
+  const range = `${encodeURIComponent(tab)}!A:${LAST_COL}`;
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}?valueRenderOption=UNFORMATTED_VALUE`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) throw await sheetsError(res, 'reading rows');
+
+  const data = (await res.json()) as { values?: unknown[][] };
+  const all = data.values ?? [];
+  // Drop the header row when present. An empty sheet yields no rows.
+  const dataRows = all[0]?.[0] === 'timestamp' ? all.slice(1) : all;
+  return dataRows.map(valuesToRow);
 }
 
 /**

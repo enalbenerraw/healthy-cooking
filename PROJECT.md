@@ -405,7 +405,8 @@ extension and find an alternate ingestion path for foodnetwork.
 - Robots/sitemap
 
 **Phase 5+ — Quality of life**
-- `pnpm log --today` to summarize the day's totals
+- ✅ `pnpm log --today` to summarize the day's totals (local-day grouping by
+  meal type; FDC-miss rows counted as 0 and flagged, never fabricated)
 - `pnpm log --backfill` for typed entries when voice isn't available
 - iOS Shortcut that posts audio to a local endpoint (turns tracker into a tiny
   local server)
@@ -467,7 +468,7 @@ Future work, ordered roughly by likely value:
 - **Recipe nutrition computation.** Sum FDC lookups across a recipe's
   ingredient list; enables "log my lentil bowl" composite-meal handling in
   the tracker.
-- **`pnpm log --today` summary** of the day's totals.
+- ✅ **`pnpm log --today` summary** of the day's totals.
 - **Sheet backup.** Weekly export to `/data/log-backup/YYYY-WW.csv` in the
   repo. Versioned history outside Google.
 - **Weekly digest.** Read the sheet, produce a markdown summary in
