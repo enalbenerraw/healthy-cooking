@@ -14,10 +14,12 @@ Cloudflare Workers Static Assets, auto-deploys on push to `main`.
 Next: **Phase 5+ backlog** (no fixed sequencing). Done: `pnpm log --today`
 summary ✅, HTML microdata extractor ✅ (`discovery/src/scrape.ts` — JSON-LD
 fallback for Article-only sites), loveandlemons.com re-added to favorites
-via that fallback ✅, weekly Sheet backup ✅ (`pnpm log:backup`). Remaining
-candidates: `WebSearchSource` adapter, weekly digest, and an LLM
-prose-extraction path for sites with no structured recipe data (e.g.
-brianlagerstrom).
+via that fallback ✅, weekly Sheet backup ✅ (`pnpm log:backup`), found
+recipe write-ups ✅ (credit + link without reproduction; `found/` collection
+renders a write-up + facts + source link, and `discover ... --found` routes
+there — see `docs/found-recipes.md`). Remaining candidates: `WebSearchSource`
+adapter, weekly digest, and an LLM prose-extraction path for sites with no
+structured recipe data (e.g. brianlagerstrom).
 
 ## Working with the site
 
@@ -112,6 +114,16 @@ fails or is ambiguous, surface that to the user; do not fabricate values.
 **Citations.** Anything not original (research, adapted recipes, found
 recipes) requires a populated `source:` block in its frontmatter (author, url,
 license) before it can be published.
+
+**Found recipes.** A `found` recipe credits + links a source without
+reproducing it: the page renders your write-up, the structured ingredient
+list (facts), optional photo/rating, and a prominent source link — never the
+method (no instructions field exists; `source.url` is required). Create by
+hand from `content/_templates/recipe-found.md`, or via discovery with
+`pnpm discover ... --save --found` then `pnpm discover:normalize <slug>`
+(writes to `content/recipes/found/` with a write-up scaffold + blank summary;
+the source's description is intentionally NOT carried into a found summary).
+See `docs/found-recipes.md`.
 
 **Discovery drafts.** Discovery is two-stage:
 - `pnpm discover ... --save` writes selected candidates to

@@ -44,13 +44,15 @@ async function pickFilename(dir: string, baseSlug: string): Promise<string> {
 // with colons, quotes, or unicode.
 const s = (v: string): string => JSON.stringify(v);
 
-function buildFrontmatter(c: RecipeCandidate): string {
+type RecipeSubtype = 'adapted' | 'found';
+
+function buildFrontmatter(c: RecipeCandidate, subtype: RecipeSubtype): string {
   const today = new Date().toISOString().slice(0, 10);
   const lines: string[] = [
     '---',
     `title: ${s(c.title)}`,
     `type: recipe`,
-    `subtype: adapted`,
+    `subtype: ${subtype}`,
     `published: false`,
     `date: ${today}`,
     `tags: []`,
@@ -75,8 +77,9 @@ function buildFrontmatter(c: RecipeCandidate): string {
   return lines.join('\n');
 }
 
-function buildBody(c: RecipeCandidate): string {
+function buildBody(c: RecipeCandidate, subtype: RecipeSubtype): string {
   const today = new Date().toISOString().slice(0, 10);
+  const dest = subtype === 'found' ? 'content/recipes/found/' : 'content/recipes/adapted/';
   const lines: string[] = [
     '',
     `Imported from ${c.sourceHost} on ${today}.`,
@@ -99,7 +102,7 @@ function buildBody(c: RecipeCandidate): string {
   lines.push(
     'the structured `ingredients:` block the tracker needs, then the draft',
   );
-  lines.push('moves to `content/recipes/adapted/`.');
+  lines.push(`moves to \`${dest}\`.`);
   lines.push('');
   return lines.join('\n');
 }
@@ -107,6 +110,10 @@ function buildBody(c: RecipeCandidate): string {
 export interface SaveToInboxOptions {
   /** Override the inbox directory. Tests pass a tmpdir; the CLI uses INBOX_DIR. */
   dir?: string;
+  /** Which recipe subcollection this draft is destined for after normalize.
+   * Stored as `subtype` in the inbox frontmatter; normalize routes on it.
+   * Defaults to 'adapted'. */
+  subtype?: RecipeSubtype;
 }
 
 /** Write a RecipeCandidate to the inbox as a markdown draft. Returns the
@@ -116,9 +123,10 @@ export async function saveToInbox(
   opts: SaveToInboxOptions = {},
 ): Promise<string> {
   const dir = opts.dir ?? INBOX_DIR;
+  const subtype = opts.subtype ?? 'adapted';
   await mkdir(dir, { recursive: true });
   const filename = await pickFilename(dir, slugify(c.title));
   const path = join(dir, filename);
-  await writeFile(path, buildFrontmatter(c) + '\n' + buildBody(c), 'utf8');
+  await writeFile(path, buildFrontmatter(c, subtype) + '\n' + buildBody(c, subtype), 'utf8');
   return path;
 }

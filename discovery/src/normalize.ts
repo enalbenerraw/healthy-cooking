@@ -10,8 +10,10 @@ import { ask, editJson } from './prompt.js';
 import { requireEnv } from './secrets.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-// discovery/src → discovery → repo root → content/recipes/adapted
-const ADAPTED_DIR = resolve(__dirname, '..', '..', 'content', 'recipes', 'adapted');
+// discovery/src → discovery → repo root → content/recipes/<subtype>
+const RECIPES_DIR = resolve(__dirname, '..', '..', 'content', 'recipes');
+const ADAPTED_DIR = join(RECIPES_DIR, 'adapted');
+const FOUND_DIR = join(RECIPES_DIR, 'found');
 
 // --- Inbox parsing -----------------------------------------------------------
 
@@ -245,7 +247,11 @@ function buildAdaptedFrontmatter(inbox: InboxRecipe, prop: Normalization): strin
   const s = escapeYamlString;
   // summary is carried through verbatim because it's already a YAML-quoted
   // value in the inbox; re-encoding it via JSON.stringify would double-quote.
-  const summaryRaw = extractFromRaw(inbox.rawFrontmatter, 'summary');
+  // For `found` recipes we deliberately DROP the source's description — it's
+  // the source's prose, and a found write-up's summary should be the user's
+  // own words (the no-reproduction rule). They fill it in before publishing.
+  const summaryRaw =
+    fm.subtype === 'found' ? '""' : (extractFromRaw(inbox.rawFrontmatter, 'summary') ?? '""');
   const lines: string[] = [
     '---',
     `title: ${s(fm.title)}`,
@@ -325,29 +331,55 @@ function buildAdaptedBody(inbox: InboxRecipe): string {
   return lines.filter((l) => l !== undefined).join('\n');
 }
 
-export interface WriteAdaptedOptions {
-  /** Override the adapted dir. Tests pass a tmpdir; the CLI uses ADAPTED_DIR. */
-  adaptedDir?: string;
+/** Body for a `found` write-up. Unlike adapted, it has NO ingredient prose
+ * dump and NO method — the page renders the structured ingredients (facts)
+ * and a prominent link to the source for the method. The body is a scaffold
+ * for the user's own write-up. */
+function buildFoundBody(inbox: InboxRecipe): string {
+  const host = extractFromRaw(inbox.rawFrontmatter, 'source_host')?.replace(/^"|"$/g, '');
+  const lines: string[] = [
+    '',
+    `A recipe I keep coming back to${host ? `, from ${host}` : ''}. _Write a few`,
+    'lines here about why you make it, any tweaks, and how it turned out._',
+    '',
+    '<!-- Do NOT paste the source\'s instructions or headnote here. The page',
+    'links out for the full method, and renders the ingredient list (facts)',
+    'from the structured frontmatter above. -->',
+    '',
+  ];
+  return lines.join('\n');
 }
 
-export async function writeAdapted(
+export interface WriteNormalizedOptions {
+  /** Override the output dir. Tests pass a tmpdir; the CLI derives it from
+   * the inbox subtype (adapted → ADAPTED_DIR, found → FOUND_DIR). */
+  outDir?: string;
+}
+
+/** Write the normalized recipe into its destination collection, chosen by
+ * the inbox's subtype: `found` → content/recipes/found/ with a write-up
+ * body; anything else → content/recipes/adapted/ with the adaptation body.
+ * Refuses to overwrite an existing file. Returns the path written. */
+export async function writeNormalized(
   inbox: InboxRecipe,
   prop: Normalization,
-  opts: WriteAdaptedOptions = {},
+  opts: WriteNormalizedOptions = {},
 ): Promise<string> {
-  const dir = opts.adaptedDir ?? ADAPTED_DIR;
+  const isFound = inbox.frontmatter.subtype === 'found';
+  const dir = opts.outDir ?? (isFound ? FOUND_DIR : ADAPTED_DIR);
   const path = join(dir, `${inbox.slug}.md`);
   try {
     await readFile(path, 'utf8');
     throw new Error(
-      `Refusing to overwrite existing adapted recipe: ${path}\n` +
+      `Refusing to overwrite existing recipe: ${path}\n` +
         `  Delete it first if you really want to re-normalize.`,
     );
   } catch (err: unknown) {
     // ENOENT is the happy path — only re-throw on other errors.
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
-  const content = buildAdaptedFrontmatter(inbox, prop) + '\n' + buildAdaptedBody(inbox);
+  const body = isFound ? buildFoundBody(inbox) : buildAdaptedBody(inbox);
+  const content = buildAdaptedFrontmatter(inbox, prop) + '\n' + body;
   await writeFile(path, content, 'utf8');
   return path;
 }
@@ -365,12 +397,16 @@ export interface NormalizeOptions {
 
 export async function normalizeInbox(slug: string, opts: NormalizeOptions = {}): Promise<string> {
   const inbox = await readInbox(slug);
+  const dest =
+    inbox.frontmatter.subtype === 'found'
+      ? 'content/recipes/found/'
+      : 'content/recipes/adapted/';
   let proposal = await proposeNormalization(inbox);
 
   if (!opts.yes) {
     while (true) {
       console.log(formatProposal(inbox, proposal));
-      const answer = (await ask('\nWrite this to content/recipes/adapted/? [y/n/edit] ')).toLowerCase();
+      const answer = (await ask(`\nWrite this to ${dest}? [y/n/edit] `)).toLowerCase();
       if (answer === 'y' || answer === 'yes') break;
       if (answer === 'n' || answer === 'no') {
         throw new Error('Aborted by user. Inbox file untouched.');
@@ -393,7 +429,7 @@ export async function normalizeInbox(slug: string, opts: NormalizeOptions = {}):
     }
   }
 
-  const adaptedPath = await writeAdapted(inbox, proposal);
+  const writtenPath = await writeNormalized(inbox, proposal);
   await deleteInbox(slug);
-  return adaptedPath;
+  return writtenPath;
 }

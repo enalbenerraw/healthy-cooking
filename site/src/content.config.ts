@@ -17,6 +17,10 @@ const articleSchema = z.object({
   tags: z.array(z.string()).default([]),
   source: sourceSchema.optional(),
   summary: z.string(),
+  // Optional slug of a recipe this article is about. When set, the article
+  // page renders a link to /recipes/<slug> — e.g. a longer write-up that
+  // points at a `found` recipe entry.
+  recipe: z.string().optional(),
 });
 
 const researchSchema = z.object({
@@ -54,6 +58,14 @@ const recipeSchema = z
     // works for anything that ships. Grams represent a single serving.
     meal_type: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
     ingredients: z.array(ingredientSchema).min(1),
+    // Optional presentation fields, used mainly by `found` write-ups: a photo
+    // (URL or local path) of the dish you made, and your 1–5 rating. There is
+    // deliberately NO instructions/method field anywhere on a recipe — for
+    // `found` entries the method lives only at the source, and the page links
+    // out to it. Facts (the ingredient list) are fair game; the source's
+    // expressive prose is not reproduced.
+    image: z.string().optional(),
+    rating: z.number().int().min(1).max(5).optional(),
   })
   .refine(
     (data) =>

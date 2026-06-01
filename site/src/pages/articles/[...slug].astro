@@ -16,6 +16,15 @@ interface Props {
 
 const { entry } = Astro.props;
 const { Content } = await render(entry);
+
+// If this article names a recipe, link to it — but only when that recipe is
+// published (an unpublished one has no page, so linking would 404).
+let linkedRecipe: { slug: string; title: string } | null = null;
+if (entry.data.recipe) {
+  const recipes = await getCollection('recipes', (r) => r.data.published);
+  const match = recipes.find((r) => r.id === entry.data.recipe);
+  if (match) linkedRecipe = { slug: match.id, title: match.data.title };
+}
 ---
 
 <BaseLayout title={entry.data.title} description={entry.data.summary}>
@@ -32,6 +41,13 @@ const { Content } = await render(entry);
         </time>
         {entry.data.tags.length > 0 && <span> · {entry.data.tags.join(', ')}</span>}
       </p>
+      {
+        linkedRecipe && (
+          <p class="recipe-link">
+            Recipe: <a href={`/recipes/${linkedRecipe.slug}`}>{linkedRecipe.title}</a>
+          </p>
+        )
+      }
     </header>
     <Content />
   </article>

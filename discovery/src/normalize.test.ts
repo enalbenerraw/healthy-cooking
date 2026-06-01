@@ -8,7 +8,7 @@ import {
   type InboxRecipe,
   type Normalization,
   readInbox,
-  writeAdapted,
+  writeNormalized,
 } from './normalize.js';
 
 // Helper to build a minimally valid InboxRecipe in tests without going
@@ -65,10 +65,10 @@ function proposal(): Normalization {
   };
 }
 
-test('writeAdapted produces a file that satisfies the strict recipe schema', async () => {
+test('writeNormalized produces a file that satisfies the strict recipe schema', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'adapted-test-'));
   try {
-    const path = await writeAdapted(inbox(), proposal(), { adaptedDir: dir });
+    const path = await writeNormalized(inbox(), proposal(), { outDir: dir });
     const content = await readFile(path, 'utf8');
     const fmEnd = content.indexOf('\n---\n', 4);
     assert.ok(fmEnd > 0);
@@ -111,12 +111,12 @@ test('writeAdapted produces a file that satisfies the strict recipe schema', asy
   }
 });
 
-test('writeAdapted refuses to overwrite an existing adapted file', async () => {
+test('writeNormalized refuses to overwrite an existing adapted file', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'adapted-test-'));
   try {
-    await writeAdapted(inbox(), proposal(), { adaptedDir: dir });
+    await writeNormalized(inbox(), proposal(), { outDir: dir });
     await assert.rejects(
-      () => writeAdapted(inbox(), proposal(), { adaptedDir: dir }),
+      () => writeNormalized(inbox(), proposal(), { outDir: dir }),
       /Refusing to overwrite/,
     );
     const files = await readdir(dir);
@@ -126,14 +126,42 @@ test('writeAdapted refuses to overwrite an existing adapted file', async () => {
   }
 });
 
-test('writeAdapted writes only structured rows; skipped lines are not in ingredients[]', async () => {
+test('writeNormalized writes only structured rows; skipped lines are not in ingredients[]', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'adapted-test-'));
   try {
-    const path = await writeAdapted(inbox(), proposal(), { adaptedDir: dir });
+    const path = await writeNormalized(inbox(), proposal(), { outDir: dir });
     const fm = (await readFile(path, 'utf8')).split('---\n')[1] ?? '';
     // Two row proposals → two name entries under ingredients:
     const nameMatches = fm.match(/^ {2}- name: /gm) ?? [];
     assert.equal(nameMatches.length, 2);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('writeNormalized for a found inbox writes subtype found + write-up body, no method', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'found-test-'));
+  try {
+    const path = await writeNormalized(inbox({ subtype: 'found' }), proposal(), { outDir: dir });
+    const content = await readFile(path, 'utf8');
+    const fmEnd = content.indexOf('\n---\n', 4);
+    const fm = content.slice(4, fmEnd);
+    const body = content.slice(fmEnd + 5);
+
+    // Frontmatter still carries the loggable structured block + source.
+    assert.match(fm, /^subtype: found$/m);
+    assert.match(fm, /^meal_type: dinner$/m);
+    assert.match(fm, /^ {2}- name: "bucatini"$/m);
+    assert.match(fm, /^source:$/m);
+    // The source's description is NOT carried into a found summary — the
+    // write-up's summary is the user's own words, not republished prose.
+    assert.match(fm, /^summary: ""$/m);
+
+    // Body is a write-up scaffold — NOT the imported ingredient prose, and
+    // there is no Method/Instructions heading (the no-reproduction guardrail).
+    assert.doesNotMatch(body, /## Ingredients \(as imported\)/);
+    assert.doesNotMatch(body, /##\s*(Method|Instructions)/i);
+    assert.match(body, /keep coming back to/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

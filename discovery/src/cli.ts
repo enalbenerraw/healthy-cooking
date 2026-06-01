@@ -36,7 +36,10 @@ Discover options:
   --type <kind>     main | side (sitting 2).
   --proteins <list> Comma-separated allowed proteins (sitting 2).
   --save            After listing candidates, prompt to save selected
-                    ones to discovery/inbox/.
+                    ones to discovery/inbox/ (destined for adapted/).
+  --found           With --save: mark saved drafts as 'found' so normalize
+                    promotes them to content/recipes/found/ (credit + link,
+                    no adaptation) instead of content/recipes/adapted/.
 
 Normalize options:
   --normalize <slug>  Normalize one inbox file. With no slug arg
@@ -63,6 +66,7 @@ async function main(): Promise<void> {
       type: { type: 'string' },
       proteins: { type: 'string' },
       save: { type: 'boolean' },
+      found: { type: 'boolean' },
       normalize: { type: 'boolean' },
       yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
@@ -196,7 +200,7 @@ async function main(): Promise<void> {
   }
 
   if (values.save && kept.length > 0) {
-    await promptAndSave(kept.map((r) => r.candidate));
+    await promptAndSave(kept.map((r) => r.candidate), values.found ? 'found' : 'adapted');
   }
 }
 
@@ -214,13 +218,16 @@ export function parsePicks(answer: string, n: number): number[] {
   return [...ids].sort((a, b) => a - b);
 }
 
-async function promptAndSave(candidates: RecipeCandidate[]): Promise<void> {
+async function promptAndSave(
+  candidates: RecipeCandidate[],
+  subtype: 'adapted' | 'found',
+): Promise<void> {
   const rl = readline.createInterface({ input: stdin, output: stdout });
   let answer: string;
   try {
     answer = (
       await rl.question(
-        `\nSave to inbox? (comma-separated indexes, 'all', or empty to skip): `,
+        `\nSave to inbox as ${subtype}? (comma-separated indexes, 'all', or empty to skip): `,
       )
     ).trim();
   } finally {
@@ -233,11 +240,11 @@ async function promptAndSave(candidates: RecipeCandidate[]): Promise<void> {
     return;
   }
   for (const i of picks) {
-    const path = await saveToInbox(candidates[i]!);
+    const path = await saveToInbox(candidates[i]!, { subtype });
     console.error(`  saved → ${path}`);
   }
   console.error(
-    `\n${picks.length} candidate(s) saved to inbox. ` +
+    `\n${picks.length} candidate(s) saved to inbox as ${subtype}. ` +
       `Next: pnpm discover:normalize <slug> for each.`,
   );
 }

@@ -122,7 +122,8 @@ healthy-cooking/
 │   ├── research/                  # notes from others (cite source)
 │   ├── recipes/
 │   │   ├── original/              # my creations
-│   │   └── adapted/               # found recipes I've adapted (cite source)
+│   │   ├── adapted/               # recipes I've adapted (cite source)
+│   │   └── found/                 # recipes I cook as-is: credit + link, not reproduced
 │   └── _templates/                # frontmatter starter files
 ├── site/                          # Astro static site
 │   ├── src/
@@ -514,6 +515,11 @@ are all wired. See `docs/deploy.md` for the deploy shape.
   that expose Recipe microdata. loveandlemons re-added to `FAVORITE_SITES`
   (verified). brianlagerstrom stays out: no structured data at all, needs
   LLM prose extraction.
+- ✅ Found recipe write-ups — `found/` collection (credit + link without
+  reproduction): page renders write-up + structured ingredients (facts) +
+  photo/rating + prominent source link, no method. `discover ... --found`
+  routes a discovered candidate there. See `docs/found-recipes.md`.
 - `WebSearchSource` adapter (Tavily / Brave / Serper) to extend beyond
   the curated favorites list
-- ✅ `pnpm log --today` summary; weekly Sheet backup; iOS Shortcut endpoint
+- ✅ `pnpm log --today` summary; weekly Sheet backup (`pnpm log:backup`,
+  scheduled); iOS Shortcut endpoint (still open)
