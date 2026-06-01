@@ -13,9 +13,10 @@ Cloudflare Workers Static Assets, auto-deploys on push to `main`.
 
 Next: **Phase 5+ backlog** (no fixed sequencing). Done: `pnpm log --today`
 summary ✅, HTML microdata extractor ✅ (`discovery/src/scrape.ts` — JSON-LD
-fallback for Article-only sites). Remaining candidates: `WebSearchSource`
-adapter, weekly Sheet backup, weekly digest, re-adding the unblocked
-Article-only sites to `FAVORITE_SITES` (needs URL-strategy verification).
+fallback for Article-only sites), loveandlemons.com re-added to favorites
+via that fallback ✅. Remaining candidates: `WebSearchSource` adapter,
+weekly Sheet backup, weekly digest, and an LLM prose-extraction path for
+sites with no structured recipe data (e.g. brianlagerstrom).
 
 ## Working with the site
 

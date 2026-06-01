@@ -120,4 +120,21 @@ export const FAVORITE_SITES: SiteEntry[] = [
       'plant-based alternatives. Strong Recipe JSON-LD coverage with ' +
       'detailed recipeIngredient arrays.',
   },
+  {
+    name: 'Love and Lemons',
+    host: 'loveandlemons.com',
+    baseUrl: 'https://www.loveandlemons.com',
+    strategy: { kind: 'sitemap' },
+    // Recipes live at root as single-segment slugs. Non-recipe pages at this
+    // shape (about, shop) extract nothing and are harmlessly skipped.
+    urlPathPattern: /^\/[^/]+\/?$/,
+    // Re-added Phase 5: pages carry NO Recipe JSON-LD (Article-only), but
+    // they expose full schema.org/Recipe *microdata* (the EasyRecipe "ERS"
+    // card). Unblocked by the HTML microdata extractor (scrape.ts) — the
+    // JSON-LD path yields 0, the microdata fallback yields the recipe.
+    // Verified end-to-end: guacamole page → 18 ingredients, title, author.
+    notes:
+      'Article-only JSON-LD; recipes extracted via HTML microdata fallback ' +
+      '(scrape.ts), not JSON-LD. Vegetarian-leaning; strong ingredient detail.',
+  },
 ];

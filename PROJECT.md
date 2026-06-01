@@ -310,11 +310,15 @@ the original `source:` block stays for attribution.
 | jamieoliver.com | Inspiration/recipes section as the entry path |
 | bonappetit.com | Strong editorial; paywall on some content |
 | rainbowplantlife.com | Vegan; strong Recipe JSON-LD with detailed ingredients |
+| loveandlemons.com | Vegetarian-leaning; extracted via HTML microdata fallback (no Recipe JSON-LD) |
 
-Removed during/after Phase 3.5 verification: loveandlemons,
-brianlagerstrom (both Article-only JSON-LD, no Recipe block),
-foodnetwork (sitemap HTTP 403 / anti-scraping).
-| seriouseats.com | Best-in-class technique notes; very reliable JSON-LD |
+Re-added Phase 5: **loveandlemons** — Article-only JSON-LD, but it exposes
+full schema.org/Recipe *microdata*, so the `scrape.ts` fallback unblocks it
+(verified end-to-end). Still out: **brianlagerstrom** (Squarespace) carries
+no structured recipe data at all — no Recipe JSON-LD *and* no microdata; its
+ingredients are free-form prose, so it needs an LLM-based prose-extraction
+path, not the structured-data scraper. **foodnetwork** still blocked
+(sitemap HTTP 403 / anti-scraping).
 
 These live in `discovery/src/sites.ts` so they can be updated in code review.
 
@@ -397,11 +401,13 @@ seriouseats, preppykitchen, billyparisi, barefootcontessa, gordonramsay,
 jamieoliver, bonappetit, rainbowplantlife (added post-sweep as a vegan
 source for the plant-based-substitute path). Removed during/after the
 sweep: loveandlemons and brianlagerstrom (Article-only JSON-LD with no
-Recipe block), foodnetwork (sitemap HTTP 403 / anti-scraping). The
-JSON-LD-Article sites are now unblocked by the Phase 5 HTML microdata
-extractor (`scrape.ts`); re-adding them to `FAVORITE_SITES` still needs
-per-site URL-strategy verification. foodnetwork still needs an alternate
-ingestion path.
+Recipe block), foodnetwork (sitemap HTTP 403 / anti-scraping). Phase 5
+outcome: **loveandlemons re-added** — it exposes Recipe *microdata*, which
+the `scrape.ts` fallback reads (verified end-to-end via `pnpm discover`).
+**brianlagerstrom stays out** — verification found it has neither Recipe
+JSON-LD nor microdata (ingredients are free-form Squarespace prose); it
+needs an LLM-based prose-extraction path, a separate effort. foodnetwork
+still needs an alternate ingestion path.
 
 **Phase 4 — Publish the site (1 sitting)**
 - Cloudflare Pages or Vercel deploy
@@ -498,9 +504,10 @@ auto-deploying from `main` via Cloudflare Workers Static Assets.
 are all wired. See `docs/deploy.md` for the deploy shape.
 
 **Phase 5+ backlog items**:
-- ✅ HTML microdata extractor (`scrape.ts`) — unblocks Article-only-JSON-LD
-  sites (loveandlemons / brianlagerstrom). Re-adding those to
-  `FAVORITE_SITES` still needs per-site URL-strategy verification.
+- ✅ HTML microdata extractor (`scrape.ts`) — unblocks Article-only sites
+  that expose Recipe microdata. loveandlemons re-added to `FAVORITE_SITES`
+  (verified). brianlagerstrom stays out: no structured data at all, needs
+  LLM prose extraction.
 - `WebSearchSource` adapter (Tavily / Brave / Serper) to extend beyond
   the curated favorites list
 - ✅ `pnpm log --today` summary; weekly Sheet backup; iOS Shortcut endpoint
