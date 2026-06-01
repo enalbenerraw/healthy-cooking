@@ -79,6 +79,10 @@ What happens, in order:
 `--dry-run` and `--test` are mutually exclusive. So are `--text` and
 `--recipe`.
 
+For meals you eat constantly, save them as recipe files and log them by
+slug instead of dictating — see
+[docs/recipe-logging.md](./recipe-logging.md).
+
 ## A typical session
 
 ```text
