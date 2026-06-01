@@ -6,6 +6,7 @@
   "scripts": {
     "log": "tsx src/cli.ts",
     "log:recipe": "tsx src/cli.ts --recipe",
+    "log:backup": "tsx src/cli.ts --backup",
     "migrate:add-grams": "tsx scripts/migrate-add-grams.ts",
     "check": "tsc --noEmit",
     "test": "tsx --test src/*.test.ts"

@@ -218,7 +218,7 @@ function valuesToRow(v: unknown[]): MealRow {
   };
 }
 
-function rowToValues(row: MealRow): (string | number | null)[] {
+export function rowToValues(row: MealRow): (string | number | null)[] {
   return [
     row.timestamp,
     row.meal_type,

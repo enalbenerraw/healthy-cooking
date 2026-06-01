@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 import Anthropic from '@anthropic-ai/sdk';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { MealRow, ParsedMeal } from '@healthy-cooking/shared';
+import { isoWeekStamp, rowsToCsv } from './backup.js';
+import { REPO_ROOT } from './config.js';
 import { lookupFood } from './fdc.js';
 import { formatNutrients, pad } from './format.js';
 import { parseMeal } from './parse.js';
@@ -22,6 +26,10 @@ Modes (mutually exclusive):
   --today         Read back today's rows and print a totals summary.
                   Read-only; no recording, parsing, or writing. Combine
                   with --test to summarize the test sheet.
+  --backup        Export the whole live sheet to a CSV snapshot at
+                  data/log-backup/<ISO-week>.csv (e.g. 2026-W22.csv).
+                  Read-only. With --dry-run, prints the target + preview
+                  instead of writing.
 
 Input (mutually exclusive):
   (default)       Record voice from the mic and transcribe locally.
@@ -40,6 +48,7 @@ Examples:
   pnpm log:recipe sunday-scramble                # same, via script alias
   pnpm log                                       # voice → live sheet
   pnpm log --today                               # summarize today's totals
+  pnpm log --backup                              # snapshot the sheet to CSV
 `;
 
 async function getTranscript(textArg: string | undefined): Promise<string> {
@@ -95,6 +104,7 @@ async function main(): Promise<void> {
       'dry-run': { type: 'boolean', default: false },
       test: { type: 'boolean', default: false },
       today: { type: 'boolean', default: false },
+      backup: { type: 'boolean', default: false },
       yes: { type: 'boolean', default: false },
       text: { type: 'string' },
       recipe: { type: 'string' },
@@ -116,6 +126,26 @@ async function main(): Promise<void> {
     }
     const rows = await readRows({ test: values.test });
     console.log(formatDaySummary(rows, new Date()));
+    return;
+  }
+
+  // --backup is a read-only export of the live sheet to a weekly CSV
+  // snapshot. It only meaningfully combines with --dry-run (preview).
+  if (values.backup) {
+    if (values.test || values.text || values.recipe || values.yes || values.today) {
+      throw new Error('--backup is read-only; combine it only with --dry-run.');
+    }
+    const rows = await readRows();
+    const file = join(REPO_ROOT, 'data', 'log-backup', `${isoWeekStamp(new Date())}.csv`);
+    const csv = rowsToCsv(rows);
+    if (values['dry-run']) {
+      console.log(`📦 DRY RUN — would write ${rows.length} row(s) to ${file}:`);
+      console.log(csv.split('\n').slice(0, 4).join('\n'));
+      return;
+    }
+    mkdirSync(join(REPO_ROOT, 'data', 'log-backup'), { recursive: true });
+    writeFileSync(file, csv);
+    console.log(`📦 Backed up ${rows.length} row(s) to ${file}`);
     return;
   }
 

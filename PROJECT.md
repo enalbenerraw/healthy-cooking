@@ -430,8 +430,10 @@ still needs an alternate ingestion path.
   US but the prose around them doesn't.
 - **Image strategy.** Where do recipe photos live — `/content/recipes/*/img/`
   or a separate CDN? Affects repo size.
-- **Backup of the Google Sheet.** Weekly export to `/data/log-backup/YYYY-WW.csv`
-  in the repo? Keeps a versioned history outside Google.
+- ~~**Backup of the Google Sheet.** Weekly export to `/data/log-backup/YYYY-WW.csv`
+  in the repo?~~ Resolved 2026-06-01: `pnpm log:backup` writes a full-snapshot
+  CSV per ISO week (`<ISO-week>.csv`), committed for versioned history.
+  Scheduling the weekly run (cron/launchd) is left to the user for now.
 - **Whisper model size.** `base.en` (\~140MB, fast, \~5% WER) vs `small.en`
   (\~460MB, slower, \~3% WER). Try base first.
 - **Nutrition for composite meals.** "A bowl of my lentil recipe" should ideally
@@ -479,8 +481,9 @@ Future work, ordered roughly by likely value:
   ingredient list; enables "log my lentil bowl" composite-meal handling in
   the tracker.
 - ✅ **`pnpm log --today` summary** of the day's totals.
-- **Sheet backup.** Weekly export to `/data/log-backup/YYYY-WW.csv` in the
-  repo. Versioned history outside Google.
+- ✅ **Sheet backup.** `pnpm log:backup` → full-snapshot export to
+  `/data/log-backup/<ISO-week>.csv` (e.g. `2026-W23.csv`), committed for
+  versioned history outside Google. `--dry-run` previews.
 - **Weekly digest.** Read the sheet, produce a markdown summary in
   `/content/research/digests/`.
 - **iOS Shortcut → local endpoint** for voice logging when the laptop isn't

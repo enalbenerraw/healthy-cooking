@@ -14,9 +14,10 @@ Cloudflare Workers Static Assets, auto-deploys on push to `main`.
 Next: **Phase 5+ backlog** (no fixed sequencing). Done: `pnpm log --today`
 summary ✅, HTML microdata extractor ✅ (`discovery/src/scrape.ts` — JSON-LD
 fallback for Article-only sites), loveandlemons.com re-added to favorites
-via that fallback ✅. Remaining candidates: `WebSearchSource` adapter,
-weekly Sheet backup, weekly digest, and an LLM prose-extraction path for
-sites with no structured recipe data (e.g. brianlagerstrom).
+via that fallback ✅, weekly Sheet backup ✅ (`pnpm log:backup`). Remaining
+candidates: `WebSearchSource` adapter, weekly digest, and an LLM
+prose-extraction path for sites with no structured recipe data (e.g.
+brianlagerstrom).
 
 ## Working with the site
 
@@ -36,6 +37,10 @@ sites with no structured recipe data (e.g. brianlagerstrom).
 - `pnpm log --today` — read-only summary of today's local-day totals
   (kcal + macros, grouped by meal type). Add `--test` to read the test
   sheet. FDC-miss rows count as 0 and are flagged, never fabricated.
+- `pnpm log:backup` (or `pnpm log --backup`) — read-only export of the
+  whole live sheet to `data/log-backup/<ISO-week>.csv` (e.g.
+  `2026-W23.csv`). Full snapshot per week, committed for versioned
+  history. `--backup --dry-run` previews without writing.
 - `pnpm log:recipe <slug>` — load `content/recipes/original/<slug>.md`
   and use its `ingredients` frontmatter directly (exact grams, no AI
   estimation). Same `--test` / `--dry-run` / `--yes` flags apply.
