@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
@@ -30,24 +30,60 @@ export interface LoadedRecipe {
   ingredients: MealItem[];
 }
 
-const RECIPE_DIR = join(REPO_ROOT, 'content', 'recipes', 'original');
+// Every recipe subcollection is loggable, not just `original`. Discovery
+// promotes recipes into `adapted`, and `found` write-ups land their own
+// ingredient lists — all carry meal_type + structured ingredients, so all
+// can drive the --recipe path.
+const RECIPE_COLLECTIONS = ['original', 'adapted', 'found'] as const;
+
+function recipesRoot(): string {
+  return join(REPO_ROOT, 'content', 'recipes');
+}
 
 /**
- * Load a repeating-meal recipe by slug (filename without .md, under
- * /content/recipes/original/). Validates that the frontmatter has a
- * usable ingredients block. Throws with a clear hint if not.
+ * Find the single file backing `slug` across the recipe subcollections.
+ * Throws if the slug is in none (not found) or in more than one (ambiguous)
+ * — a duplicate slug should fail loudly rather than silently resolve to
+ * whichever collection happens to be checked first.
  */
-export async function loadRecipe(slug: string): Promise<LoadedRecipe> {
-  const path = join(RECIPE_DIR, `${slug}.md`);
-  let raw: string;
-  try {
-    raw = await readFile(path, 'utf8');
-  } catch {
+async function resolveRecipePath(slug: string, root: string): Promise<string> {
+  const matches: { collection: string; path: string }[] = [];
+  for (const collection of RECIPE_COLLECTIONS) {
+    const path = join(root, collection, `${slug}.md`);
+    try {
+      await access(path);
+      matches.push({ collection, path });
+    } catch {
+      // Not in this collection; keep looking.
+    }
+  }
+  if (matches.length === 0) {
     throw new Error(
-      `Recipe not found: ${path}\n  Create one from content/_templates/recipe.md ` +
-        `and save it as content/recipes/original/${slug}.md.`,
+      `Recipe not found: ${slug}.md\n` +
+        `  Looked in: ${RECIPE_COLLECTIONS.map((c) => `content/recipes/${c}/`).join(', ')}\n` +
+        `  Create one from content/_templates/recipe.md ` +
+        `(hand-written recipes go in content/recipes/original/).`,
     );
   }
+  if (matches.length > 1) {
+    throw new Error(
+      `Recipe slug "${slug}" is ambiguous — it exists in multiple collections:\n` +
+        matches.map((m) => `  - content/recipes/${m.collection}/${slug}.md`).join('\n') +
+        `\n  Rename one so the slug is unique across collections.`,
+    );
+  }
+  return matches[0]!.path;
+}
+
+/**
+ * Load a repeating-meal recipe by slug (filename without .md, in any of
+ * content/recipes/{original,adapted,found}/). Validates that the frontmatter
+ * has a usable ingredients block. Throws with a clear hint if not. `root` is
+ * overridable for testing; it defaults to the repo's content/recipes/.
+ */
+export async function loadRecipe(slug: string, root: string = recipesRoot()): Promise<LoadedRecipe> {
+  const path = await resolveRecipePath(slug, root);
+  const raw = await readFile(path, 'utf8');
 
   const match = raw.match(/^---\n([\s\S]*?)\n---/);
   if (!match) {

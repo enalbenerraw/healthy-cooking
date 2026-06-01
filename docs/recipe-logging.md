@@ -19,13 +19,16 @@ repeating meals.
 
 ## How it works
 
-A "slug" is simply the recipe's **filename without `.md`**, living in
-`content/recipes/original/`. So
+A "slug" is simply the recipe's **filename without `.md`**, in any of the
+recipe subcollections — `content/recipes/{original,adapted,found}/`. So
 `content/recipes/original/tofu-stir-fry.md` is logged with
-`pnpm log:recipe tofu-stir-fry`.
+`pnpm log:recipe tofu-stir-fry`, and an adapted recipe from discovery logs
+the same way by its slug. Slugs must be unique across the three collections
+(a duplicate slug fails with an "ambiguous" error rather than guessing).
 
 ```
-content/recipes/original/<slug>.md  ──►  read ingredients (exact grams)
+content/recipes/{original,adapted,found}/<slug>.md
+                                    ──►  read ingredients (exact grams)
                                     ──►  USDA FDC lookup per ingredient
                                     ──►  [y/n/edit] confirm  ──►  Sheet
 ```
@@ -123,10 +126,10 @@ anything is written to the live sheet.
 
 ## Finding your slugs
 
-Your recipes are just files — list them anytime:
+Your recipes are just files — list them anytime, across all collections:
 
 ```sh
-ls content/recipes/original/
+ls content/recipes/{original,adapted,found}/
 ```
 
 Each filename (minus `.md`) is a slug you can pass to `log:recipe`.
@@ -190,10 +193,12 @@ of a paragraph of dictation.
 
 ## Troubleshooting
 
-- **`Recipe not found: …`** — the slug doesn't match a file in
-  `content/recipes/original/`. Check `ls content/recipes/original/` for the
-  exact filename (minus `.md`). Note `log:recipe` reads the `original/`
-  folder only — `adapted/` and `found/` recipes aren't loggable by slug yet.
+- **`Recipe not found: …`** — the slug doesn't match a file in any of
+  `content/recipes/{original,adapted,found}/`. The error lists every folder
+  it checked; run `ls content/recipes/{original,adapted,found}/` for the
+  exact filename (minus `.md`).
+- **`slug … is ambiguous`** — the same slug exists in more than one
+  collection. Rename one so each slug is unique; the loader refuses to guess.
 - **`invalid frontmatter`** — the YAML is missing a required field or has a
   bad value (e.g. `grams: 0`, an empty `name`, or a `meal_type` outside
   `breakfast`/`lunch`/`dinner`/`snack`). The error lists each problem;

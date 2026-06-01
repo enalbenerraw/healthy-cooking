@@ -43,8 +43,9 @@ brianlagerstrom).
   history. `--backup --dry-run` previews without writing. Runs
   automatically every Sunday 23:00 local via a `launchd` LaunchAgent
   (commit-only, no push) — see `docs/backup-schedule.md`.
-- `pnpm log:recipe <slug>` — load `content/recipes/original/<slug>.md`
-  and use its `ingredients` frontmatter directly (exact grams, no AI
+- `pnpm log:recipe <slug>` — load `content/recipes/<collection>/<slug>.md`
+  (searches `original`, `adapted`, and `found`; slug must be unique across
+  them) and use its `ingredients` frontmatter directly (exact grams, no AI
   estimation). Same `--test` / `--dry-run` / `--yes` flags apply.
   Create new recipes from `content/_templates/recipe.md`. End-user how-to:
   `docs/recipe-logging.md` (build a top-10 of go-to meals, log by slug).
