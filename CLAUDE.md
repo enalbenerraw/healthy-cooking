@@ -40,7 +40,9 @@ brianlagerstrom).
 - `pnpm log:backup` (or `pnpm log --backup`) — read-only export of the
   whole live sheet to `data/log-backup/<ISO-week>.csv` (e.g.
   `2026-W23.csv`). Full snapshot per week, committed for versioned
-  history. `--backup --dry-run` previews without writing.
+  history. `--backup --dry-run` previews without writing. Runs
+  automatically every Sunday 23:00 local via a `launchd` LaunchAgent
+  (commit-only, no push) — see `docs/backup-schedule.md`.
 - `pnpm log:recipe <slug>` — load `content/recipes/original/<slug>.md`
   and use its `ingredients` frontmatter directly (exact grams, no AI
   estimation). Same `--test` / `--dry-run` / `--yes` flags apply.

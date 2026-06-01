@@ -433,7 +433,8 @@ still needs an alternate ingestion path.
 - ~~**Backup of the Google Sheet.** Weekly export to `/data/log-backup/YYYY-WW.csv`
   in the repo?~~ Resolved 2026-06-01: `pnpm log:backup` writes a full-snapshot
   CSV per ISO week (`<ISO-week>.csv`), committed for versioned history.
-  Scheduling the weekly run (cron/launchd) is left to the user for now.
+  Scheduled weekly (Sun 23:00 local) via a `launchd` LaunchAgent,
+  commit-only — see `docs/backup-schedule.md`.
 - **Whisper model size.** `base.en` (\~140MB, fast, \~5% WER) vs `small.en`
   (\~460MB, slower, \~3% WER). Try base first.
 - **Nutrition for composite meals.** "A bowl of my lentil recipe" should ideally
@@ -483,7 +484,9 @@ Future work, ordered roughly by likely value:
 - ✅ **`pnpm log --today` summary** of the day's totals.
 - ✅ **Sheet backup.** `pnpm log:backup` → full-snapshot export to
   `/data/log-backup/<ISO-week>.csv` (e.g. `2026-W23.csv`), committed for
-  versioned history outside Google. `--dry-run` previews.
+  versioned history outside Google. `--dry-run` previews. Scheduled weekly
+  (Sun 23:00 local) via a `launchd` LaunchAgent, commit-only — see
+  `docs/backup-schedule.md`.
 - **Weekly digest.** Read the sheet, produce a markdown summary in
   `/content/research/digests/`.
 - **iOS Shortcut → local endpoint** for voice logging when the laptop isn't

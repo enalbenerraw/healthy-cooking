@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Weekly Sheet backup LaunchAgent. Paths are machine-specific (this Mac).
+     Install: cp to ~/Library/LaunchAgents/ then
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.thedigitalwell.sheet-backup.plist
+     See docs/backup-schedule.md. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.thedigitalwell.sheet-backup</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/blanewarrene/CLI_Work/healthy-cooking/scripts/weekly-backup.sh</string>
+    </array>
+
+    <!-- Sunday 23:00 local time. launchd uses the system timezone, so no
+         UTC conversion is needed. Weekday 0 = Sunday. -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Weekday</key>
+        <integer>0</integer>
+        <key>Hour</key>
+        <integer>23</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/Users/blanewarrene/Library/Logs/healthy-cooking-sheet-backup.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/blanewarrene/Library/Logs/healthy-cooking-sheet-backup.log</string>
+</dict>
+</plist>
