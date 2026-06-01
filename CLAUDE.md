@@ -11,9 +11,11 @@ Cloudflare Workers Static Assets, auto-deploys on push to `main`.
 `@astrojs/cloudflare` adapter, `@astrojs/sitemap`, and allow-all
 `robots.txt` all wired. See `docs/deploy.md` for the deploy shape.
 
-Next: **Phase 5+ backlog** (no fixed sequencing). `pnpm log --today`
-summary ✅ done. Remaining candidates: HTML ingredient-list scraper,
-`WebSearchSource` adapter, weekly Sheet backup, weekly digest.
+Next: **Phase 5+ backlog** (no fixed sequencing). Done: `pnpm log --today`
+summary ✅, HTML microdata extractor ✅ (`discovery/src/scrape.ts` — JSON-LD
+fallback for Article-only sites). Remaining candidates: `WebSearchSource`
+adapter, weekly Sheet backup, weekly digest, re-adding the unblocked
+Article-only sites to `FAVORITE_SITES` (needs URL-strategy verification).
 
 ## Working with the site
 

@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import type { RecipeCandidate } from '@healthy-cooking/shared';
 import { extractRecipes } from './extract.js';
 import { fetchUrl, RobotsBlockedError } from './fetch.js';
+import { scrapeRecipes } from './scrape.js';
 import { saveToInbox } from './inbox.js';
 import { listInbox, normalizeInbox } from './normalize.js';
 import { rankCandidates } from './rank.js';
@@ -126,10 +127,17 @@ async function main(): Promise<void> {
         console.error(`  · ${discovered.url} → HTTP ${res.status}`);
         continue;
       }
-      const found = extractRecipes(res.body, discovered.url);
+      // JSON-LD first; fall back to HTML microdata for Article-only sites
+      // that carry no Recipe JSON-LD block.
+      let found = extractRecipes(res.body, discovered.url);
+      let via = '';
+      if (found.length === 0) {
+        found = scrapeRecipes(res.body, discovered.url);
+        if (found.length > 0) via = ' via microdata';
+      }
       candidates.push(...found);
       console.error(
-        `  · ${discovered.url} → ${found.length} recipe(s)${res.fromCache ? ' (cached)' : ''}`,
+        `  · ${discovered.url} → ${found.length} recipe(s)${via}${res.fromCache ? ' (cached)' : ''}`,
       );
     } catch (err) {
       if (err instanceof RobotsBlockedError) {

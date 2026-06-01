@@ -371,6 +371,8 @@ These live in `discovery/src/sites.ts` so they can be updated in code review.
 - ✅ `RecipeSource` interface + `FavoriteSitesSource` adapter
   (sitemap + category-index strategies)
 - ✅ `schema.org/Recipe` JSON-LD extractor
+- ✅ HTML microdata extractor (Phase 5; `scrape.ts`) — fallback for
+  Article-only-JSON-LD sites that mark recipes up with itemprop/itemscope
 - ✅ robots.txt-aware fetch + per-host rate limit + URL-keyed disk cache
 - ✅ Strict recipe schema (every recipe requires `meal_type` + structured `ingredients[]`)
 - ✅ Inbox writer (`pnpm discover ... --save`) → `/discovery/inbox/<slug>.md`
@@ -395,9 +397,11 @@ seriouseats, preppykitchen, billyparisi, barefootcontessa, gordonramsay,
 jamieoliver, bonappetit, rainbowplantlife (added post-sweep as a vegan
 source for the plant-based-substitute path). Removed during/after the
 sweep: loveandlemons and brianlagerstrom (Article-only JSON-LD with no
-Recipe block), foodnetwork (sitemap HTTP 403 / anti-scraping). Future
-work could unblock the JSON-LD-Article sites with an HTML scraper
-extension and find an alternate ingestion path for foodnetwork.
+Recipe block), foodnetwork (sitemap HTTP 403 / anti-scraping). The
+JSON-LD-Article sites are now unblocked by the Phase 5 HTML microdata
+extractor (`scrape.ts`); re-adding them to `FAVORITE_SITES` still needs
+per-site URL-strategy verification. foodnetwork still needs an alternate
+ingestion path.
 
 **Phase 4 — Publish the site (1 sitting)**
 - Cloudflare Pages or Vercel deploy
@@ -494,8 +498,9 @@ auto-deploying from `main` via Cloudflare Workers Static Assets.
 are all wired. See `docs/deploy.md` for the deploy shape.
 
 **Phase 5+ backlog items**:
-- HTML ingredient-list scraper (would unblock Article-only JSON-LD sites
-  like loveandlemons / brianlagerstrom if re-added later)
+- ✅ HTML microdata extractor (`scrape.ts`) — unblocks Article-only-JSON-LD
+  sites (loveandlemons / brianlagerstrom). Re-adding those to
+  `FAVORITE_SITES` still needs per-site URL-strategy verification.
 - `WebSearchSource` adapter (Tavily / Brave / Serper) to extend beyond
   the curated favorites list
-- `pnpm log --today` summary; weekly Sheet backup; iOS Shortcut endpoint
+- ✅ `pnpm log --today` summary; weekly Sheet backup; iOS Shortcut endpoint
