@@ -137,3 +137,13 @@ footer {
 footer a {
   color: var(--color-muted);
 }
+
+footer .cta {
+  margin: 0 0 0.5rem;
+  color: var(--color-fg);
+}
+
+footer .cta a {
+  color: var(--color-accent);
+  font-weight: 500;
+}

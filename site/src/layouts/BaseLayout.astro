@@ -15,6 +15,11 @@ const { title, description, type = 'website', image = '/images/social-card.png' 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site) : undefined;
 const siteName = 'The Digital Well';
+
+// Inquiry form for "how do I get the code?" — paste the form URL here to
+// switch on the footer CTA site-wide. Empty string keeps the CTA hidden, so
+// this is safe to ship before the form exists.
+const CONTACT_FORM_URL = '';
 ---
 
 <!doctype html>
@@ -55,6 +60,16 @@ const siteName = 'The Digital Well';
       <slot />
     </main>
     <footer>
+      {
+        CONTACT_FORM_URL && (
+          <p class="cta">
+            Curious about the code behind this site?{' '}
+            <a href={CONTACT_FORM_URL} target="_blank" rel="noopener noreferrer">
+              Get in touch →
+            </a>
+          </p>
+        )
+      }
       <p>© Blane Warrene</p>
     </footer>
   </body>
