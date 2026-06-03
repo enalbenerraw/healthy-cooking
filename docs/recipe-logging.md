@@ -130,6 +130,19 @@ A quick weeknight stir-fry — crispy tofu, broccoli, jasmine rice.
 (The body ingredients are prose for readers; the frontmatter `ingredients:`
 are the exact grams for logging. Keep them consistent.)
 
+**Shortcut — auto-draft the body.** If you saved an `original` recipe with
+frontmatter only and don't want to hand-write the body, run:
+
+```sh
+pnpm recipe:draft <slug>
+```
+
+Claude drafts a polished title, a summary, and a body (intro + readable
+ingredients + a *suggested* method) from your structured ingredients, with a
+`[y/n/edit]` review. It only fills an empty body (won't overwrite your prose)
+and only works on `original` recipes. The method is a suggestion — review and
+fix the steps before publishing; it's your recipe.
+
 Three rules that make recipes log cleanly:
 
 1. **`grams` is per single serving.** `log:recipe` logs the recipe as **one

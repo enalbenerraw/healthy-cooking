@@ -18,6 +18,7 @@
     "log:test": "pnpm --filter tracker test",
     "discover": "pnpm --filter discovery discover",
     "discover:normalize": "pnpm --filter discovery normalize",
+    "recipe:draft": "pnpm --filter discovery draft",
     "discover:check": "pnpm --filter discovery check",
     "discover:test": "pnpm --filter discovery test"
   }

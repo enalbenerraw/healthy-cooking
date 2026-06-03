@@ -28,6 +28,12 @@ structured recipe data (e.g. brianlagerstrom).
 - `pnpm check` — TypeScript + Astro type-check
 - Adding content: copy a file from `/content/_templates/` into the
   appropriate collection dir, fill the frontmatter, write the body.
+  Reminder: frontmatter `ingredients:` is logging data and does NOT render;
+  the markdown **body** is what the site shows, so a published recipe needs
+  body content. For an `original` recipe saved with frontmatter only,
+  `pnpm recipe:draft <slug>` AI-drafts a body + polished title/summary
+  (empty-body + original-only; `[y/n/edit]` review) — see
+  `docs/recipe-logging.md`.
 - A bad frontmatter fails the build (Zod). That's intentional.
 
 ## Working with the tracker

@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-06-01
 tags: [smoothies, weekdays]
-summary: Breakfast smoothies
+summary: A five-minute, protein-forward breakfast smoothie — oats, Greek yogurt, banana, and berries.
 meal_type: breakfast
 ingredients:
   - name: rolled oats

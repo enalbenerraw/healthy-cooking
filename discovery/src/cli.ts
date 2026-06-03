@@ -8,6 +8,7 @@ import { fetchUrl, RobotsBlockedError } from './fetch.js';
 import { scrapeRecipes } from './scrape.js';
 import { saveToInbox } from './inbox.js';
 import { listInbox, normalizeInbox } from './normalize.js';
+import { draftRecipe } from './draft.js';
 import { rankCandidates } from './rank.js';
 import { FAVORITE_SITES } from './sites.js';
 import { FavoriteSitesSource } from './sources/favorites.js';
@@ -15,6 +16,7 @@ import { FavoriteSitesSource } from './sources/favorites.js';
 const HELP = `Usage: pnpm discover "<ingredients>" [options]
        pnpm discover:normalize <slug> [--yes]
        pnpm discover:normalize           # list available inbox slugs
+       pnpm recipe:draft <slug> [--yes]  # draft a body for a frontmatter-only original recipe
 
 Two-stage flow:
   1. Discover: walks favorite sites' sitemaps, extracts schema.org Recipe
@@ -47,6 +49,13 @@ Normalize options:
   --yes               Skip the [y/n/edit] confirm and accept the AI
                       proposal as-is. Useful for batch normalize.
 
+Draft options:
+  --draft <slug>      For an ORIGINAL recipe saved with frontmatter only
+                      (no body), draft a polished title, summary, and page
+                      body (intro + ingredients prose + suggested method)
+                      from its structured ingredients. Refuses if the body
+                      already has content. --yes skips the [y/n/edit] review.
+
 Common:
   --help              Show this message.
 
@@ -68,6 +77,7 @@ async function main(): Promise<void> {
       save: { type: 'boolean' },
       found: { type: 'boolean' },
       normalize: { type: 'boolean' },
+      draft: { type: 'boolean' },
       yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -81,6 +91,19 @@ async function main(): Promise<void> {
 
   if (values.normalize) {
     await runNormalize(positionals[0], { yes: values.yes ?? false });
+    return;
+  }
+
+  if (values.draft) {
+    const slug = positionals[0];
+    if (!slug) {
+      console.error('Usage: pnpm recipe:draft <slug>');
+      process.exitCode = 1;
+      return;
+    }
+    const path = await draftRecipe(slug, { yes: values.yes ?? false });
+    console.log(`\n✓ Drafted body + polished title/summary in ${path}`);
+    console.log('  Review it (and edit if needed) before publishing.');
     return;
   }
 
