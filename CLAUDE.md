@@ -17,9 +17,11 @@ fallback for Article-only sites), loveandlemons.com re-added to favorites
 via that fallback ✅, weekly Sheet backup ✅ (`pnpm log:backup`), found
 recipe write-ups ✅ (credit + link without reproduction; `found/` collection
 renders a write-up + facts + source link, and `discover ... --found` routes
-there — see `docs/found-recipes.md`). Remaining candidates: `WebSearchSource`
-adapter, weekly digest, and an LLM prose-extraction path for sites with no
-structured recipe data (e.g. brianlagerstrom).
+there — see `docs/found-recipes.md`). Remaining candidates: a conversational
+agent layer ("talk to it" over the existing tracker + discovery CLIs via the
+Claude Agent SDK / MCP — see PROJECT.md §13), `WebSearchSource` adapter,
+weekly digest, and an LLM prose-extraction path for sites with no structured
+recipe data (e.g. brianlagerstrom).
 
 ## Working with the site
 

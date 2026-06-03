@@ -471,6 +471,17 @@ still needs an alternate ingestion path.
 
 Future work, ordered roughly by likely value:
 
+- **Conversational agent layer ("talk to it").** Wrap the existing tracker
+  and discovery CLIs as tools behind a single agent (Claude Agent SDK / MCP)
+  so the system answers in conversation rather than per-command: "what can I
+  make with what's in the fridge?", "log what I just ate", "find me a salmon
+  recipe from Serious Eats." Builds directly on what ships today — voice →
+  Claude → log already exists; this generalizes it. Prereq: expose `log`,
+  `log:recipe`, `discover`, and `discover:normalize` as callable tools (an
+  MCP server over the workspace). Highest-richness direction; keep it a
+  layer over the decoupled pieces, not a rewrite. A distributable plugin is
+  explicitly *not* this — that path is gated on real external demand (the
+  site's contact CTA is the cheap signal).
 - **Discovery UI on the Astro site.** Friendly form (ingredients, protein
   filter, dish type) calling the same `RecipeSource` adapters. Naturally
   extends to per-user favorite-sites lists if/when the site grows beyond me.
