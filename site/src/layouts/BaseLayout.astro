@@ -4,9 +4,17 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
+  /** OpenGraph type — "website" for index pages, "article" for content pages. */
+  type?: 'website' | 'article';
+  /** Social-share card, relative to the site root (e.g. "/images/social-card.png"). */
+  image?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, type = 'website', image = '/images/social-card.png' } = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = image ? new URL(image, Astro.site) : undefined;
+const siteName = 'The Digital Well';
 ---
 
 <!doctype html>
@@ -16,6 +24,22 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonical} />
+
+    <!-- Open Graph (Facebook, LinkedIn, iMessage, Slack, etc.) -->
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+
+    <!-- Twitter / X card -->
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title} />
+    {description && <meta name="twitter:description" content={description} />}
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+
     <link rel="icon" href="data:," />
   </head>
   <body>
@@ -31,7 +55,7 @@ const { title, description } = Astro.props;
       <slot />
     </main>
     <footer>
-      <p>© Blane Warrene · <a href="https://github.com/enalbenerraw/healthy-cooking">source</a></p>
+      <p>© Blane Warrene</p>
     </footer>
   </body>
 </html>
