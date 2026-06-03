@@ -92,6 +92,44 @@ ingredients:
 ---
 ```
 
+### Frontmatter logs; the body renders
+
+A recipe file has two parts, and they serve different consumers:
+
+- **Frontmatter** (between the `---` fences) — including the structured
+  `ingredients:` block — is read by the **tracker** for logging. It does
+  **not** appear on the website.
+- **Body** (everything *below* the closing `---`) is the markdown the
+  **website page** renders.
+
+So for a **logging-only** recipe, frontmatter alone is enough — leave
+`published: false` and the body can stay empty. But if you **publish**
+(`published: true`), add body content too, or the page is just a title. The
+template ships a body scaffold; restate the ingredients there as readable
+prose and add the method:
+
+```markdown
+A quick weeknight stir-fry — crispy tofu, broccoli, jasmine rice.
+
+**Serves 2.**
+
+## Ingredients
+
+- ½ block firm tofu
+- 1 cup broccoli
+- ¾ cup jasmine rice
+- 1 tbsp soy sauce
+
+## Method
+
+1. Press and cube the tofu; crisp in a hot pan.
+2. Add broccoli and a splash of water; steam-fry until tender.
+3. Toss with soy sauce; serve over rice.
+```
+
+(The body ingredients are prose for readers; the frontmatter `ingredients:`
+are the exact grams for logging. Keep them consistent.)
+
 Three rules that make recipes log cleanly:
 
 1. **`grams` is per single serving.** `log:recipe` logs the recipe as **one

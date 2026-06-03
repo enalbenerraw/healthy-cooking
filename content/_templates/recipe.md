@@ -21,6 +21,12 @@ meal_type: breakfast        # breakfast | lunch | dinner | snack
 # AI estimation. Keep ingredient names generic ("egg", "spinach") so
 # the USDA search hits the canonical whole-food entry.
 #
+# IMPORTANT: this block is LOGGING DATA. It does NOT render on the
+# website. The page shows the BODY below the closing `---`. So if you
+# publish (published: true), restate the ingredients in plain prose in
+# the body's "## Ingredients" section — otherwise the page is just a
+# title. (For logging-only recipes, the body can stay empty.)
+#
 # qty + unit are for human readability in the sheet. grams is what
 # actually scales the per-100g USDA nutrition data.
 #
@@ -34,16 +40,26 @@ ingredients:
     grams: 0                # exact grams for one serving of this ingredient
 ---
 
+<!--
+  BODY = what the website renders. Everything below this line is the page.
+  The frontmatter `ingredients:` above is logging data and is NOT shown here,
+  so restate the ingredients as readable prose under "## Ingredients".
+  A published recipe with an empty body renders as just a title.
+  (Logging-only recipes with published: false can leave this empty.)
+-->
+
+_One or two sentences on the dish — what it is and why you make it._
+
 **Serves N. Active time: X min. Total time: Y min.**
 
 ## Ingredients
 
--
+- <!-- e.g. "¼ cup rolled oats" — one line per ingredient, reader-friendly -->
 
 ## Method
 
-1.
+1. <!-- the steps, in your own words -->
 
 ## Notes
 
--
+- <!-- swaps, make-ahead, tips (optional) -->
