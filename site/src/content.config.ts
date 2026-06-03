@@ -14,6 +14,7 @@ const articleSchema = z.object({
   type: z.literal('article'),
   published: z.boolean().default(false),
   date: z.coerce.date(),
+  author: z.string().default('Blane Warrene'),
   tags: z.array(z.string()).default([]),
   source: sourceSchema.optional(),
   summary: z.string(),

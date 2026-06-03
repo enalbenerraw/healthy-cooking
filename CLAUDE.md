@@ -26,6 +26,13 @@ structured recipe data (e.g. brianlagerstrom).
 - `pnpm dev` — Astro dev server (HMR for content + components)
 - `pnpm build` — static build into `site/dist/`
 - `pnpm check` — TypeScript + Astro type-check
+- `pnpm recipe:cards` — (re)generate the branded 1200×630 social-share card
+  for every **published** recipe into `site/public/images/recipes/<slug>-card.png`
+  (matches the site-wide `social-card.png`). Requires ImageMagick locally;
+  cards are committed and served statically, so re-run after publishing a
+  recipe or changing its title, else its `og:image` 404s. Recipe pages fall
+  back to this card unless the recipe ships a local dish photo (`image:`
+  starting with `/`).
 - Adding content: copy a file from `/content/_templates/` into the
   appropriate collection dir, fill the frontmatter, write the body.
   Reminder: frontmatter `ingredients:` is logging data and does NOT render;

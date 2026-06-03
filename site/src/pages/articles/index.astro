@@ -17,6 +17,17 @@ const entries = (
         {entries.map((entry) => (
           <li>
             <a href={`/articles/${entry.id}`}>{entry.data.title}</a>
+            <p class="meta">
+              By {entry.data.author} ·{' '}
+              <time datetime={entry.data.date.toISOString()}>
+                {entry.data.date.toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                  timeZone: 'UTC',
+                })}
+              </time>
+            </p>
             <p class="summary">{entry.data.summary}</p>
           </li>
         ))}

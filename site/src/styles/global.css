@@ -70,10 +70,15 @@ article header h1 {
   margin-bottom: 0.25rem;
 }
 
-article .meta {
+article .meta,
+ul.index .meta {
   color: var(--color-muted);
   font-size: 0.9rem;
   margin: 0;
+}
+
+ul.index .meta {
+  margin: 0.2rem 0 0;
 }
 
 article .source {
