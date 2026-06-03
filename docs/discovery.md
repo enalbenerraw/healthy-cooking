@@ -1,0 +1,228 @@
+# Discovering recipe ideas from your favorite sites
+
+`pnpm discover` crawls a curated list of favorite cooking sites, pulls the
+structured recipe data off each page, and prints a ranked shortlist of ideas —
+scored against ingredients you have on hand and filtered to your protein
+preferences. It's the front door to the recipe library: the candidates you
+like become drafts, which you normalize into `adapted/` or `found/` recipes.
+
+This doc is the end-to-end how-to. For what happens *after* you save a
+candidate, see [recipe-logging.md](./recipe-logging.md) and
+[found-recipes.md](./found-recipes.md).
+
+## TL;DR
+
+```sh
+# Browse ideas across all favorite sites, ranked by what you have:
+pnpm discover "chicken, lemon, kale"
+
+# Focus one site and keep it quick:
+pnpm discover "tofu, soba" --site=loveandlemons.com --limit=5
+
+# Save the ones you like, then turn a draft into a real recipe:
+pnpm discover "salmon, dill" --site=seriouseats.com --save
+pnpm discover:normalize <slug>        # → content/recipes/adapted/<slug>.md
+```
+
+No API key is needed to discover — the crawl, extraction, and ranking are
+pure HTTP + parsing. (Anthropic is only used later, by `discover:normalize`
+and `recipe:draft`.)
+
+## The two-stage flow
+
+Discovery is deliberately split so nothing gets published by accident:
+
+```
+pnpm discover ... --save          pnpm discover:normalize <slug>
+        │                                   │
+   walk sites → extract →            inbox file → Claude Haiku converts
+   rank → you pick                   prose ingredients → structured rows
+        │                            + meal_type → [y/n/edit] review
+        ▼                                   │
+  discovery/inbox/<slug>.md  ───────────────┘──▶ content/recipes/adapted/<slug>.md
+  (raw prose, published:false)                   (or found/ with --found)
+```
+
+1. **Discover** (`pnpm discover`) walks each favorite site, extracts recipe
+   data, ranks the results, and — with `--save` — writes the ones you choose
+   to `discovery/inbox/<slug>.md` as drafts (`published: false`, raw prose
+   ingredients carried through). The Astro schema does **not** apply to inbox
+   files.
+2. **Normalize** (`pnpm discover:normalize <slug>`) reads an inbox draft, asks
+   Claude Haiku to turn the prose ingredient lines into structured
+   `{name, qty, unit, grams}` rows scaled to a single serving plus a
+   `meal_type`, shows you a `[y/n/edit]` review, then writes the real recipe
+   to `content/recipes/adapted/<slug>.md` (or `found/` with `--found`) and
+   deletes the inbox file.
+
+## `pnpm discover` — arguments and options
+
+```
+pnpm discover "<ingredients>" [options]
+```
+
+| Argument / option   | Meaning |
+| ------------------- | ------- |
+| `"<ingredients>"`   | Comma-separated list of ingredients you have or want to use. **Ranking signal, not a crawl filter** — see below. |
+| `--site <host>`     | Restrict to one favorite site, e.g. `seriouseats.com`. Without it, all sites are walked. |
+| `--limit <n>`       | Stop after fetching `n` candidate URLs **per site** (default `10`). |
+| `--type <kind>`     | `main` or `side` — boosts/filters by the recipe's category. |
+| `--proteins <list>` | Comma-separated proteins you want, e.g. `chicken,shrimp`. Candidates with none of them are dropped. |
+| `--save`            | After listing, prompt to save selected candidates to the inbox (destined for `adapted/`). |
+| `--found`           | With `--save`, mark drafts `subtype: found` so normalize routes them to `content/recipes/found/` (credit + link, no adaptation). See [found-recipes.md](./found-recipes.md). |
+| `--help`            | Show usage. |
+
+### Ingredients steer the *ranking*, not the *crawl*
+
+The favorite-sites crawler walks each site's sitemap (or recipe index) in its
+own order — it does **not** search by keyword. So `"chicken, lemon"` doesn't
+make it fetch chicken recipes; it makes it **score** whatever it extracts by
+how many of those ingredients each recipe contains. `--type` and `--proteins`
+work the same way: they rank and filter the extracted candidates, they don't
+narrow what gets fetched. To bias *what's* crawled, use `--site` and re-run.
+
+A practical consequence: to surface good matches you sometimes need a larger
+`--limit` (more pages extracted = more chances to match), at the cost of time.
+
+### `--limit` is per site
+
+`--limit` counts candidate URLs **per site**, and it resets for each site. So
+a bare `pnpm discover "..."` (all 9 sites) at the default limit can fetch up
+to ~90 pages, one host at a time, with a 1-second per-host pause between
+requests — easily a couple of minutes on a cold cache. Use `--site` to keep a
+session fast and focused; the disk cache (below) makes re-runs nearly instant.
+
+## How candidates are found
+
+Each favorite site declares a discovery **strategy** (see
+[`discovery/src/sites.ts`](../discovery/src/sites.ts)):
+
+- **`sitemap`** — walk the site's sitemap (from `robots.txt`, an explicit
+  sub-sitemap, or `/sitemap.xml`), following sitemap-index nesting up to a few
+  levels. Most sites use this.
+- **`category-index`** — for sites whose sitemap isn't recipe-friendly
+  (Gordon Ramsay, Jamie Oliver): scrape recipe links off a browsable index
+  page instead.
+- **`rss`** — declared but not yet implemented; such a site warns and skips.
+
+Every discovered URL is then run through that site's `urlPathPattern` (a
+regex on the path) to keep recipe pages and drop listicles, category indexes,
+and editorial posts before anything is fetched.
+
+For each kept URL, the page is fetched and the recipe is extracted:
+
+1. **schema.org `Recipe` JSON-LD** first (the clean, structured path).
+2. **HTML microdata fallback** ([`scrape.ts`](../discovery/src/scrape.ts)) for
+   "Article-only" sites that carry no Recipe JSON-LD — e.g. Love and Lemons,
+   whose pages expose a `schema.org/Recipe` microdata card. Output marks these
+   `via microdata`.
+
+A page that yields neither is harmlessly skipped (`→ 0 recipe(s)`).
+
+## How candidates are ranked and filtered
+
+[`rank.ts`](../discovery/src/rank.ts) scores every extracted recipe and splits
+them into **kept** and **dropped**:
+
+- **Excluded proteins are dropped automatically.** Per the project's protein
+  preference (chicken/seafood focus; no beef/pork), any recipe whose ingredients
+  trip `beef`, `pork`, `bacon`, `sausage`, `prosciutto`, etc. is dropped with a
+  reason — regardless of `--proteins`.
+- **`--proteins`** — if set, a recipe with none of the requested proteins is
+  dropped.
+- **`--type main|side`** — a clear category mismatch is dropped.
+- **Score** = ingredient coverage × 100, `+10` if the dish type matches, `+5`
+  if any allowed protein is detected. Coverage is the fraction of *your*
+  listed ingredients found in the recipe (whole-word, simple plural-aware).
+- Kept candidates sort by score (ties broken alphabetically). Dropped ones are
+  listed at the end with their reasons, so nothing disappears silently.
+
+With no `"<ingredients>"`, coverage is 0 for everything — the list is still
+useful for browsing a site, just unranked by ingredient.
+
+## Reading the output
+
+```
+[1] 30-Minute Harissa-Honey Salmon Rice Bowl  (score=55, coverage=50%, protein=salmon)
+    source:      https://www.seriouseats.com/harissa-honey-salmon-rice-bowl-recipe-11989431
+    host:        seriouseats.com
+    category:    Entree, Dinner
+    cuisine:     American
+    matched:     lemon
+    ingredients: 14
+      - 6 tablespoons (90 ml) harissa paste (see notes)
+      ... and 9 more
+```
+
+- `score` / `coverage` / `protein` / `matched` — the ranking signals above.
+- `source` — the URL (this is what gets credited and linked).
+- `ingredients: N` with the first five lines previewed — the raw prose that
+  normalize will later structure.
+
+## Saving and the next step
+
+Add `--save` and, after the list prints, you'll be prompted:
+
+```
+Save to inbox as adapted? (comma-separated indexes, 'all', or empty to skip):
+```
+
+Enter `1,3`, `all`, or nothing. Picks are written to
+`discovery/inbox/<slug>.md`. Then, for each:
+
+```sh
+pnpm discover:normalize <slug>     # convert → content/recipes/adapted/<slug>.md
+pnpm discover:normalize            # (no slug) list what's in the inbox
+```
+
+`--found` instead routes the draft to a [found write-up](./found-recipes.md)
+(`content/recipes/found/`, credit + link, no method). New recipes stay
+`published: false` until you deliberately flip them.
+
+> A discovered/normalized recipe is loggable like any other:
+> `pnpm log:recipe <slug>` — see [recipe-logging.md](./recipe-logging.md).
+
+## The favorite sites
+
+Curated in [`discovery/src/sites.ts`](../discovery/src/sites.ts) (use the
+`host` value with `--site`):
+
+| Site | `--site` host | Strategy | Notes |
+| ---- | ------------- | -------- | ----- |
+| Serious Eats | `seriouseats.com` | sitemap | Best-in-class JSON-LD. |
+| Preppy Kitchen | `preppykitchen.com` | sitemap | Baking + dinners. |
+| Billy Parisi | `billyparisi.com` | sitemap | Italian-leaning. |
+| Barefoot Contessa | `barefootcontessa.com` | sitemap (recipes sub-sitemap) | Classic. |
+| Gordon Ramsay | `gordonramsay.com` | category-index | Meat-heavy; protein filter earns its keep. |
+| Jamie Oliver | `jamieoliver.com` | category-index | Broad. |
+| Bon Appétit | `bonappetit.com` | sitemap | Some paywalled pages → partial JSON-LD. |
+| Rainbow Plant Life | `rainbowplantlife.com` | sitemap (`post-sitemap.xml`) | Vegan; great for plant-based swaps. |
+| Love and Lemons | `loveandlemons.com` | sitemap | Vegetarian-leaning; extracted via microdata fallback. |
+
+To add or change a site, edit `FAVORITE_SITES` (each entry needs a `strategy`
+and a `urlPathPattern`; verify the pattern against a few real URLs).
+
+## Good manners (built in)
+
+The fetcher ([`fetch.ts`](../discovery/src/fetch.ts)) is polite by default:
+
+- **Respects `robots.txt`** per host (disallowed URLs are skipped, shown as
+  `robots-blocked`).
+- **Rate-limits** to at least 1 second between requests to the same host.
+- **Caches** every response on disk by URL in `discovery/.cache/` with a
+  **7-day TTL**, so re-running a query is fast and doesn't re-hit the sites
+  (cached rows are flagged `(cached)`).
+- Identifies itself with a descriptive `User-Agent`.
+
+## Secrets
+
+- **`pnpm discover`** — none. Pure crawl + parse.
+- **`pnpm discover:normalize`** and **`pnpm recipe:draft`** — require
+  `ANTHROPIC_API_KEY` (env var or Keychain `healthy-cooking/anthropic`); they
+  call Claude Haiku. See the secrets notes in [CLAUDE.md](../CLAUDE.md).
+
+## See also
+
+- [recipe-logging.md](./recipe-logging.md) — logging recipes by slug.
+- [found-recipes.md](./found-recipes.md) — the credit-and-link subtype.
+- [PROJECT.md](../PROJECT.md) §8 — discovery design and reuse-safety rules.

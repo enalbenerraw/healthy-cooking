@@ -138,7 +138,8 @@ hand from `content/_templates/recipe-found.md`, or via discovery with
 the source's description is intentionally NOT carried into a found summary).
 See `docs/found-recipes.md`.
 
-**Discovery drafts.** Discovery is two-stage:
+**Discovery drafts.** Discovery is two-stage (full how-to:
+`docs/discovery.md` — favorite-site crawl, ranking, options, manners):
 - `pnpm discover ... --save` writes selected candidates to
   `/discovery/inbox/<slug>.md` with raw `ingredients_prose:` carry-through
   and `published: false`. The Astro schema doesn't apply to inbox files.

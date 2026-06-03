@@ -19,6 +19,8 @@ pnpm build           # static build into site/dist/
 
 pnpm log             # voice → parse → FDC → confirm → live sheet
 pnpm log --dry-run --text "two eggs and toast for breakfast"
+
+pnpm discover "chicken, lemon, kale"   # recipe ideas from favorite sites
 ```
 
 First time logging a meal? Follow:
@@ -28,6 +30,11 @@ First time logging a meal? Follow:
   variants, and troubleshooting.
 - [docs/google-sheets-setup.md](./docs/google-sheets-setup.md) — one-time
   Google Sheets auth (pick service-account impersonation or a JSON key).
+
+Looking for recipe ideas? See
+[docs/discovery.md](./docs/discovery.md) — crawl your favorite cooking
+sites, rank ideas by ingredients and protein preferences, and save the
+good ones into the recipe library.
 
 ## Repository conventions
 
