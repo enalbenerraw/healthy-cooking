@@ -88,6 +88,14 @@ article .source {
   font-style: italic;
 }
 
+article .recipe-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 0 0 1.5rem;
+}
+
 article ul,
 article ol {
   padding-left: 1.5rem;

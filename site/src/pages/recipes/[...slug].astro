@@ -67,10 +67,11 @@ const ogImage = image && image.startsWith('/') ? image : `/images/recipes/${slug
       }
     </header>
 
+    {image && <img class="recipe-photo" src={image} alt={entry.data.title} />}
+
     {
       isFound ? (
         <div class="found">
-          {image && <img class="recipe-photo" src={image} alt={entry.data.title} />}
           {stars && (
             <p class="rating" aria-label={`Rated ${rating} out of 5`}>
               {stars}
