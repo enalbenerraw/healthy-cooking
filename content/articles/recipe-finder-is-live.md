@@ -1,7 +1,7 @@
 ---
 title: The Recipe Finder Is Real Now — and the Whole System Got Friendlier
 type: article
-published: false
+published: true
 date: 2026-06-03
 tags: [building-in-public, healthy-cooking, recipe-discovery, usability]
 summary: Last time, the recipe finder was a plan. Now it works — tell it what's in the fridge and it hunts my favorite cooking sites for ideas. Plus the small usability fixes that made the whole thing pleasant to live with.
