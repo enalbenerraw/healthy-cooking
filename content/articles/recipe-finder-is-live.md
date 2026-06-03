@@ -7,7 +7,7 @@ tags: [building-in-public, healthy-cooking, recipe-discovery, usability]
 summary: Last time, the recipe finder was a plan. Now it works — tell it what's in the fridge and it hunts my favorite cooking sites for ideas. Plus the small usability fixes that made the whole thing pleasant to live with.
 ---
 
-In [the last post][2], I described four pieces of my healthy-cooking system. Three worked. The fourth — a recipe finder — was a promise:
+In [the last post][1], I described four pieces of my healthy-cooking system. Three worked. The fourth — a recipe finder — was a promise:
 
 > Tell it what's in the fridge, and it'll go hunting through my favorite cooking sites for matches, then drop candidates into the folder as drafts I can adapt and save.
 
@@ -35,20 +35,20 @@ It's also a good citizen on the way out: it honors each site's rules about what 
 A system you build for yourself lives or dies on the small stuff. This month most of my time went there, not into anything flashy:
 
 - **Every part now has a written how-to.** I wrote down how the finder works — every option, what it does, what it deliberately *doesn't* do — so future-me (or anyone I share this with) isn't reverse-engineering it from memory.
-- **The site grew up a little.** It's live now. Articles show who wrote them and when. Every recipe gets a clean preview card when you share its link, so a recipe sent to a friend shows up as something inviting instead of a naked URL.
+- **The site grew up a little.** It's live now. Articles show who wrote them and when. Every recipe gets a clean preview card when you share its link, so a recipe sent to a friend appears inviting rather than a naked URL.
 - **Recipes can carry a photo.** Drop in a picture of the dish and it leads the page — and becomes that shareable card.
 
 None of these are exciting on their own. Together they're the difference between a project I poke at and one I reach for.
 
 ## Where this is heading
 
-Right now the finder is something I run from a keyboard. But I already talk to the meal logger — I say what I ate and it sorts out the rest. The obvious next move is to let me *talk to the finder too*: "what can I make with what's in the fridge tonight?" and have it answer, not print.
+Right now the finder is something I run from a keyboard. But I already talk to the meal logger — I say what I ate, and it sorts out the rest. The obvious next move is to let me *talk to the finder too*: "what can I make with what's in the fridge tonight?" and have it answer, not print.
 
-Further out, the interesting question is whether all of this collapses into one thing you simply speak to — a kitchen assistant that knows my preferences, finds the recipe, helps me cook it, and logs the meal, all in conversation. I don't know yet if that's worth building or just fun to imagine. That's the next thing I want to find out, in public, here.
+Further out, the interesting question is whether all of this collapses into one thing you simply speak to — a kitchen assistant that knows my preferences, finds the recipe, helps me cook it, and logs the meal, all in conversation. I don't know yet if that's worth building or just fun to imagine. That's the next thing I want to find out here, in public.
 
 If you've wondered whether building your own tools is worth it: this is what it looks like a few weekends in. Not a finished product — a system that keeps getting a little friendlier every time I sit down with it.
 
-I keep writing about this as it grows — what works, what surprises me, what fails. If that's your thing, [subscribe][1]. Roughly weekly. No filler.
+I keep writing about this as it grows — what works, what surprises me, what fails. If that's your thing, [subscribe][2]. Roughly weekly. No filler.
 
-[1]:	https://blanewarrene.substack.com/subscribe
-[2]:	/articles/welcome
+[1]:	/articles/welcome
+[2]:	https://blanewarrene.substack.com/subscribe
