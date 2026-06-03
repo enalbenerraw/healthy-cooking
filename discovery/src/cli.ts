@@ -19,24 +19,25 @@ const HELP = `Usage: pnpm discover "<ingredients>" [options]
        pnpm recipe:draft <slug> [--yes]  # draft a body for a frontmatter-only original recipe
 
 Two-stage flow:
-  1. Discover: walks favorite sites' sitemaps, extracts schema.org Recipe
-     JSON-LD, prints candidates. With --save, prompts to write selected
-     ones to discovery/inbox/<slug>.md (prose ingredients carry-through).
+  1. Discover: walks favorite sites (sitemap or recipe index), extracts
+     schema.org Recipe data (JSON-LD, or HTML microdata as a fallback),
+     ranks the results, and prints candidates. With --save, prompts to
+     write selected ones to discovery/inbox/<slug>.md (prose carry-through).
   2. Normalize: --normalize <slug> reads an inbox file, asks Claude
      Haiku to convert prose ingredients into structured rows (per
      serving) + meal_type, [y/n/edit] review, then writes
      content/recipes/adapted/<slug>.md and deletes the inbox file.
 
 Discover arguments:
-  "<ingredients>"   Comma-separated ingredient list (carried through to
-                    sitting 2; currently informational only).
+  "<ingredients>"   Comma-separated ingredient list. Ranks results by how
+                    many you have (coverage); does not steer the crawl.
 
 Discover options:
   --site <host>     Restrict the search to one favorite site, e.g.
                     'seriouseats.com'.
-  --limit <n>       Stop after fetching N candidate URLs (default 10).
-  --type <kind>     main | side (sitting 2).
-  --proteins <list> Comma-separated allowed proteins (sitting 2).
+  --limit <n>       Stop after fetching N candidate URLs per site (default 10).
+  --type <kind>     main | side — rank/filter extracted candidates by category.
+  --proteins <list> Comma-separated proteins; drop candidates with none of them.
   --save            After listing candidates, prompt to save selected
                     ones to discovery/inbox/ (destined for adapted/).
   --found           With --save: mark saved drafts as 'found' so normalize
