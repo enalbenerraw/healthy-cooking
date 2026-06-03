@@ -505,6 +505,10 @@ Future work, ordered roughly by likely value:
   open.
 - **Adapt-on-save.** When I mark a discovery draft as `published: true`, run a
   linter that confirms the prose is mine (not a verbatim copy of the source).
+- **Favicon.** Make a site favicon cropped from the welcome article's photo
+  (`site/public/images/articles/gf-fettucine-shrimp.png`). The site currently
+  ships a blank one (`<link rel="icon" href="data:," />` in `BaseLayout.astro`);
+  replace it with a real icon (a few sizes / `.ico` + PNG, square crop).
 
 ---
 
