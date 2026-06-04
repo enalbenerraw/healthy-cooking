@@ -1,0 +1,186 @@
+---
+import { type CollectionEntry, getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('menus', (entry) => entry.data.published);
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'menus'>;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { week_start, focus_ingredients, tags, targets, days, article } = entry.data;
+
+// Inclusive week range label: week_start through the 6th day after.
+const weekEnd = new Date(week_start);
+weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+const fmtDate = (d: Date) =>
+  d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+const weekLabel = `${fmtDate(week_start)} – ${fmtDate(weekEnd)}, ${week_start.getUTCFullYear()}`;
+
+type Meal = CollectionEntry<'menus'>['data']['days'][number]['meals'][number];
+
+// Sum a day's meals. Null nutrition (an FDC miss) contributes 0 but is tallied
+// so a day total is never silently understated — same posture as the tracker.
+function sumDay(meals: Meal[]) {
+  const t = { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, missing: 0 };
+  for (const m of meals) {
+    if (m.kcal === null || m.kcal === undefined) t.missing++;
+    t.kcal += m.kcal ?? 0;
+    t.protein_g += m.protein_g ?? 0;
+    t.carbs_g += m.carbs_g ?? 0;
+    t.fat_g += m.fat_g ?? 0;
+    t.fiber_g += m.fiber_g ?? 0;
+  }
+  return t;
+}
+
+// Compact macro one-liner, matching the tracker's day-summary format.
+function macros(t: { kcal: number; protein_g: number; carbs_g: number; fat_g: number; fiber_g: number }) {
+  return [
+    `${Math.round(t.kcal)} kcal`,
+    `${t.protein_g.toFixed(0)}g P`,
+    `${t.carbs_g.toFixed(0)}g C`,
+    `${t.fat_g.toFixed(0)}g F`,
+    `${t.fiber_g.toFixed(0)}g Fi`,
+  ].join(' · ');
+}
+---
+
+<BaseLayout title={entry.data.title} description={entry.data.summary} type="article">
+  <article>
+    <header>
+      <h1>{entry.data.title}</h1>
+      <p class="meta">
+        <time datetime={week_start.toISOString()}>{weekLabel}</time>
+        {tags.length > 0 && <span> · {tags.join(', ')}</span>}
+      </p>
+      <p class="focus">
+        <strong>Focus:</strong> {focus_ingredients.join(', ')}
+      </p>
+    </header>
+
+    <Content />
+
+    {
+      targets && (
+        <p class="targets">
+          <strong>Daily targets:</strong> {macros(targets)}
+        </p>
+      )
+    }
+
+    {
+      days.map((day) => {
+        const t = sumDay(day.meals);
+        return (
+          <section class="day">
+            <h2>{day.label}</h2>
+            <table class="meals">
+              <tbody>
+                {day.meals.map((m) => (
+                  <tr>
+                    <td class="meal-type">{m.meal_type}</td>
+                    <td class="meal-title">
+                      {m.recipe ? (
+                        <a href={`/recipes/${m.recipe}`}>{m.title}</a>
+                      ) : m.source ? (
+                        <a href={m.source} rel="noopener">
+                          {m.title} ↗
+                        </a>
+                      ) : (
+                        m.title
+                      )}
+                    </td>
+                    <td class="meal-macros">
+                      {m.kcal === null || m.kcal === undefined ? '—' : `${Math.round(m.kcal)} kcal`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p class="day-total">
+              <strong>Day total:</strong> {macros(t)}
+              {targets && (
+                <span class="vs-target">
+                  {' '}({t.kcal >= targets.kcal ? '+' : ''}
+                  {Math.round(t.kcal - targets.kcal)} kcal vs target)
+                </span>
+              )}
+              {t.missing > 0 && (
+                <span class="missing"> · ⚠️ {t.missing} item(s) missing nutrition (counted as 0)</span>
+              )}
+            </p>
+          </section>
+        );
+      })
+    }
+
+    {
+      article && (
+        <p class="writeup">
+          <a href={`/articles/${article}`}>Read the write-up on this week →</a>
+        </p>
+      )
+    }
+  </article>
+
+  <style>
+    .focus,
+    .targets {
+      margin: 0.5rem 0;
+      font-size: 0.95rem;
+    }
+    .targets {
+      color: var(--color-muted);
+    }
+    .day {
+      margin: 1.5rem 0;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .day h2 {
+      margin-bottom: 0.5rem;
+    }
+    table.meals {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table.meals td {
+      padding: 0.35rem 0.5rem 0.35rem 0;
+      vertical-align: top;
+      border-bottom: 1px solid var(--color-border);
+    }
+    td.meal-type {
+      color: var(--color-muted);
+      font-size: 0.85rem;
+      text-transform: capitalize;
+      white-space: nowrap;
+      width: 6rem;
+    }
+    td.meal-macros {
+      color: var(--color-muted);
+      font-size: 0.9rem;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .day-total {
+      margin: 0.6rem 0 0;
+      font-size: 0.9rem;
+    }
+    .vs-target,
+    .missing {
+      color: var(--color-muted);
+    }
+    .writeup {
+      margin-top: 2rem;
+    }
+  </style>
+</BaseLayout>

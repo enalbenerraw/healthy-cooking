@@ -14,7 +14,7 @@ const { title, description, type = 'website', image = '/images/social-card.png' 
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site) : undefined;
-const siteName = 'The Digital Well';
+const siteName = "Blane Warrene's Healthy Cooking";
 
 // Inquiry form for "how do I get the code?" — paste the form URL here to
 // switch on the footer CTA site-wide. Empty string keeps the CTA hidden, so
@@ -56,6 +56,7 @@ const CONTACT_FORM_URL = 'https://forms.gle/3kBb9hAvTVyQC96N6';
         <a href="/">Home</a>
         <a href="/articles">Articles</a>
         <a href="/recipes">Recipes</a>
+        <a href="/menus">Menus</a>
         <a href="/research">Research</a>
       </nav>
     </header>

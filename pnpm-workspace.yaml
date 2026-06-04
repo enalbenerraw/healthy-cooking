@@ -2,6 +2,7 @@ packages:
   - "site"
   - "tracker"
   - "discovery"
+  - "planner"
   - "packages/*"
 
 # pnpm 11 requires postinstall build scripts to be explicitly allowlisted.

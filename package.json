@@ -21,6 +21,9 @@
     "recipe:draft": "pnpm --filter discovery draft",
     "recipe:cards": "node scripts/gen-recipe-cards.mjs",
     "discover:check": "pnpm --filter discovery check",
-    "discover:test": "pnpm --filter discovery test"
+    "discover:test": "pnpm --filter discovery test",
+    "menu:targets": "pnpm --filter planner menu:targets",
+    "menu:check": "pnpm --filter planner check",
+    "menu:test": "pnpm --filter planner test"
   }
 }

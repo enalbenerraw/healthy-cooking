@@ -1,0 +1,27 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const entries = (
+  await getCollection('menus', (entry) => entry.data.published)
+).sort((a, b) => b.data.week_start.valueOf() - a.data.week_start.valueOf());
+---
+
+<BaseLayout title="Menus · Blane Warrene's Healthy Cooking">
+  <h1>Menus</h1>
+  <p>Weekly menus built around a focus set of ingredients, balanced against daily nutrition targets.</p>
+  {
+    entries.length === 0 ? (
+      <p>No menus published yet.</p>
+    ) : (
+      <ul class="index">
+        {entries.map((entry) => (
+          <li>
+            <a href={`/menus/${entry.id}`}>{entry.data.title}</a>
+            <p class="summary">{entry.data.summary}</p>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</BaseLayout>

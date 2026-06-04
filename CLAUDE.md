@@ -17,7 +17,19 @@ fallback for Article-only sites), loveandlemons.com re-added to favorites
 via that fallback ✅, weekly Sheet backup ✅ (`pnpm log:backup`), found
 recipe write-ups ✅ (credit + link without reproduction; `found/` collection
 renders a write-up + facts + source link, and `discover ... --found` routes
-there — see `docs/found-recipes.md`). Remaining candidates: a conversational
+there — see `docs/found-recipes.md`). Site renamed to **Blane Warrene's
+Healthy Cooking** (domain stays thedigitalwell.com). **Menus** section live ✅:
+`menus` content collection + `/menus` pages render a week of meals (library
+recipes and/or discovered links) with per-day nutrition vs daily targets;
+hand-author from `content/_templates/menu.md`. The menu-development **planner
+CLI** (`pnpm menu`, planned) is designed in `docs/menus.md` — voice/text focus
+session → targets from stats → library-first selection → FDC validation →
+draft menu. **Targets foundation shipped** ✅: `planner/` workspace holds
+Blane's stats (`planner/src/targets.config.ts`) + a Mifflin–St Jeor calculator;
+`pnpm menu:targets` prints the derived daily targets (currently an explicit
+2,400 kcal / 100 g P / 320 g C / 80 g F / 34 g fiber; tune in the config).
+Remaining: the meal-selection engine
+(`pnpm menu` full flow). Other candidates: a conversational
 agent layer ("talk to it" over the existing tracker + discovery CLIs via the
 Claude Agent SDK / MCP — see PROJECT.md §13), `WebSearchSource` adapter,
 weekly digest, and an LLM prose-extraction path for sites with no structured

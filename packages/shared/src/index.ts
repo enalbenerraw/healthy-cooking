@@ -19,6 +19,18 @@ export interface ParsedMeal {
   items: MealItem[];
 }
 
+/** Daily nutrition targets a weekly menu is judged against. Computed from a
+ * personal profile (Mifflin–St Jeor + USDA DRI) by the planner workspace —
+ * never LLM-invented. Mirrors the optional `targets` block on the site's
+ * `menus` collection. See docs/menus.md. */
+export interface DailyTargets {
+  kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  fiber_g: number;
+}
+
 export interface FdcNutrients {
   kcal?: number;
   protein_g?: number;

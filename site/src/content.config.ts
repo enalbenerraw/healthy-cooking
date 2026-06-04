@@ -78,6 +78,58 @@ const recipeSchema = z
     },
   );
 
+// One planned meal within a weekly menu. A meal is EITHER a library recipe
+// (`recipe` slug → /content/recipes/<slug>, exact per-serving nutrition) or a
+// discovered dish linked out to its `source`. Nutrition fields are the
+// per-serving totals the planner computed (FDC-derived); they may be null when
+// an FDC lookup missed — never fabricated, same rule as the tracker.
+const menuMealSchema = z.object({
+  meal_type: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+  title: z.string(),
+  recipe: z.string().optional(), // slug in /content/recipes (library meal)
+  source: z.string().url().optional(), // external link (discovered meal)
+  kcal: z.number().nullable().optional(),
+  protein_g: z.number().nullable().optional(),
+  carbs_g: z.number().nullable().optional(),
+  fat_g: z.number().nullable().optional(),
+  fiber_g: z.number().nullable().optional(),
+});
+
+// A published weekly menu. Built (by hand now, by the planner CLI later) from a
+// week's key-ingredient focus and validated against daily targets derived from
+// personal stats — see docs/menus.md. Like `found` recipes, the structured
+// `days` are the data the page renders; the markdown body carries the prose
+// intro. `published: false` keeps drafts off the public site until reviewed.
+const menuSchema = z.object({
+  title: z.string(),
+  type: z.literal('menu'),
+  published: z.boolean().default(false),
+  date: z.coerce.date(),
+  week_start: z.coerce.date(),
+  focus_ingredients: z.array(z.string()).min(1),
+  tags: z.array(z.string()).default([]),
+  summary: z.string(),
+  // Daily targets used to validate the week (derived from stats; see docs/menus.md).
+  targets: z
+    .object({
+      kcal: z.number(),
+      protein_g: z.number(),
+      carbs_g: z.number(),
+      fat_g: z.number(),
+      fiber_g: z.number(),
+    })
+    .optional(),
+  days: z
+    .array(
+      z.object({
+        label: z.string(), // "Monday"
+        meals: z.array(menuMealSchema).min(1),
+      }),
+    )
+    .min(1),
+  article: z.string().optional(), // slug of the post-week write-up
+});
+
 const articles = defineCollection({
   loader: glob({ pattern: '**/*.md', base: '../content/articles' }),
   schema: articleSchema,
@@ -93,4 +145,9 @@ const recipes = defineCollection({
   schema: recipeSchema,
 });
 
-export const collections = { articles, research, recipes };
+const menus = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: '../content/menus' }),
+  schema: menuSchema,
+});
+
+export const collections = { articles, research, recipes, menus };

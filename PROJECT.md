@@ -29,6 +29,9 @@ a Google Sheet, enriched with USDA FoodData Central nutrition data.
 - No social/community features on the site.
 - No recipe scaling, shopping lists, or meal planning. (Possible v2.)
 - No calorie targets / coaching. The sheet holds data; analysis is separate.
+  (Revisited for **menus** — see decision #20: weekly menus are validated
+  against daily targets derived from personal stats. That's a per-menu accuracy
+  check, not generalized coaching; the tracker stays target-free.)
 
 ## 3. Decisions log
 
@@ -52,6 +55,9 @@ a Google Sheet, enriched with USDA FoodData Central nutrition data.
 | 16  | Site host       | Cloudflare Workers Static Assets             | Started as Pages but Cloudflare's "Connect a repo" flow auto-PRs the Workers adapter (`@astrojs/cloudflare` + `wrangler.jsonc`). Output is still static HTML at the edge; adapter leaves room for SSR later if needed. |
 | 17  | Domain          | thedigitalwell.com                           | Already owned; broader than a recipe-specific name so the site can grow beyond healthy cooking |
 | 18  | Robots posture  | Allow-all + sitemap.xml                      | Intentionally public; `published: false` already gates drafts, so no soft-launch needed |
+| 19  | Site brand name | "Blane Warrene's Healthy Cooking"            | Personal byline for the public site; domain stays thedigitalwell.com (decision #17) — brand and URL are intentionally separate |
+| 20  | Menu targets    | Derived from personal stats (Mifflin–St Jeor + USDA DRI) | Menus need daily allowances to judge accuracy; computed from stats against cited references, never LLM-invented (same posture as FDC). Reverses the §2 "no calorie targets" non-goal for menus only |
+| 21  | Menu sourcing   | Library-first, then discovery                | Prefer existing recipes (exact per-serving grams → precise nutrition); fall back to favorite-site discovery to fill gaps |
 
 ## 4. Architecture
 
@@ -471,6 +477,16 @@ still needs an alternate ingestion path.
 
 Future work, ordered roughly by likely value:
 
+- **Menu-development planner CLI (`pnpm menu`).** Site side shipped: the
+  `menus` collection + `/menus` pages render weekly menus (library and/or
+  discovered meals) with per-day nutrition vs daily targets, and the site is
+  rebranded "Blane Warrene's Healthy Cooking". Remaining: build the `/planner`
+  workspace — a voice/text session naming the week's ingredient focus →
+  targets derived from stats (Mifflin–St Jeor + USDA DRI) → library-first meal
+  selection (reusing `discovery/rank.ts` + `tracker/fdc.ts`) → per-day FDC
+  validation against targets → draft menu to `content/menus/` (`published:
+  false`). Full design + reuse map in `docs/menus.md`. A layer over existing
+  pieces, not a rewrite.
 - **Conversational agent layer ("talk to it").** Wrap the existing tracker
   and discovery CLIs as tools behind a single agent (Claude Agent SDK / MCP)
   so the system answers in conversation rather than per-command: "what can I
