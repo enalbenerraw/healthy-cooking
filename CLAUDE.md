@@ -65,6 +65,11 @@ sites with no structured recipe data (e.g. brianlagerstrom).
 - `pnpm log --dry-run --text "..."` — parse + FDC lookup, no Sheets call
 - `pnpm log --test --text "..."` — writes to `SHEETS_ID_TEST`
 - `pnpm log` — default: voice → parse → FDC → confirm → `SHEETS_ID`
+- `pnpm log --date <YYYY-MM-DD>` — backdate the entry to catch up on a
+  missed meal. The row is anchored at noon local on that day so it buckets
+  onto the right calendar date in `--today`/summaries (must be today or
+  earlier). Composes with `--text`/`--recipe`/`--dry-run`/`--test`/`--yes`;
+  rejected with the read-only `--today`/`--backup` modes.
 - `pnpm log --today` — read-only summary of today's local-day totals
   (kcal + macros, grouped by meal type). Add `--test` to read the test
   sheet. FDC-miss rows count as 0 and are flagged, never fabricated.

@@ -73,11 +73,18 @@ What happens, in order:
 | `pnpm log --dry-run` | Parse + look up nutrition, print the would-write rows, **never touch Sheets**. Great for "does whisper hear me OK?" checks. |
 | `pnpm log --text "a banana and black coffee"` | Skip the mic + whisper entirely. The string becomes the transcript. Handy on a noisy day or when you already typed it in Notes. |
 | `pnpm log:recipe <slug>` | Load `content/recipes/original/<slug>.md` and log its `ingredients` frontmatter with **exact grams** (no AI estimation). Use this for repeating meals where you measured once. |
+| `pnpm log --date 2026-06-03 --text "..."` | Backdate a missed meal to that day instead of now. The entry is anchored at **noon local** so it buckets onto the right calendar day in `--today` and the summaries. Must be today or earlier; combines with any input or write mode. |
 | `pnpm log --yes` | Skip the confirmation loop. Combine with care — typically only with `--text` or `--recipe` where you trust the input. |
 | `pnpm log --help` | The same flag list, from the CLI itself. |
 
 `--dry-run` and `--test` are mutually exclusive. So are `--text` and
-`--recipe`.
+`--recipe`. `--date` can't be combined with the read-only `--today` /
+`--backup` modes.
+
+**Catching up on missed days.** If you forget to log for a day or two, add
+`--date <YYYY-MM-DD>` to any normal logging command and the row lands on
+that day. Run it once per meal you missed — `meal_type` (breakfast/lunch/
+dinner) still comes from what you say; `--date` only sets the day.
 
 For meals you eat constantly, save them as recipe files and log them by
 slug instead of dictating — see

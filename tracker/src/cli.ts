@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import type { MealRow, ParsedMeal } from '@healthy-cooking/shared';
 import { isoWeekStamp, rowsToCsv } from './backup.js';
 import { REPO_ROOT } from './config.js';
+import { parseDateArg } from './date.js';
 import { lookupFood } from './fdc.js';
 import { formatNutrients, pad } from './format.js';
 import { parseMeal } from './parse.js';
@@ -38,6 +39,10 @@ Input (mutually exclusive):
                   ingredients (exact grams, no AI estimation).
 
 Other:
+  --date <YYYY-MM-DD>  Backdate the entry to this day (anchored at noon
+                  local) instead of now — for catching up on missed meals.
+                  Must be today or earlier. Works with any input/write mode;
+                  not with the read-only --today / --backup modes.
   --yes           Skip the [y/n/edit] confirmation. Use with care.
   --help          Show this message.
 
@@ -49,6 +54,8 @@ Examples:
   pnpm log                                       # voice → live sheet
   pnpm log --today                               # summarize today's totals
   pnpm log --backup                              # snapshot the sheet to CSV
+  pnpm log --date 2026-06-03 --text "grilled chicken salad for lunch"
+                                                 # backdate a missed meal
 `;
 
 async function getTranscript(textArg: string | undefined): Promise<string> {
@@ -108,6 +115,7 @@ async function main(): Promise<void> {
       yes: { type: 'boolean', default: false },
       text: { type: 'string' },
       recipe: { type: 'string' },
+      date: { type: 'string' },
       help: { type: 'boolean', default: false },
     },
     allowPositionals: false,
@@ -121,7 +129,7 @@ async function main(): Promise<void> {
   // --today is a read-only summary mode: no recording, parsing, or writing.
   // It only meaningfully combines with --test (which sheet to read).
   if (values.today) {
-    if (values['dry-run'] || values.text || values.recipe || values.yes) {
+    if (values['dry-run'] || values.text || values.recipe || values.yes || values.date) {
       throw new Error('--today is read-only; combine it only with --test.');
     }
     const rows = await readRows({ test: values.test });
@@ -132,7 +140,7 @@ async function main(): Promise<void> {
   // --backup is a read-only export of the live sheet to a weekly CSV
   // snapshot. It only meaningfully combines with --dry-run (preview).
   if (values.backup) {
-    if (values.test || values.text || values.recipe || values.yes || values.today) {
+    if (values.test || values.text || values.recipe || values.yes || values.today || values.date) {
       throw new Error('--backup is read-only; combine it only with --dry-run.');
     }
     const rows = await readRows();
@@ -154,6 +162,14 @@ async function main(): Promise<void> {
   }
   if (values.text && values.recipe) {
     throw new Error('--text and --recipe are mutually exclusive.');
+  }
+
+  // Resolve the row timestamp up front so a bad --date fails before we
+  // record audio, call Claude, or hit FDC. Defaults to now (live logging);
+  // --date backdates the entry to noon local on that day for catch-up.
+  const timestamp = (values.date ? parseDateArg(values.date) : new Date()).toISOString();
+  if (values.date) {
+    console.log(`📅 Backdating to ${values.date} (12:00 local).`);
   }
 
   // 1. Get ParsedMeal — from recipe file, or from voice/text via Claude.
@@ -180,7 +196,6 @@ async function main(): Promise<void> {
 
   // 3. USDA FoodData Central lookups
   console.log('🍎 Looking up nutrition (USDA FoodData Central)...');
-  const timestamp = new Date().toISOString();
   let rows: MealRow[] = [];
   for (const item of parsed.items) {
     const food = await lookupFood(item.name);
