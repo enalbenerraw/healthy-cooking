@@ -29,13 +29,20 @@ live discovery gap-fill → FDC validation against tolerance bands → a
 and flags (`--text`/`--dry-run`/`--days`/`--yes`/`--slug`). `pnpm menu:targets`
 still prints just the derived daily targets (explicit 2,400 kcal / 100 g P /
 320 g C / 80 g F / 34 g fiber; tune in `planner/src/targets.config.ts`).
-**Known limit:** discovery yield is low — `FavoriteSitesSource` crawls sitemaps
-in document order, not by ingredient, so most non-library slots stub out until
-an ingredient-targeted `WebSearchSource` lands or the library grows.
-Other candidates: a conversational agent layer ("talk to it" over the existing
-tracker + discovery CLIs via the Claude Agent SDK / MCP — see PROJECT.md §13),
-`WebSearchSource` adapter, weekly digest, and an LLM prose-extraction path for
-sites with no structured recipe data (e.g. brianlagerstrom).
+**Discovery yield:** an ingredient-targeted `WebSearchSource` is now live ✅ —
+it uses Claude's `web_search` tool (reuses `ANTHROPIC_API_KEY`, no new secret;
+~$0.01/search) to find recipe pages *for the focus ingredients*, then chains
+ahead of the sitemap-order `FavoriteSitesSource` via `mergeSources` (web hits
+first, deduped, same extract+rank pipeline). The **planner** gap-fill uses the
+chained source by default, so non-library slots now draw on targeted results
+instead of stubbing out; the **`pnpm discover`** CLI gates it behind `--web`
+(off by default to avoid surprise cost). See `docs/discovery.md` (`--web`
+section + cost). Tune the per-run search cap (`MAX_SEARCHES`) in
+`discovery/src/sources/websearch.ts`.
+Remaining candidates: a conversational agent layer ("talk to it" over the
+existing tracker + discovery CLIs via the Claude Agent SDK / MCP — see
+PROJECT.md §13), weekly digest, and an LLM prose-extraction path for sites
+with no structured recipe data (e.g. brianlagerstrom).
 
 ## Working with the site
 

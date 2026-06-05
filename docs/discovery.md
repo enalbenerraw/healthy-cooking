@@ -64,8 +64,9 @@ pnpm discover "<ingredients>" [options]
 | Argument / option   | Meaning |
 | ------------------- | ------- |
 | `"<ingredients>"`   | Comma-separated list of ingredients you have or want to use. **Ranking signal, not a crawl filter** — see below. |
+| `--web`             | Run an ingredient-targeted **web search** ahead of the favorite-site crawl, so the pool isn't limited to what a sitemap happens to list first. Uses Claude's `web_search` tool — reuses `ANTHROPIC_API_KEY` (no new secret), ~$0.01 per search. Ignored when combined with `--site` (which is a favorite-crawl restriction). See below. |
 | `--site <host>`     | Restrict to one favorite site, e.g. `seriouseats.com`. Without it, all sites are walked. |
-| `--limit <n>`       | Stop after fetching `n` candidate URLs **per site** (default `10`). |
+| `--limit <n>`       | Stop after fetching `n` candidate URLs **per site** (default `10`). With `--web`, the web-search stage yields up to `n` URLs total before the crawl begins. |
 | `--type <kind>`     | `main` or `side` — boosts/filters by the recipe's category. |
 | `--proteins <list>` | Comma-separated proteins you want, e.g. `chicken,shrimp`. Candidates with none of them are dropped. |
 | `--save`            | After listing, prompt to save selected candidates to the inbox (destined for `adapted/`). |
@@ -83,6 +84,23 @@ narrow what gets fetched. To bias *what's* crawled, use `--site` and re-run.
 
 A practical consequence: to surface good matches you sometimes need a larger
 `--limit` (more pages extracted = more chances to match), at the cost of time.
+
+### `--web` *does* steer the crawl by ingredient
+
+`--web` is the exception to the rule above. It adds a `WebSearchSource` that
+asks Claude's `web_search` tool to find recipe pages **for the ingredients you
+typed**, then prepends those URLs ahead of the favorite-site crawl. The two are
+deduped into one list (web hits first), and everything still flows through the
+same extract → rank pipeline, so the protein convention (no beef/pork) and
+coverage scoring apply unchanged.
+
+Use it when the favorite sites don't cover a focus ingredient well — the search
+is targeted by construction, so a single `--web` run usually returns a handful
+of on-topic recipe URLs instead of whatever a sitemap lists first. Cost is the
+metered web-search fee (~$0.01/search, capped at 5 searches per run) plus a
+small Claude Haiku token charge; in practice a few cents per `--web` run. On
+any search/API failure the stage yields nothing and the favorite-site crawl
+still runs, so `--web` never makes discovery worse than the default.
 
 ### `--limit` is per site
 

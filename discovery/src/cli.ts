@@ -11,7 +11,9 @@ import { listInbox, normalizeInbox } from './normalize.js';
 import { draftRecipe } from './draft.js';
 import { rankCandidates } from './rank.js';
 import { FAVORITE_SITES } from './sites.js';
+import { mergeSources } from './sources/chain.js';
 import { FavoriteSitesSource } from './sources/favorites.js';
+import { WebSearchSource } from './sources/websearch.js';
 
 const HELP = `Usage: pnpm discover "<ingredients>" [options]
        pnpm discover:normalize <slug> [--yes]
@@ -33,8 +35,12 @@ Discover arguments:
                     many you have (coverage); does not steer the crawl.
 
 Discover options:
+  --web             Add an ingredient-targeted web search ahead of the
+                    favorite-site crawl (Claude's web_search tool; reuses
+                    ANTHROPIC_API_KEY, ~$0.01/search). Fills the gap when a
+                    sitemap crawl is blind to ingredients. Ignored with --site.
   --site <host>     Restrict the search to one favorite site, e.g.
-                    'seriouseats.com'.
+                    'seriouseats.com'. (Favorite-site crawl only.)
   --limit <n>       Stop after fetching N candidate URLs per site (default 10).
   --type <kind>     main | side — rank/filter extracted candidates by category.
   --proteins <list> Comma-separated proteins; drop candidates with none of them.
@@ -72,6 +78,7 @@ async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     options: {
       site: { type: 'string' },
+      web: { type: 'boolean' },
       limit: { type: 'string' },
       type: { type: 'string' },
       proteins: { type: 'string' },
@@ -130,14 +137,21 @@ async function main(): Promise<void> {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  // --web prepends an ingredient-targeted search; --site is a favorite-crawl
+  // restriction, so the two don't combine — favorites wins when both are set.
+  const useWeb = Boolean(values.web) && !values.site;
   console.error(
-    `Discovering recipes (limit ${limit}${values.site ? `, site=${values.site}` : ''})...`,
+    `Discovering recipes (limit ${limit}${values.site ? `, site=${values.site}` : ''}` +
+      `${useWeb ? ', +web-search' : ''})...`,
   );
   if (ingredients.length > 0) {
     console.error(`Ingredients: ${ingredients.join(', ')}`);
   }
 
-  const source = new FavoriteSitesSource(FAVORITE_SITES);
+  const favorites = new FavoriteSitesSource(FAVORITE_SITES);
+  const source = useWeb
+    ? mergeSources('web+favorites', [new WebSearchSource(), favorites])
+    : favorites;
   const candidates: RecipeCandidate[] = [];
   let urlsVisited = 0;
 

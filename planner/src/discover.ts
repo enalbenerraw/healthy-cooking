@@ -4,7 +4,9 @@ import { fetchUrl, RobotsBlockedError } from 'discovery/fetch';
 import { normalizeProse } from 'discovery/normalize';
 import { rankCandidates } from 'discovery/rank';
 import { FAVORITE_SITES } from 'discovery/sites';
+import { mergeSources } from 'discovery/sources/chain';
 import { FavoriteSitesSource } from 'discovery/sources/favorites';
+import { WebSearchSource } from 'discovery/sources/websearch';
 import { computeMealNutrition } from './nutrition.js';
 import type { FocusSession, MenuMeal } from './types.js';
 
@@ -41,7 +43,14 @@ export function createGapFiller(opts: GapFillerOptions = {}) {
       ingredients: focus.focus_ingredients,
       limit: maxFetch,
     };
-    const source = new FavoriteSitesSource(FAVORITE_SITES);
+    // Web search first (targeted by the focus ingredients), favorite-site
+    // crawl second (broad, cached, free) as fallback. Both feed the same
+    // extract+rank pool below, so ordering only sets priority within the
+    // maxFetch budget — the ingredient-targeted hits get first claim.
+    const source = mergeSources('web+favorites', [
+      new WebSearchSource(),
+      new FavoriteSitesSource(FAVORITE_SITES),
+    ]);
     const candidates: RecipeCandidate[] = [];
     let fetched = 0;
     let skipped = 0;
