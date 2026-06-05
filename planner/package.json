@@ -4,12 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "menu": "tsx src/cli.ts menu",
     "menu:targets": "tsx src/cli.ts targets",
     "check": "tsc --noEmit",
     "test": "tsx --test src/*.test.ts"
   },
   "dependencies": {
-    "@healthy-cooking/shared": "workspace:*"
+    "@anthropic-ai/sdk": "^0.90.0",
+    "@healthy-cooking/shared": "workspace:*",
+    "discovery": "workspace:*",
+    "tracker": "workspace:*",
+    "yaml": "^2.7.0",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

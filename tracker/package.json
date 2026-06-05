@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
   "scripts": {
     "log": "tsx src/cli.ts",
     "log:recipe": "tsx src/cli.ts --recipe",

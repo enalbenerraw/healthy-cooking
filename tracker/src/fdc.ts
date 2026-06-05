@@ -94,6 +94,45 @@ function scoreMatch(query: string, description: string): number {
   return headBonus + matches * 5 - extras - subpartPenalty;
 }
 
+/**
+ * Map a food's raw FDC nutrient rows to our nutrient subset. Energy is the
+ * subtle one: SR Legacy and Branded foods report "Energy (KCAL)" under nutrient
+ * 208, but Foundation foods frequently OMIT 208 and report only Atwater energy
+ * — 958 (specific factors) or 957 (general factors), both already in kcal. We
+ * prefer 208, then 958, then 957, so a Foundation food (chicken, lentils, oil)
+ * doesn't silently contribute 0 kcal. Exported for testing.
+ */
+export function extractNutrients(
+  foodNutrients: Array<{ nutrientNumber: string; value: number }>,
+): FdcNutrients {
+  const nutrients: FdcNutrients = {};
+  const energy = new Map<string, number>();
+  for (const n of foodNutrients) {
+    switch (n.nutrientNumber) {
+      case '208':
+      case '957':
+      case '958':
+        energy.set(n.nutrientNumber, n.value);
+        break;
+      case NUTRIENT_NUMBERS.protein_g:
+        nutrients.protein_g = n.value;
+        break;
+      case NUTRIENT_NUMBERS.fat_g:
+        nutrients.fat_g = n.value;
+        break;
+      case NUTRIENT_NUMBERS.carbs_g:
+        nutrients.carbs_g = n.value;
+        break;
+      case NUTRIENT_NUMBERS.fiber_g:
+        nutrients.fiber_g = n.value;
+        break;
+    }
+  }
+  const kcal = energy.get('208') ?? energy.get('958') ?? energy.get('957');
+  if (kcal !== undefined) nutrients.kcal = kcal;
+  return nutrients;
+}
+
 function pickBestMatch<T extends { description: string }>(query: string, foods: T[]): T {
   return [...foods]
     .map((f, i) => ({ f, i, score: scoreMatch(query, f.description) }))
@@ -137,20 +176,11 @@ export async function lookupFood(query: string): Promise<FdcFood | null> {
   }
 
   const top = pickBestMatch(query, data.foods);
-  const nutrients: FdcNutrients = {};
-  for (const n of top.foodNutrients ?? []) {
-    if (n.nutrientNumber === NUTRIENT_NUMBERS.kcal) nutrients.kcal = n.value;
-    else if (n.nutrientNumber === NUTRIENT_NUMBERS.protein_g) nutrients.protein_g = n.value;
-    else if (n.nutrientNumber === NUTRIENT_NUMBERS.fat_g) nutrients.fat_g = n.value;
-    else if (n.nutrientNumber === NUTRIENT_NUMBERS.carbs_g) nutrients.carbs_g = n.value;
-    else if (n.nutrientNumber === NUTRIENT_NUMBERS.fiber_g) nutrients.fiber_g = n.value;
-  }
-
   const result: FdcFood = {
     fdc_id: top.fdcId,
     description: top.description,
     data_type: top.dataType,
-    nutrients,
+    nutrients: extractNutrients(top.foodNutrients ?? []),
   };
   cache[cacheKey] = result;
   await saveCache('fdc', cache);

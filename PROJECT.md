@@ -477,16 +477,21 @@ still needs an alternate ingestion path.
 
 Future work, ordered roughly by likely value:
 
-- **Menu-development planner CLI (`pnpm menu`).** Site side shipped: the
-  `menus` collection + `/menus` pages render weekly menus (library and/or
-  discovered meals) with per-day nutrition vs daily targets, and the site is
-  rebranded "Blane Warrene's Healthy Cooking". Remaining: build the `/planner`
-  workspace — a voice/text session naming the week's ingredient focus →
+- ✅ **Menu-development planner CLI (`pnpm menu`).** Shipped. The `/planner`
+  workspace runs a voice/text session naming the week's ingredient focus →
   targets derived from stats (Mifflin–St Jeor + USDA DRI) → library-first meal
-  selection (reusing `discovery/rank.ts` + `tracker/fdc.ts`) → per-day FDC
-  validation against targets → draft menu to `content/menus/` (`published:
-  false`). Full design + reuse map in `docs/menus.md`. A layer over existing
-  pieces, not a rewrite.
+  selection rotated for variety (reusing `discovery/rank.ts`) → live discovery
+  gap-fill (fetch + extract + rank + a file-free `normalizeProse` for nutrition)
+  → per-day FDC validation against tolerance bands (kcal ±10%, protein/fiber
+  floors, fat/carbs AMDR) → a `published: false` draft in `content/menus/`. A
+  layer over existing pieces, not a rewrite; full flow + reuse map in
+  `docs/menus.md`. The `menus` collection + `/menus` pages render the result.
+  Surfaced and fixed a latent FDC bug: Foundation-dataset foods report energy
+  only as Atwater factors (957/958), not `Energy (KCAL)` (208), so `lookupFood`
+  was logging 0 kcal for them — `fdc.ts` `extractNutrients` now falls back
+  208 → 958 → 957 (fixes the food tracker too). **Open limit:** discovery yield
+  is low because `FavoriteSitesSource` crawls sitemaps in document order, not by
+  ingredient — see the `WebSearchSource` item below.
 - **Conversational agent layer ("talk to it").** Wrap the existing tracker
   and discovery CLIs as tools behind a single agent (Claude Agent SDK / MCP)
   so the system answers in conversation rather than per-command: "what can I
@@ -503,7 +508,11 @@ Future work, ordered roughly by likely value:
   extends to per-user favorite-sites lists if/when the site grows beyond me.
 - **`WebSearchSource` adapter.** Tavily, Brave, or Serper plugged into the
   `RecipeSource` interface — when discovery beyond the 10 favorites earns
-  its keep.
+  its keep. Doubles as the fix for the planner's low discovery yield: an
+  ingredient-targeted search surfaces focus-relevant recipes directly, instead
+  of crawling favorite-site sitemaps in document order and hoping for a match.
+  The planner already consumes whatever discovery returns, so it improves for
+  free when this lands.
 - **Per-user favorite-sites list.** If the site grows to multiple users, the
   allowlist becomes per-user. Both source adapters already accept a list.
 - **Recipe nutrition computation.** Sum FDC lookups across a recipe's

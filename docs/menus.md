@@ -5,11 +5,11 @@ key-ingredient focus and balanced against daily nutrition targets. Menus live
 in `content/menus/`, render at `/menus`, and are written about afterward in
 `articles/`.
 
-This doc covers two things: the **menu content type** (shipping now) and the
-**planner CLI** that will build menus from a spoken/typed session (next
-sitting). The planner is deliberately a *layer over the pieces that already
-exist* — the tracker's voice + parse stack, discovery's ranking, and FDC
-nutrition — not a rewrite.
+This doc covers two things: the **menu content type** and the **planner CLI**
+(`pnpm menu`) that builds menus from a spoken/typed session. Both are live. The
+planner is deliberately a *layer over the pieces that already exist* — the
+tracker's voice + parse stack, discovery's ranking, and FDC nutrition — not a
+rewrite.
 
 ## The menu content type (live now)
 
@@ -38,10 +38,23 @@ headnote, then each day as a table of meals with per-day totals and, when
 discovered meals link out. `published: false` keeps drafts off the public site
 until you flip them (never flipped without your explicit say-so).
 
-## The planner CLI (next sitting)
+## The planner CLI (`pnpm menu`) — live
 
-A new `/planner` workspace, sibling to `tracker` and `discovery`, exposing
-`pnpm menu`. End-to-end flow:
+The `/planner` workspace, sibling to `tracker` and `discovery`, exposes
+`pnpm menu`. Run it with `--text` or by voice:
+
+```
+pnpm menu --text "this week: salmon, lentils, kale, tofu — weeknight dinners"
+pnpm menu                        # records + transcribes via whisper.cpp
+pnpm menu --text "…" --dry-run   # full run, prints the plan, writes nothing
+pnpm menu --text "…" --days 5    # plan fewer days (default 7, Mon-first)
+pnpm menu --text "…" --yes       # skip the [y/n] write confirmation
+pnpm menu --text "…" --slug foo  # override the filename slug
+```
+
+It runs the five stages below and writes a `published: false` draft to
+`content/menus/<iso-week>-<slug>.md` for you to review, fill any **TODO** slots,
+and publish explicitly. End-to-end flow:
 
 ### 1. Input — name the week's focus
 
@@ -83,36 +96,69 @@ fiber**. Leaving `targetKcalOverride` undefined instead derives the target from
 `dailyDeficitKcal`. `planner/src/targets.test.ts` pins these so the formula
 can't silently drift. Edit the config and rerun `pnpm menu:targets` to retune.
 
-### 3. Select meals — library first, then discover
+### 3. Select meals — library first, then discover ✅ shipped
 
-- **Library first.** Rank `/content/recipes` (`original`/`adapted`/`found`) by
-  focus-ingredient coverage and protein preference, reusing
-  `discovery/src/rank.ts`. Library recipes carry exact per-serving
-  `ingredients[]` grams, so their nutrition is precise — sum the grams and look
-  each up once via `tracker/src/fdc.ts` `lookupFood`.
-- **Fill gaps via discovery.** For meals the library can't cover, call the
-  existing `discovery` `RecipeSource` adapters + `rank.ts` against the favorite
-  sites, then estimate nutrition from the extracted ingredient prose through
-  `lookupFood`. These become `source:` meals in the menu.
+- **Library first.** `planner/src/library.ts` loads every loggable recipe
+  across `content/recipes/{original,adapted,found}`; `planner/src/select.ts`
+  ranks them per slot by focus-ingredient coverage (reusing
+  `discovery/src/rank.ts` `detectWords`) and rotates matches across days for
+  variety. Library recipes carry exact per-serving `ingredients[]` grams, so
+  their nutrition is precise — `planner/src/nutrition.ts` `computeMealNutrition`
+  sums them via `tracker/src/fdc.ts` `lookupFood`.
+- **Fill gaps via discovery.** `planner/src/discover.ts` covers slots the
+  library can't: it enumerates favorite-site URLs (`FavoriteSitesSource`),
+  fetches + extracts JSON-LD recipes, ranks by focus coverage, and estimates
+  nutrition by running the candidate's ingredient prose through
+  `normalizeProse` (a file-free core factored out of `discovery/src/normalize.ts`)
+  → `lookupFood`. These become `source:` meals.
+- **Honest gaps.** A slot neither the library nor discovery can fill emits a
+  clearly-marked `TODO:` stub with null macros. Null nutrition is never a
+  fabricated 0 — the day validator surfaces it.
 
 Honor the protein convention (CLAUDE.md): focus chicken/seafood, propose
-plant-based (tofu/tempeh/legumes), **exclude beef and pork**. This is the
-*suggestion* path, so the convention fully applies — unlike the tracker's "log
-what was actually eaten" exemption.
+plant-based (tofu/tempeh/legumes), **exclude beef and pork** — `rankCandidates`
+drops beef/pork via its `EXCLUDED_PROTEINS` list. This is the *suggestion* path,
+so the convention fully applies — unlike the tracker's "log what was actually
+eaten" exemption.
 
-### 4. Validate — sum each day, compare to targets
+> **Discovery yield is currently low.** `FavoriteSitesSource` enumerates site
+> sitemaps in document order, not by ingredient, so an arbitrary slice of URLs
+> rarely matches a given week's focus — most non-library slots stub out. This
+> is the known infrastructure limitation an ingredient-targeted `WebSearchSource`
+> (PROJECT.md backlog) is meant to fix; the planner already consumes whatever
+> discovery surfaces, so it improves for free when that lands. Growing the
+> library is the other lever.
 
-Sum each day's meals (reuse the `sumTotals`/`DayTotals` shape from
-`tracker/src/summary.ts`), compare to the targets, and flag days outside a
-tolerance band. Iterate (swap a meal, adjust portions) until the week sits
-within tolerance.
+> **FDC energy gotcha (fixed).** Foundation-dataset foods (chicken, lentils,
+> oil) report energy only as Atwater factors (nutrient 957/958), not the
+> `Energy (KCAL)` row (208) — so `lookupFood` was silently dropping their kcal
+> (logging 0). `tracker/src/fdc.ts` `extractNutrients` now prefers 208 then
+> falls back to 958/957. This fixed both the planner and the food tracker.
 
-### 5. Write — draft to the menus collection
+### 4. Validate — sum each day, compare to targets ✅ shipped
 
-Emit `content/menus/<iso-week>-<slug>.md` (`published: false`) with the
-`days[]`, computed per-meal nutrition, and the derived `targets`, then a
-`[y/n/edit]` review (reuse the `ask`/`editJson` helpers — tracker
-`prompt.ts` / discovery `prompt.ts`). Publishing stays a separate, manual,
+`planner/src/validate.ts` sums each day (`sumDay`; null macros count 0 and are
+tallied as `missing`) and judges it against the targets (`validateDay`). A day
+is "on target" only with no flags. The bands:
+
+- **kcal** within ±10% of target (2,160–2,640 for the 2,400 goal).
+- **protein** ≥ target (a floor — over is fine).
+- **fiber** ≥ target (a floor).
+- **fat / carbs** flagged only outside their AMDR (fat 20–35%, carbs 45–65% of
+  the day's energy).
+- A day with **any missing meal nutrition** is always flagged — its total is an
+  unreliable floor.
+
+The CLI prints a per-day report (`✓`/`⚠` with the offending flags) before the
+write step.
+
+### 5. Write — draft to the menus collection ✅ shipped
+
+`planner/src/emit.ts` `buildMenu` renders schema-valid frontmatter (upcoming
+Monday `week_start`, `published: false`, derived `targets`, `days[]`) plus a
+prose body scaffold; `writeMenu` writes `content/menus/<iso-week>-<slug>.md`
+(refusing to overwrite). A `[y/n]` confirmation gates the write (skip with
+`--yes`; preview with `--dry-run`). Publishing stays a separate, manual,
 explicit step. Afterward you cook the week, then write an article and set the
 menu's `article:` slug to cross-link.
 
@@ -139,8 +185,8 @@ menu's `article:` slug to cross-link.
 - ✅ **Eating windows per day** — 3 meals + 2 snack windows (5 slots). Protein
   spreads across them toward the 75 g/day floor; the per-meal ~25 g is a
   guide, not a hard split.
-- **Tolerance bands** — what counts as "accurate" (e.g. ±10% kcal, protein ≥
-  target, fiber ≥ target). Needed for the validation loop in step 4.
+- ✅ **Tolerance bands** — settled: kcal ±10%, protein & fiber as floors, fat &
+  carbs against their AMDR (see step 4). Encoded in `planner/src/validate.ts`.
 
 ## Decision note
 

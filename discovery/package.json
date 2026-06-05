@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
   "scripts": {
     "discover": "tsx src/cli.ts",
     "normalize": "tsx src/cli.ts --normalize",

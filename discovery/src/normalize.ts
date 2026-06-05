@@ -170,16 +170,32 @@ function getClient(): Anthropic {
   return client;
 }
 
-export async function proposeNormalization(inbox: InboxRecipe): Promise<Normalization> {
-  const fm = inbox.frontmatter;
-  const yieldStr = fm.recipe_yield !== undefined ? String(fm.recipe_yield) : '4 servings (assume)';
+/** The prose-recipe facts `normalizeProse` reasons over, decoupled from any
+ * inbox file. Both the inbox flow and the planner's discovery gap-fill build
+ * one of these. */
+export interface NormalizeInput {
+  title: string;
+  recipe_yield?: string | number;
+  category?: string;
+  cuisine?: string;
+  /** Raw ingredient prose lines, one structured entry returned per line. */
+  prose: string[];
+  /** Label for error messages (inbox slug or source URL). */
+  ref?: string;
+}
+
+/** Ask Claude Haiku to convert prose ingredient lines into per-serving
+ * structured rows + a meal_type. File-free core shared by the inbox normalize
+ * flow and the planner's discovery gap-fill. */
+export async function normalizeProse(input: NormalizeInput): Promise<Normalization> {
+  const yieldStr = input.recipe_yield !== undefined ? String(input.recipe_yield) : '4 servings (assume)';
   const userMsg =
-    `Recipe: ${JSON.stringify(fm.title)}\n` +
+    `Recipe: ${JSON.stringify(input.title)}\n` +
     `Yield: ${yieldStr}` +
-    (fm.category ? `\nCategory: ${fm.category}` : '') +
-    (fm.cuisine ? `\nCuisine: ${fm.cuisine}` : '') +
+    (input.category ? `\nCategory: ${input.category}` : '') +
+    (input.cuisine ? `\nCuisine: ${input.cuisine}` : '') +
     `\n\nIngredient lines (normalize one entry per line, same order):\n` +
-    fm.ingredients_prose.map((line, i) => `${i + 1}. ${line}`).join('\n');
+    input.prose.map((line, i) => `${i + 1}. ${line}`).join('\n');
 
   const res = await getClient().messages.parse({
     model: 'claude-haiku-4-5',
@@ -191,17 +207,29 @@ export async function proposeNormalization(inbox: InboxRecipe): Promise<Normaliz
 
   if (!res.parsed_output) {
     throw new Error(
-      `Could not parse normalization (stop_reason=${res.stop_reason}). ` +
-        `Inbox slug: ${inbox.slug}`,
+      `Could not parse normalization (stop_reason=${res.stop_reason})` +
+        (input.ref ? ` for ${input.ref}` : '') + '.',
     );
   }
   const out = res.parsed_output as Normalization;
-  if (out.lines.length !== fm.ingredients_prose.length) {
+  if (out.lines.length !== input.prose.length) {
     throw new Error(
-      `AI returned ${out.lines.length} lines for ${fm.ingredients_prose.length} inputs. Aborting.`,
+      `AI returned ${out.lines.length} lines for ${input.prose.length} inputs. Aborting.`,
     );
   }
   return out;
+}
+
+export async function proposeNormalization(inbox: InboxRecipe): Promise<Normalization> {
+  const fm = inbox.frontmatter;
+  return normalizeProse({
+    title: fm.title,
+    recipe_yield: fm.recipe_yield,
+    category: fm.category,
+    cuisine: fm.cuisine,
+    prose: fm.ingredients_prose,
+    ref: `inbox ${inbox.slug}`,
+  });
 }
 
 // --- Presentation ------------------------------------------------------------
