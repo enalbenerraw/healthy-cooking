@@ -504,16 +504,38 @@ Future work, ordered roughly by likely value:
   see below) now chains ahead of it so the planner's gap-fill draws on
   focus-relevant results.
 - **Conversational agent layer ("talk to it").** Wrap the existing tracker
-  and discovery CLIs as tools behind a single agent (Claude Agent SDK / MCP)
-  so the system answers in conversation rather than per-command: "what can I
-  make with what's in the fridge?", "log what I just ate", "find me a salmon
-  recipe from Serious Eats." Builds directly on what ships today — voice →
-  Claude → log already exists; this generalizes it. Prereq: expose `log`,
-  `log:recipe`, `discover`, and `discover:normalize` as callable tools (an
-  MCP server over the workspace). Highest-richness direction; keep it a
-  layer over the decoupled pieces, not a rewrite. A distributable plugin is
-  explicitly *not* this — that path is gated on real external demand (the
-  site's contact CTA is the cheap signal).
+  and discovery CLIs as tools so the system answers in conversation rather
+  than per-command: "what can I make with what's in the fridge?", "log what I
+  just ate", "find me a salmon recipe from Serious Eats." Builds directly on
+  what ships today. Highest-richness direction; keep it a layer over the
+  decoupled pieces, not a rewrite. A distributable plugin is explicitly *not*
+  this — that path is gated on real external demand (the site's contact CTA is
+  the cheap signal).
+
+  **Architecture decided 2026-06-10: a local stdio MCP server**, consumed by
+  Claude Code / Claude Desktop as the chat host (not a standalone chat CLI, and
+  not Managed Agents — the tools touch local Keychain/whisper/Sheets, so they
+  must run on this machine). The host provides the UI and per-tool write
+  approval; the server runs locally and resolves secrets via the existing
+  Keychain path. The "local chat CLI via the SDK tool runner" alternative was
+  considered (would add a `pnpm chat` with whisper voice) but MCP won for
+  reusing a polished host with zero loop/UX to build. Cost is a non-issue
+  (~a few $/month at Haiku — see the agent-layer cost research; Agent SDK vs
+  MCP is cost-neutral). Staged delivery, each its own PR:
+  1. **Refactor to callable cores** — extract `runLog`/`runLogRecipe`/
+     `runToday`/`runDigest`/`runDiscover`/`runNormalize` from the CLI `main()`s
+     (which currently bundle arg-parsing + `console.log` + `[y/n/edit]`
+     prompts); the CLIs become thin wrappers. No behavior change, guarded by
+     the existing test suites. **This is the prerequisite and the cleanest
+     starting point** — independently valuable even if the MCP layer slips.
+  2. **MCP server skeleton** — new `agent/` workspace, stdio server
+     (`@modelcontextprotocol/sdk`; verify the current server API against the
+     docs before writing), wire the read-only tools (`today_summary`,
+     `recipe_nutrition`, `weekly_digest`); register in `.mcp.json`.
+  3. **Write tools + discovery** — `log_meal`/`log_recipe`/`normalize_inbox`/
+     `discover_recipes`, writes approval-gated by the host; protein prefs +
+     "facts not fabrication" + `--test` safety baked into tool descriptions.
+  4. **Polish** — cache-friendly tool descriptions, `docs/agent.md`, PROJECT.md.
 - **Discovery UI on the Astro site.** Friendly form (ingredients, protein
   filter, dish type) calling the same `RecipeSource` adapters. Naturally
   extends to per-user favorite-sites lists if/when the site grows beyond me.
