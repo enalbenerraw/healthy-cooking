@@ -323,11 +323,12 @@ the original `source:` block stays for attribution.
 
 Re-added Phase 5: **loveandlemons** — Article-only JSON-LD, but it exposes
 full schema.org/Recipe *microdata*, so the `scrape.ts` fallback unblocks it
-(verified end-to-end). Still out: **brianlagerstrom** (Squarespace) carries
-no structured recipe data at all — no Recipe JSON-LD *and* no microdata; its
-ingredients are free-form prose, so it needs an LLM-based prose-extraction
-path, not the structured-data scraper. **foodnetwork** still blocked
-(sitemap HTTP 403 / anti-scraping).
+(verified end-to-end). Re-added Phase 5+: **brianlagerstrom** (Squarespace)
+carries no structured recipe data at all — no Recipe JSON-LD *and* no
+microdata; its ingredients are free-form prose, now unblocked by the LLM
+prose-extraction fallback (`prose.ts`, opt-in via `prose: true`), verified
+end-to-end. **foodnetwork** still blocked (sitemap HTTP 403 / anti-scraping) —
+a fetch-access problem prose-extraction can't reach.
 
 These live in `discovery/src/sites.ts` so they can be updated in code review.
 
@@ -405,18 +406,20 @@ These live in `discovery/src/sites.ts` so they can be updated in code review.
   (foodnetwork blocked at the time), 20 recipes extracted, 17 kept after
   ranking, 3 dropped on the beef/pork rule
 
-Site list, post-verification — favorites now stands at **8 working sites**:
+Site list, post-verification — favorites now stands at **10 working sites**:
 seriouseats, preppykitchen, billyparisi, barefootcontessa, gordonramsay,
 jamieoliver, bonappetit, rainbowplantlife (added post-sweep as a vegan
-source for the plant-based-substitute path). Removed during/after the
-sweep: loveandlemons and brianlagerstrom (Article-only JSON-LD with no
-Recipe block), foodnetwork (sitemap HTTP 403 / anti-scraping). Phase 5
+source for the plant-based-substitute path), loveandlemons, brianlagerstrom.
+Removed during the original sweep: loveandlemons and brianlagerstrom
+(no Recipe JSON-LD), foodnetwork (sitemap HTTP 403 / anti-scraping). Phase 5
 outcome: **loveandlemons re-added** — it exposes Recipe *microdata*, which
 the `scrape.ts` fallback reads (verified end-to-end via `pnpm discover`).
-**brianlagerstrom stays out** — verification found it has neither Recipe
-JSON-LD nor microdata (ingredients are free-form Squarespace prose); it
-needs an LLM-based prose-extraction path, a separate effort. foodnetwork
-still needs an alternate ingestion path.
+**brianlagerstrom re-added (Phase 5+)** — it has neither Recipe JSON-LD nor
+microdata (free-form Squarespace prose), so it's unblocked by the LLM
+prose-extraction fallback (`prose.ts`, `prose: true`), verified end-to-end
+(key-lime-pie → 17 ingredients with gram weights). foodnetwork still needs an
+alternate ingestion path — its 403 blocks the fetch, so no extractor (prose
+included) can reach the page.
 
 **Phase 4 — Publish the site (1 sitting)**
 - Cloudflare Pages or Vercel deploy
@@ -569,11 +572,13 @@ Future work, ordered roughly by likely value:
 
 ## Next step
 
-**Phases 0–3.5 ✅ complete.** Discovery ships end-to-end across 8 working
+**Phases 0–3.5 ✅ complete.** Discovery ships end-to-end across 10 working
 favorites (seriouseats, preppykitchen, billyparisi, barefootcontessa,
-gordonramsay, jamieoliver, bonappetit, rainbowplantlife). The three
-non-viable sites surfaced during verification (loveandlemons,
-brianlagerstrom, foodnetwork) have been removed from the active list.
+gordonramsay, jamieoliver, bonappetit, rainbowplantlife, loveandlemons via
+microdata, brianlagerstrom via LLM prose). Of the three sites removed in the
+original sweep, loveandlemons and brianlagerstrom were later re-added on the
+microdata and prose fallbacks respectively; only **foodnetwork** stays out
+(HTTP 403 anti-scraping — a fetch-access problem, not an extraction one).
 
 **Phases 0–4 ✅ complete.** Site live at https://thedigitalwell.com,
 auto-deploying from `main` via Cloudflare Workers Static Assets.
@@ -583,8 +588,13 @@ are all wired. See `docs/deploy.md` for the deploy shape.
 **Phase 5+ backlog items**:
 - ✅ HTML microdata extractor (`scrape.ts`) — unblocks Article-only sites
   that expose Recipe microdata. loveandlemons re-added to `FAVORITE_SITES`
-  (verified). brianlagerstrom stays out: no structured data at all, needs
-  LLM prose extraction.
+  (verified).
+- ✅ LLM prose-extraction path (`prose.ts`) — the third extractor rung for
+  sites with no structured data at all. Claude Haiku pulls the ingredient
+  list (facts only) out of free-form HTML; opt-in per site via `prose: true`,
+  fires only when JSON-LD + microdata both return 0. **brianlagerstrom
+  re-added** on this path (verified: key-lime-pie → 17 ingredients). Does not
+  help foodnetwork (HTTP 403 blocks the fetch — a separate access problem).
 - ✅ Found recipe write-ups — `found/` collection (credit + link without
   reproduction): page renders write-up + structured ingredients (facts) +
   photo/rating + prominent source link, no method. `discover ... --found`

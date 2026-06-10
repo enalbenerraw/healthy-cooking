@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import type { RecipeCandidate } from '@healthy-cooking/shared';
 import { extractRecipes } from './extract.js';
 import { fetchUrl, RobotsBlockedError } from './fetch.js';
+import { proseExtractRecipe } from './prose.js';
 import { scrapeRecipes } from './scrape.js';
 import { saveToInbox } from './inbox.js';
 import { listInbox, normalizeInbox } from './normalize.js';
@@ -152,6 +153,10 @@ async function main(): Promise<void> {
   const source = useWeb
     ? mergeSources('web+favorites', [new WebSearchSource(), favorites])
     : favorites;
+  // Hosts opted into the LLM prose-extraction fallback (sites.ts `prose: true`).
+  // The fallback only fires for these, and only when structured parsing finds
+  // nothing — so the per-page LLM cost is bounded to sites known to need it.
+  const proseHosts = new Set(FAVORITE_SITES.filter((s) => s.prose).map((s) => s.host));
   const candidates: RecipeCandidate[] = [];
   let urlsVisited = 0;
 
@@ -176,6 +181,16 @@ async function main(): Promise<void> {
       if (found.length === 0) {
         found = scrapeRecipes(res.body, discovered.url);
         if (found.length > 0) via = ' via microdata';
+      }
+      // Last resort for sites with no structured data at all: an LLM reads the
+      // page text and pulls the ingredient list. Gated per-site (cost) and only
+      // when both structured extractors came up empty.
+      if (found.length === 0 && proseHosts.has(discovered.sourceHost)) {
+        const c = await proseExtractRecipe(res.body, discovered.url);
+        if (c) {
+          found = [c];
+          via = ' via prose (LLM)';
+        }
       }
       candidates.push(...found);
       console.error(

@@ -137,4 +137,24 @@ export const FAVORITE_SITES: SiteEntry[] = [
       'Article-only JSON-LD; recipes extracted via HTML microdata fallback ' +
       '(scrape.ts), not JSON-LD. Vegetarian-leaning; strong ingredient detail.',
   },
+  {
+    name: 'Brian Lagerstrom',
+    host: 'brianlagerstrom.com',
+    baseUrl: 'https://www.brianlagerstrom.com',
+    strategy: { kind: 'sitemap' },
+    // Squarespace; recipes live at /recipes/<slug>. The /recipes index itself
+    // is excluded by requiring a slug segment.
+    urlPathPattern: /^\/recipes\/[^/]+$/,
+    // Re-added Phase 5+: pages carry NO structured recipe data at all — neither
+    // Recipe JSON-LD nor microdata, just free-form Squarespace prose. Unblocked
+    // by the LLM prose-extraction fallback (prose.ts), gated on `prose: true`
+    // so the per-page Claude call fires only here, only when both structured
+    // extractors return 0. Verified end-to-end: key-lime-pie → 17 ingredients
+    // (with gram weights), title, author — facts only, no method.
+    prose: true,
+    notes:
+      'No structured data (Squarespace prose); recipes extracted via the LLM ' +
+      'prose fallback (prose.ts). Ingredient lines often include gram weights, ' +
+      'which the normalize step uses directly.',
+  },
 ];

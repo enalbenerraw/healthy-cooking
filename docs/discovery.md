@@ -134,8 +134,19 @@ For each kept URL, the page is fetched and the recipe is extracted:
    "Article-only" sites that carry no Recipe JSON-LD — e.g. Love and Lemons,
    whose pages expose a `schema.org/Recipe` microdata card. Output marks these
    `via microdata`.
+3. **LLM prose fallback** ([`prose.ts`](../discovery/src/prose.ts)) for sites
+   with *no* structured data at all — just free-form prose (e.g. Brian
+   Lagerstrom's Squarespace). Claude Haiku reads the page text and pulls out the
+   ingredient list (facts only — never the method; `RecipeCandidate` has no
+   instructions field). Output marks these `via prose (LLM)`.
 
-A page that yields neither is harmlessly skipped (`→ 0 recipe(s)`).
+   This rung costs money (one Haiku call per page), so it is **opt-in per site**:
+   only sites with `prose: true` in [`sites.ts`](../discovery/src/sites.ts)
+   attempt it, and only when rungs 1–2 came up empty. It does **not** rescue a
+   site that can't be fetched at all (e.g. a 403/anti-scraping block like Food
+   Network) — there's no page text to read; that's a separate fetch problem.
+
+A page that yields none of the three is harmlessly skipped (`→ 0 recipe(s)`).
 
 ## How candidates are ranked and filtered
 
@@ -216,6 +227,7 @@ Curated in [`discovery/src/sites.ts`](../discovery/src/sites.ts) (use the
 | Bon Appétit | `bonappetit.com` | sitemap | Some paywalled pages → partial JSON-LD. |
 | Rainbow Plant Life | `rainbowplantlife.com` | sitemap (`post-sitemap.xml`) | Vegan; great for plant-based swaps. |
 | Love and Lemons | `loveandlemons.com` | sitemap | Vegetarian-leaning; extracted via microdata fallback. |
+| Brian Lagerstrom | `brianlagerstrom.com` | sitemap | No structured data; extracted via LLM prose fallback (`prose: true`). Ingredient lines include gram weights. |
 
 To add or change a site, edit `FAVORITE_SITES` (each entry needs a `strategy`
 and a `urlPathPattern`; verify the pattern against a few real URLs).

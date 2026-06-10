@@ -35,6 +35,12 @@ export interface SiteEntry {
    * Saves fetches when the source (sitemap, RSS, category index) returns a
    * mix of recipes and non-recipe content. Unset = yield everything. */
   urlPathPattern?: RegExp;
+  /** Opt this site into LLM prose-extraction: when both structured extractors
+   * (JSON-LD, microdata) return nothing for a fetched page, fall back to a
+   * Claude call that pulls the ingredient list out of free-form HTML. Off by
+   * default — the LLM call costs money, so only set it for sites verified to
+   * carry no structured recipe data (e.g. Squarespace prose recipes). */
+  prose?: boolean;
   /** Free-text editor note (e.g. 'paywall on some content'). */
   notes?: string;
 }

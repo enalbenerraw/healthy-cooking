@@ -53,10 +53,21 @@ instead of stubbing out; the **`pnpm discover`** CLI gates it behind `--web`
 (off by default to avoid surprise cost). See `docs/discovery.md` (`--web`
 section + cost). Tune the per-run search cap (`MAX_SEARCHES`) in
 `discovery/src/sources/websearch.ts`.
+The **LLM prose-extraction path is live** ✅ — a third extractor rung
+(`discovery/src/prose.ts`, `proseExtractRecipe`) after JSON-LD and microdata:
+for sites with no structured data at all (free-form prose), Claude Haiku reads
+the page text and pulls out the ingredient list (facts only — no method;
+`RecipeCandidate` has no instructions field). It's **opt-in per site** via
+`prose: true` in `sites.ts` (the per-page LLM call costs money), and fires only
+when both structured extractors return 0. Output marks `via prose (LLM)`.
+**brianlagerstrom is re-added** to `FAVORITE_SITES` on this path (verified
+end-to-end: key-lime-pie → 17 ingredients with gram weights). It does *not*
+help foodnetwork — that's an HTTP 403 fetch block, a separate problem (no page
+text to read).
 Remaining candidates: a conversational agent layer ("talk to it" over the
 existing tracker + discovery CLIs via the Claude Agent SDK / MCP — see
-PROJECT.md §13) and an LLM prose-extraction path for sites with no structured
-recipe data (e.g. brianlagerstrom).
+PROJECT.md §13) and an alternate-ingestion path for fetch-blocked sites
+(foodnetwork's 403).
 
 ## Working with the site
 
