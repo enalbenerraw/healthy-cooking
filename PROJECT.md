@@ -95,8 +95,9 @@ a Google Sheet, enriched with USDA FoodData Central nutrition data.
               ├─► FavoriteSitesSource ──► fetch + JSON-LD extract
               │   (v1, 10 curated sites)         │
               │                                  ▼
-              └─► WebSearchSource          rank.ts [PENDING] (coverage
-                  (v2, backlog)             + protein filter + dish type)
+              └─► WebSearchSource          rank.ts (coverage
+                  (shipped, chained          + protein filter + dish type)
+                   ahead via mergeSources)
                                                   │
                                                   ▼
                                             --save prompt → inbox.ts
@@ -290,11 +291,12 @@ remains an explicit human-in-the-loop step.
 
 ### Pluggable source architecture
 
-`RecipeSource` is an interface, not a concrete class. v1 ships
-`FavoriteSitesSource`. A future `WebSearchSource` (Tavily / Brave / Serper)
-can plug into the same interface without touching the extractor, ranker, or
-draft writer. The per-user favorites list works with either backend (as the
-allowlist in v1; as a domain-ranking boost in v2).
+`RecipeSource` is an interface, not a concrete class. It ships two concrete
+sources: `FavoriteSitesSource` (the curated allowlist crawl) and
+`WebSearchSource` (ingredient-targeted Claude `web_search`), composed via
+`mergeSources` (web hits first, deduped) without touching the extractor,
+ranker, or draft writer. The per-user favorites list works with either backend
+(as the allowlist; as a domain-ranking boost later).
 
 ### Reuse-safety rules
 
@@ -489,9 +491,11 @@ Future work, ordered roughly by likely value:
   Surfaced and fixed a latent FDC bug: Foundation-dataset foods report energy
   only as Atwater factors (957/958), not `Energy (KCAL)` (208), so `lookupFood`
   was logging 0 kcal for them — `fdc.ts` `extractNutrients` now falls back
-  208 → 958 → 957 (fixes the food tracker too). **Open limit:** discovery yield
-  is low because `FavoriteSitesSource` crawls sitemaps in document order, not by
-  ingredient — see the `WebSearchSource` item below.
+  208 → 958 → 957 (fixes the food tracker too). **Resolved limit:** discovery
+  yield used to be low because `FavoriteSitesSource` crawls sitemaps in document
+  order, not by ingredient — the ingredient-targeted `WebSearchSource` (shipped,
+  see below) now chains ahead of it so the planner's gap-fill draws on
+  focus-relevant results.
 - **Conversational agent layer ("talk to it").** Wrap the existing tracker
   and discovery CLIs as tools behind a single agent (Claude Agent SDK / MCP)
   so the system answers in conversation rather than per-command: "what can I
@@ -506,18 +510,27 @@ Future work, ordered roughly by likely value:
 - **Discovery UI on the Astro site.** Friendly form (ingredients, protein
   filter, dish type) calling the same `RecipeSource` adapters. Naturally
   extends to per-user favorite-sites lists if/when the site grows beyond me.
-- **`WebSearchSource` adapter.** Tavily, Brave, or Serper plugged into the
-  `RecipeSource` interface — when discovery beyond the 10 favorites earns
-  its keep. Doubles as the fix for the planner's low discovery yield: an
-  ingredient-targeted search surfaces focus-relevant recipes directly, instead
-  of crawling favorite-site sitemaps in document order and hoping for a match.
-  The planner already consumes whatever discovery returns, so it improves for
-  free when this lands.
+- ✅ **`WebSearchSource` adapter.** Shipped (#29). Uses Claude's `web_search`
+  tool (reuses `ANTHROPIC_API_KEY`, ~$0.01/search) to find recipe pages *for
+  the focus ingredients*, then chains ahead of the sitemap-order
+  `FavoriteSitesSource` via `mergeSources` (web hits first, deduped, same
+  extract+rank pipeline). The planner gap-fill uses the chained source by
+  default; `pnpm discover` gates it behind `--web` (off by default to avoid
+  surprise cost). This was also the fix for the planner's low discovery yield —
+  an ingredient-targeted search surfaces focus-relevant recipes directly instead
+  of crawling favorite-site sitemaps in document order. Tune `MAX_SEARCHES` in
+  `discovery/src/sources/websearch.ts`.
 - **Per-user favorite-sites list.** If the site grows to multiple users, the
   allowlist becomes per-user. Both source adapters already accept a list.
 - **Recipe nutrition computation.** Sum FDC lookups across a recipe's
-  ingredient list; enables "log my lentil bowl" composite-meal handling in
-  the tracker.
+  ingredient list. **Stage A shipped:** `tracker/src/nutrition.ts`
+  (`computeRecipeNutrition`) sums each ingredient's scaled per-100g nutrients
+  into a per-serving total (misses flagged, never fabricated), surfaced as the
+  read-only `pnpm log:recipe <slug> --nutrition`. The shared `scale()` helper
+  moved to `fdc.ts`. **Stage B (open):** "log my lentil bowl" composite-meal
+  handling — the parser emits a `type: "recipe-reference"` item and the log
+  flow resolves it to the recipe's computed nutrition instead of an FDC lookup
+  (see the composite-meal open question in §11).
 - ✅ **`pnpm log --today` summary** of the day's totals.
 - ✅ **Sheet backup.** `pnpm log:backup` → full-snapshot export to
   `/data/log-backup/<ISO-week>.csv` (e.g. `2026-W23.csv`), committed for
@@ -560,7 +573,9 @@ are all wired. See `docs/deploy.md` for the deploy shape.
   reproduction): page renders write-up + structured ingredients (facts) +
   photo/rating + prominent source link, no method. `discover ... --found`
   routes a discovered candidate there. See `docs/found-recipes.md`.
-- `WebSearchSource` adapter (Tavily / Brave / Serper) to extend beyond
-  the curated favorites list
+- ✅ `WebSearchSource` adapter (#29) — ingredient-targeted Claude `web_search`,
+  chained ahead of the favorites crawl; extends discovery beyond the curated
+  list and fixes the planner's low gap-fill yield. `pnpm discover` gates it
+  behind `--web`; the planner uses it by default.
 - ✅ `pnpm log --today` summary; weekly Sheet backup (`pnpm log:backup`,
   scheduled); iOS Shortcut endpoint (still open)

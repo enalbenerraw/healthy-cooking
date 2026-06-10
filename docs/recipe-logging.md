@@ -227,6 +227,7 @@ serving**. Ate more?
 | `pnpm log:recipe <slug> --dry-run` | Full lookup + preview, **never** writes. |
 | `pnpm log:recipe <slug> --test` | Write to `SHEETS_ID_TEST` instead of live. |
 | `pnpm log:recipe <slug> --yes` | Skip the `[y/n/edit]` confirm. Safe here — the input is your own measured file. |
+| `pnpm log:recipe <slug> --nutrition` | Print the recipe's **per-serving** macros (sum of FDC lookups across its ingredients). Read-only — never records, parses, or writes. Ingredients with no FDC match are flagged, never guessed. |
 
 ## Building your top 10
 

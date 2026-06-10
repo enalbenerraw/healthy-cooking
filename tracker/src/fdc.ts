@@ -133,6 +133,17 @@ export function extractNutrients(
   return nutrients;
 }
 
+/**
+ * FDC nutrients come back per 100g. Scale to an actual portion in grams so a
+ * value reflects what was eaten — `value_portion = value_per_100g * grams / 100`.
+ * Returns null for any nutrient the FDC entry didn't report (never fabricated).
+ * Shared by the per-row builder (tracker log) and recipe nutrition summing.
+ */
+export function scale(value: number | undefined, grams: number): number | null {
+  if (value === undefined) return null;
+  return Math.round((value * grams) / 100 * 10) / 10;
+}
+
 function pickBestMatch<T extends { description: string }>(query: string, foods: T[]): T {
   return [...foods]
     .map((f, i) => ({ f, i, score: scoreMatch(query, f.description) }))
@@ -145,8 +156,8 @@ function pickBestMatch<T extends { description: string }>(query: string, foods: 
  * SR Legacy preferred, since those are USDA's most reliable datasets), or
  * null if FDC has nothing. Cached by query to keep repeated lookups free.
  *
- * Note: nutrients are per 100g unless otherwise specified by USDA. Portion
- * math (qty + unit → grams) is intentionally out of scope for Phase 2.
+ * Note: nutrients are per 100g unless otherwise specified by USDA. Scale to a
+ * portion with `scale()` above (qty + unit → grams is the caller's job).
  */
 export async function lookupFood(query: string): Promise<FdcFood | null> {
   const apiKey = requireEnv('FDC_API_KEY');

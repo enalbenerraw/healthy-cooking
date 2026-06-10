@@ -106,7 +106,10 @@ with no structured recipe data (e.g. brianlagerstrom).
   `docs/recipe-logging.md` (build a top-10 of go-to meals, log by slug).
   Convention: grams in `ingredients:` represent a single serving — `log:recipe`
   logs the recipe as one meal; edit at the `[y/n/edit]` step if you
-  ate more than one serving. Every recipe in any subcollection
+  ate more than one serving. `pnpm log:recipe <slug> --nutrition` is the
+  read-only variant: it sums FDC lookups across the recipe's ingredients and
+  prints per-serving macros without recording, parsing, or writing (misses
+  flagged, never fabricated; engine in `tracker/src/nutrition.ts`). Every recipe in any subcollection
   (`original`, `adapted`, `found`) must include `meal_type` and at
   least one structured ingredient; the schema enforces this so the
   whole library stays loggable.

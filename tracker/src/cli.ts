@@ -7,8 +7,9 @@ import type { MealRow, ParsedMeal } from '@healthy-cooking/shared';
 import { isoWeekStamp, rowsToCsv } from './backup.js';
 import { REPO_ROOT } from './config.js';
 import { parseDateArg } from './date.js';
-import { lookupFood } from './fdc.js';
+import { lookupFood, scale } from './fdc.js';
 import { formatNutrients, pad } from './format.js';
+import { computeRecipeNutrition } from './nutrition.js';
 import { parseMeal } from './parse.js';
 import { ask, editJson } from './prompt.js';
 import { loadRecipe, recipeToParsedMeal } from './recipe.js';
@@ -43,6 +44,12 @@ Input (mutually exclusive):
   --recipe <slug> Load content/recipes/original/<slug>.md and use its
                   ingredients (exact grams, no AI estimation).
 
+Read-only:
+  --nutrition     With --recipe <slug>: compute and print the recipe's
+                  per-serving nutrition (sum of FDC lookups across its
+                  ingredients). No recording, parsing, or Sheets write.
+                  Ingredients with no FDC match are flagged, never guessed.
+
 Other:
   --date <YYYY-MM-DD>  Backdate the entry to this day (anchored at noon
                   local) instead of now — for catching up on missed meals.
@@ -63,6 +70,7 @@ Examples:
   pnpm log --dashboard --dry-run                 # preview the formulas, no write
   pnpm log --date 2026-06-03 --text "grilled chicken salad for lunch"
                                                  # backdate a missed meal
+  pnpm log:recipe sunday-scramble --nutrition    # per-serving macros, no write
 `;
 
 async function getTranscript(textArg: string | undefined): Promise<string> {
@@ -75,16 +83,6 @@ async function getTranscript(textArg: string | undefined): Promise<string> {
   const text = await transcribe(wavPath);
   console.log(`   "${text}"`);
   return text;
-}
-
-/**
- * FDC nutrients come back per 100g. Scale to the item's actual grams so the
- * row reflects what was eaten — `kcal_row = kcal_per_100g * grams / 100`.
- * Returns null for any nutrient the FDC entry didn't report.
- */
-function scale(value: number | undefined, grams: number): number | null {
-  if (value === undefined) return null;
-  return Math.round((value * grams) / 100 * 10) / 10;
 }
 
 function buildRow(
@@ -120,6 +118,7 @@ async function main(): Promise<void> {
       today: { type: 'boolean', default: false },
       backup: { type: 'boolean', default: false },
       dashboard: { type: 'boolean', default: false },
+      nutrition: { type: 'boolean', default: false },
       yes: { type: 'boolean', default: false },
       text: { type: 'string' },
       recipe: { type: 'string' },
@@ -184,6 +183,41 @@ async function main(): Promise<void> {
       `📊 ${result.created ? 'Created' : 'Refreshed'} the "${result.dashboardTab}" tab ` +
         `(reads from "${result.logTab}") in ${result.spreadsheetId}.`,
     );
+    return;
+  }
+
+  // --nutrition is a read-only compute: sum a recipe's per-serving nutrition
+  // from FDC. It needs a --recipe slug and writes nothing, so it rejects the
+  // write/input and other read-only flags.
+  if (values.nutrition) {
+    if (!values.recipe) {
+      throw new Error('--nutrition needs a recipe: pnpm log:recipe <slug> --nutrition');
+    }
+    if (
+      values.text ||
+      values.yes ||
+      values.date ||
+      values.test ||
+      values['dry-run'] ||
+      values.today ||
+      values.backup ||
+      values.dashboard
+    ) {
+      throw new Error('--nutrition is read-only; combine it only with --recipe <slug>.');
+    }
+    const recipe = await loadRecipe(values.recipe);
+    const n = await computeRecipeNutrition(recipe);
+    console.log(`\n📖 ${recipe.title} (${recipe.slug}) — per serving`);
+    console.log(
+      `   ${n.kcal} kcal · ${n.protein_g.toFixed(1)}g P · ${n.carbs_g.toFixed(1)}g C · ` +
+        `${n.fat_g.toFixed(1)}g F · ${n.fiber_g.toFixed(1)}g Fi`,
+    );
+    if (n.misses.length > 0) {
+      console.log(
+        `   ⚠️  ${n.misses.length} ingredient(s) missing FDC match ` +
+          `(counted as 0): ${n.misses.join(', ')}`,
+      );
+    }
     return;
   }
 
