@@ -429,7 +429,8 @@ still needs an alternate ingestion path.
 - `pnpm log --backfill` for typed entries when voice isn't available
 - iOS Shortcut that posts audio to a local endpoint (turns tracker into a tiny
   local server)
-- Weekly digest script that reads the sheet and produces a markdown summary
+- ✅ Weekly digest script that reads the sheet and produces a markdown summary
+  (`pnpm --filter planner digest` → `data/digests/<ISO-week>.md`)
 
 ## 11. Open questions to revisit
 
@@ -542,8 +543,18 @@ Future work, ordered roughly by likely value:
   versioned history outside Google. `--dry-run` previews. Scheduled weekly
   (Sun 23:00 local) via a `launchd` LaunchAgent, commit-only — see
   `docs/backup-schedule.md`.
-- **Weekly digest.** Read the sheet, produce a markdown summary in
-  `/content/research/digests/`.
+- ✅ **Weekly digest.** `pnpm --filter planner digest` reads the log and writes
+  a markdown summary to `data/digests/<ISO-week>.md` — per-day totals,
+  per-logged-day averages vs the profile's targets, a per-meal kcal split, and
+  an FDC-miss floor note. Read-only; `--week <YYYY-Www>` backfills a past week,
+  `--dry-run` previews, `--test` reads the test sheet. **Location note:** it
+  lands in `data/digests/` (the sibling of `log:backup`'s CSV), **not** the
+  originally-planned `content/research/digests/` — the `research` collection's
+  schema requires a citation `source` block, which a private nutrition digest
+  has none of; `data/` keeps it private and unrendered. **Workspace note:** it
+  lives in the planner CLI (`digest` subcommand), not `pnpm log`, because it
+  needs both the log (tracker) and targets (planner), and tracker can't import
+  planner without a cycle. Engine `tracker/src/digest.ts` is targets-agnostic.
 - **iOS Shortcut → local endpoint** for voice logging when the laptop isn't
   open.
 - **Adapt-on-save.** When I mark a discovery draft as `published: true`, run a

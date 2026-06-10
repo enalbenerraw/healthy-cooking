@@ -31,6 +31,18 @@ live discovery gap-fill → FDC validation against tolerance bands → a
 and flags (`--text`/`--dry-run`/`--days`/`--yes`/`--slug`). `pnpm menu:targets`
 still prints just the derived daily targets (explicit 2,400 kcal / 100 g P /
 320 g C / 80 g F / 34 g fiber; tune in `planner/src/targets.config.ts`).
+The **weekly digest is live** ✅ (`pnpm --filter planner digest`): a read-only
+summary of an ISO week's log — per-day totals, per-logged-day averages vs the
+profile's targets, a per-meal kcal split, and an FDC-miss floor note — written
+to `data/digests/<ISO-week>.md` (the digest sibling of `log:backup`'s CSV; not
+rendered on the site). Defaults to the current week; `--week <YYYY-Www>`
+backfills a past week, `--dry-run` previews, `--test` reads `SHEETS_ID_TEST`.
+It lives in the **planner** workspace, not `pnpm log`, because it's the one
+command that needs both the log (tracker) and the targets (planner) — and
+`planner` already depends on `tracker`, so siting it here avoids a dependency
+cycle. Engine: `tracker/src/digest.ts` (`weeklyDigest` + `formatDigestMarkdown`,
+targets-agnostic); the `digest` subcommand in `planner/src/cli.ts` supplies
+`computeTargets(profile)`.
 **Discovery yield:** an ingredient-targeted `WebSearchSource` is now live ✅ —
 it uses Claude's `web_search` tool (reuses `ANTHROPIC_API_KEY`, no new secret;
 ~$0.01/search) to find recipe pages *for the focus ingredients*, then chains
@@ -43,8 +55,8 @@ section + cost). Tune the per-run search cap (`MAX_SEARCHES`) in
 `discovery/src/sources/websearch.ts`.
 Remaining candidates: a conversational agent layer ("talk to it" over the
 existing tracker + discovery CLIs via the Claude Agent SDK / MCP — see
-PROJECT.md §13), weekly digest, and an LLM prose-extraction path for sites
-with no structured recipe data (e.g. brianlagerstrom).
+PROJECT.md §13) and an LLM prose-extraction path for sites with no structured
+recipe data (e.g. brianlagerstrom).
 
 ## Working with the site
 

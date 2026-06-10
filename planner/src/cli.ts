@@ -1,6 +1,12 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { DailyTargets } from '@healthy-cooking/shared';
+import { isoWeekStamp } from 'tracker/backup';
+import { REPO_ROOT } from 'tracker/config';
+import { formatDigestMarkdown, weeklyDigest } from 'tracker/digest';
 import { ask } from 'tracker/prompt';
+import { readRows } from 'tracker/sheets';
 import { createGapFiller } from './discover.js';
 import { buildMenu, upcomingMonday, weekdayLabels, writeMenu } from './emit.js';
 import { gatherFocus } from './focus.js';
@@ -132,6 +138,44 @@ async function runMenu(argv: string[]): Promise<void> {
   console.log('   then flip published: true to publish (your call, always).');
 }
 
+/**
+ * Read-only weekly digest: read the log, aggregate the ISO week's totals +
+ * per-logged-day averages against the profile's targets, and write a markdown
+ * summary to data/digests/<ISO-week>.md (the digest sibling of log:backup's
+ * CSV). Targets come from the planner (single source of truth), the log read
+ * + aggregation from the tracker — this command is the one place both meet,
+ * which is why it lives here rather than in `pnpm log`.
+ */
+async function runDigest(argv: string[]): Promise<void> {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      week: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+      test: { type: 'boolean', default: false },
+    },
+  });
+
+  const weekStamp = values.week ?? isoWeekStamp(new Date());
+  console.log(`📅 Building digest for ${weekStamp}${values.test ? ' (test sheet)' : ''}...`);
+  const rows = await readRows({ test: values.test });
+  const targets = computeTargets(profile).targets;
+  const digest = weeklyDigest(rows, weekStamp, targets);
+  const markdown = formatDigestMarkdown(digest);
+
+  if (values['dry-run']) {
+    console.log(`\n--- data/digests/${weekStamp}.md (dry run, not written) ---\n`);
+    console.log(markdown);
+    return;
+  }
+
+  const dir = join(REPO_ROOT, 'data', 'digests');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${weekStamp}.md`);
+  writeFileSync(file, markdown);
+  console.log(`\n✅ Wrote ${file} (${digest.daysLogged}/7 days logged).`);
+}
+
 async function main(): Promise<void> {
   const command = process.argv[2] ?? 'targets';
   switch (command) {
@@ -141,8 +185,13 @@ async function main(): Promise<void> {
     case 'menu':
       await runMenu(process.argv.slice(3));
       break;
+    case 'digest':
+      await runDigest(process.argv.slice(3));
+      break;
     default:
-      console.error(`Unknown command: ${command}\nUsage: pnpm menu | pnpm menu:targets`);
+      console.error(
+        `Unknown command: ${command}\nUsage: pnpm menu | pnpm menu:targets | pnpm digest`,
+      );
       process.exit(1);
   }
 }

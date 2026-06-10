@@ -162,6 +162,33 @@ prose body scaffold; `writeMenu` writes `content/menus/<iso-week>-<slug>.md`
 explicit step. Afterward you cook the week, then write an article and set the
 menu's `article:` slug to cross-link.
 
+## Weekly digest (`pnpm --filter planner digest`) — live
+
+The same targets, looking **backward** at what you actually logged. A read-only
+summary of an ISO week's food log:
+
+```
+pnpm --filter planner digest                 # current week → data/digests/<iso-week>.md
+pnpm --filter planner digest --dry-run       # print it, write nothing
+pnpm --filter planner digest --week 2026-W23 # backfill a past week
+pnpm --filter planner digest --test          # read SHEETS_ID_TEST
+```
+
+It renders per-day totals, **per-logged-day averages vs your targets** (so an
+unlogged day doesn't drag the average down), a per-meal calorie split, and a
+floor note if any row missed FDC. Output lands in `data/digests/<ISO-week>.md`
+— the digest sibling of `log:backup`'s CSV, committed for history and **not**
+rendered on the site (it's private; the `research` collection's required
+citation `source` doesn't fit a personal log).
+
+It lives in the planner CLI rather than `pnpm log` because it's the one command
+that needs both the log (tracker) and the targets (planner): `planner` already
+depends on `tracker`, so siting it here avoids a dependency cycle. The engine
+(`tracker/src/digest.ts`, `weeklyDigest` + `formatDigestMarkdown`) is
+targets-agnostic; the `digest` subcommand supplies `computeTargets(profile)`.
+Like `log:backup`, it's a candidate for a weekly `launchd` schedule (Sunday
+night, after the week closes) — see `docs/backup-schedule.md` for that pattern.
+
 ## Reuse map (so the next sitting is assembly, not a rewrite)
 
 | Need | Reuse |
