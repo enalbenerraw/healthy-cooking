@@ -146,6 +146,39 @@ security delete-generic-password -a "$USER" -s "healthy-cooking/google-sheets"
 
 ---
 
+## At-a-glance Dashboard tab
+
+The food log is a flat, append-only sheet — one row per ingredient. To see
+each day's totals and a per-meal calorie breakdown without scanning rows, run:
+
+```sh
+pnpm log:dashboard              # build/refresh the "Dashboard" tab on the live sheet
+pnpm log:dashboard --dry-run    # print the formulas it would write, no changes
+pnpm log:dashboard --test       # build it on SHEETS_ID_TEST instead
+```
+
+This adds (or refreshes) a `Dashboard` tab driven by two live `QUERY`
+formulas that read from your log tab:
+
+- **Daily totals** — one row per day with summed kcal + macros, newest first.
+- **Calories by meal** — a `date × {breakfast, lunch, dinner, snack}` grid.
+
+It's **non-destructive**: only the `Dashboard` tab is written; the log is never
+touched. The formulas recompute automatically as you log, so you normally run
+this once. Re-running is safe (it clears and rewrites the tab) and also repairs
+the formulas if you rename the log tab. FDC-miss rows have a blank `kcal` and
+sum as 0 — never fabricated, matching `pnpm log --today`.
+
+**Day-bucketing caveat.** The formulas derive the calendar day from the ISO
+timestamp's date prefix (`LEFT(...,10)`), which is the **UTC** date. A meal
+logged late in the evening local time can carry a next-day UTC timestamp and so
+bucket onto the following day — unlike `pnpm log --today`, which uses your
+*local* day. Backdated `--date` entries are anchored at noon local, so they're
+always unambiguous. If late-night logging is common, switch the date slice to a
+timezone-aware conversion in `tracker/src/dashboard.ts`.
+
+---
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

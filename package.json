@@ -14,6 +14,7 @@
     "log": "pnpm --filter tracker log",
     "log:recipe": "pnpm --filter tracker log:recipe",
     "log:backup": "pnpm --filter tracker log:backup",
+    "log:dashboard": "pnpm --filter tracker log:dashboard",
     "log:check": "pnpm --filter tracker check",
     "log:test": "pnpm --filter tracker test",
     "discover": "pnpm --filter discovery discover",

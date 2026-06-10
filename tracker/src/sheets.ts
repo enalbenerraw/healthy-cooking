@@ -1,6 +1,8 @@
 import { GoogleAuth } from 'google-auth-library';
 import type { MealRow } from '@healthy-cooking/shared';
 import { requireEnv, tryEnv } from './config.js';
+import { DASHBOARD_TAB, buildDashboardCells, quoteSheetRef } from './dashboard.js';
+import type { DashboardCell } from './dashboard.js';
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
 
@@ -299,4 +301,105 @@ export async function appendRows(rows: MealRow[], opts: AppendOptions = {}): Pro
   if (!res.ok) throw await sheetsError(res, 'appending rows');
 
   return { spreadsheetId, tab, rowsAppended: rows.length };
+}
+
+/**
+ * Add a tab to the spreadsheet if it doesn't already exist. Returns true if it
+ * was created, false if it was already present (idempotent — safe to re-run).
+ */
+async function ensureSheetTab(spreadsheetId: string, title: string): Promise<boolean> {
+  const token = await getAccessToken();
+  const metaUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title`;
+  const res = await fetch(metaUrl, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw await sheetsError(res, 'reading sheet metadata');
+  const data = (await res.json()) as { sheets?: Array<{ properties?: { title?: string } }> };
+  if ((data.sheets ?? []).some((s) => s.properties?.title === title)) return false;
+
+  const addRes = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requests: [{ addSheet: { properties: { title } } }] }),
+    },
+  );
+  if (!addRes.ok) throw await sheetsError(addRes, `creating the "${title}" tab`);
+  return true;
+}
+
+/** Clear all values from a tab so a re-run leaves no stale cells behind. */
+async function clearTab(spreadsheetId: string, tab: string): Promise<void> {
+  const token = await getAccessToken();
+  const range = `${encodeURIComponent(tab)}!A:Z`;
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${range}:clear`,
+    { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) throw await sheetsError(res, `clearing the "${tab}" tab`);
+}
+
+/**
+ * Write the dashboard cells with valueInputOption=USER_ENTERED so the leading
+ * `=` strings are parsed as live formulas (RAW would store them as text).
+ */
+async function batchWriteFormulas(
+  spreadsheetId: string,
+  tab: string,
+  cells: DashboardCell[],
+): Promise<void> {
+  const token = await getAccessToken();
+  const body = {
+    valueInputOption: 'USER_ENTERED',
+    data: cells.map((c) => ({
+      range: `${quoteSheetRef(tab)}!${c.a1}`,
+      values: [[c.value]],
+    })),
+  };
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+  );
+  if (!res.ok) throw await sheetsError(res, `writing the "${tab}" tab`);
+}
+
+export interface DashboardOptions {
+  test?: boolean;
+  /** Resolve + build the formulas but make no writes (preview). */
+  dryRun?: boolean;
+}
+
+/**
+ * Install (or refresh) the at-a-glance Dashboard tab: a formula-driven view of
+ * daily totals + a per-meal calorie breakdown that reads from the log tab and
+ * recomputes live. Non-destructive to the log — only the Dashboard tab is
+ * touched. Idempotent: clears and rewrites its formulas each run, so re-running
+ * also repairs a renamed log tab.
+ */
+export async function installDashboard(opts: DashboardOptions = {}): Promise<{
+  spreadsheetId: string;
+  logTab: string;
+  dashboardTab: string;
+  created: boolean;
+  cells: DashboardCell[];
+}> {
+  const spreadsheetId = requireEnv(opts.test ? 'SHEETS_ID_TEST' : 'SHEETS_ID');
+  const { title: logTab } = await resolveTab(spreadsheetId);
+  if (logTab === DASHBOARD_TAB) {
+    throw new Error(
+      `The resolved data tab is "${DASHBOARD_TAB}" itself — set SHEETS_TAB to ` +
+        'your meal-log tab so the dashboard can read from it.',
+    );
+  }
+  const cells = buildDashboardCells(logTab);
+  if (opts.dryRun) {
+    return { spreadsheetId, logTab, dashboardTab: DASHBOARD_TAB, created: false, cells };
+  }
+  const created = await ensureSheetTab(spreadsheetId, DASHBOARD_TAB);
+  await clearTab(spreadsheetId, DASHBOARD_TAB);
+  await batchWriteFormulas(spreadsheetId, DASHBOARD_TAB, cells);
+  return { spreadsheetId, logTab, dashboardTab: DASHBOARD_TAB, created, cells };
 }

@@ -13,7 +13,7 @@ import { parseMeal } from './parse.js';
 import { ask, editJson } from './prompt.js';
 import { loadRecipe, recipeToParsedMeal } from './recipe.js';
 import { recordMeal } from './record.js';
-import { appendRows, readRows } from './sheets.js';
+import { appendRows, installDashboard, readRows } from './sheets.js';
 import { formatDaySummary } from './summary.js';
 import { transcribe } from './transcribe.js';
 
@@ -31,6 +31,11 @@ Modes (mutually exclusive):
                   data/log-backup/<ISO-week>.csv (e.g. 2026-W22.csv).
                   Read-only. With --dry-run, prints the target + preview
                   instead of writing.
+  --dashboard     Install/refresh an at-a-glance "Dashboard" tab in the
+                  sheet: daily totals + a per-meal calorie breakdown, driven
+                  by live formulas. Non-destructive to the log. Combine with
+                  --test (build on the test sheet) or --dry-run (preview the
+                  formulas without writing).
 
 Input (mutually exclusive):
   (default)       Record voice from the mic and transcribe locally.
@@ -54,6 +59,8 @@ Examples:
   pnpm log                                       # voice → live sheet
   pnpm log --today                               # summarize today's totals
   pnpm log --backup                              # snapshot the sheet to CSV
+  pnpm log --dashboard                           # build/refresh the Dashboard tab
+  pnpm log --dashboard --dry-run                 # preview the formulas, no write
   pnpm log --date 2026-06-03 --text "grilled chicken salad for lunch"
                                                  # backdate a missed meal
 `;
@@ -112,6 +119,7 @@ async function main(): Promise<void> {
       test: { type: 'boolean', default: false },
       today: { type: 'boolean', default: false },
       backup: { type: 'boolean', default: false },
+      dashboard: { type: 'boolean', default: false },
       yes: { type: 'boolean', default: false },
       text: { type: 'string' },
       recipe: { type: 'string' },
@@ -154,6 +162,28 @@ async function main(): Promise<void> {
     mkdirSync(join(REPO_ROOT, 'data', 'log-backup'), { recursive: true });
     writeFileSync(file, csv);
     console.log(`📦 Backed up ${rows.length} row(s) to ${file}`);
+    return;
+  }
+
+  // --dashboard installs/refreshes the at-a-glance Dashboard tab. It writes
+  // only that tab (never the log), so it composes with --test (which sheet)
+  // and --dry-run (preview the formulas), but no input/write flags.
+  if (values.dashboard) {
+    if (values.text || values.recipe || values.yes || values.today || values.backup || values.date) {
+      throw new Error('--dashboard only combines with --test and --dry-run.');
+    }
+    const result = await installDashboard({ test: values.test, dryRun: values['dry-run'] });
+    if (values['dry-run']) {
+      console.log(
+        `📊 DRY RUN — would build the "${result.dashboardTab}" tab reading from "${result.logTab}":`,
+      );
+      for (const c of result.cells) console.log(`   ${c.a1}: ${c.value}`);
+      return;
+    }
+    console.log(
+      `📊 ${result.created ? 'Created' : 'Refreshed'} the "${result.dashboardTab}" tab ` +
+        `(reads from "${result.logTab}") in ${result.spreadsheetId}.`,
+    );
     return;
   }
 

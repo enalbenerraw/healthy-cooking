@@ -14,7 +14,9 @@ Cloudflare Workers Static Assets, auto-deploys on push to `main`.
 Next: **Phase 5+ backlog** (no fixed sequencing). Done: `pnpm log --today`
 summary ✅, HTML microdata extractor ✅ (`discovery/src/scrape.ts` — JSON-LD
 fallback for Article-only sites), loveandlemons.com re-added to favorites
-via that fallback ✅, weekly Sheet backup ✅ (`pnpm log:backup`), found
+via that fallback ✅, weekly Sheet backup ✅ (`pnpm log:backup`),
+at-a-glance Sheet dashboard ✅ (`pnpm log:dashboard` — daily totals +
+per-meal kcal breakdown via live QUERY formulas), found
 recipe write-ups ✅ (credit + link without reproduction; `found/` collection
 renders a write-up + facts + source link, and `discover ... --found` routes
 there — see `docs/found-recipes.md`). Site renamed to **Blane Warrene's
@@ -86,6 +88,16 @@ with no structured recipe data (e.g. brianlagerstrom).
   history. `--backup --dry-run` previews without writing. Runs
   automatically every Sunday 23:00 local via a `launchd` LaunchAgent
   (commit-only, no push) — see `docs/backup-schedule.md`.
+- `pnpm log:dashboard` (or `pnpm log --dashboard`) — install/refresh an
+  at-a-glance `Dashboard` tab in the sheet: daily totals (kcal + macros)
+  and a per-day-per-meal calorie breakdown, driven by live `QUERY`
+  formulas. Non-destructive to the log (only the `Dashboard` tab is
+  written) and idempotent — clears + rewrites each run, so it also repairs
+  a renamed log tab. `--dashboard --dry-run` previews the formulas;
+  `--dashboard --test` builds on `SHEETS_ID_TEST`. Day bucketing uses the
+  UTC date of the timestamp (caveat + the timezone-aware tweak point are in
+  `docs/google-sheets-setup.md`; formula builders live in
+  `tracker/src/dashboard.ts`).
 - `pnpm log:recipe <slug>` — load `content/recipes/<collection>/<slug>.md`
   (searches `original`, `adapted`, and `found`; slug must be unique across
   them) and use its `ingredients` frontmatter directly (exact grams, no AI
