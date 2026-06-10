@@ -1,4 +1,4 @@
-import type { FdcFood } from '@healthy-cooking/shared';
+import type { FdcFood, MealRow, MealType } from '@healthy-cooking/shared';
 import { lookupFood, scale } from './fdc.js';
 import type { LoadedRecipe } from './recipe.js';
 
@@ -62,4 +62,39 @@ export async function computeRecipeNutrition(
   total.fat_g = round1(total.fat_g);
   total.fiber_g = round1(total.fiber_g);
   return total;
+}
+
+/**
+ * Build one composite log row for a referenced library recipe. The recipe's
+ * per-serving nutrition (already summed from FDC) is scaled by `servings`, and
+ * `grams` is the single-serving total (sum of ingredient grams) × servings.
+ * fdc_id/description are null — a recipe is a composite, not a single FDC food —
+ * which the summaries tolerate (they sum nutrients regardless of fdc_id).
+ */
+export function buildRecipeRow(
+  recipe: LoadedRecipe,
+  nutrition: RecipeNutrition,
+  servings: number,
+  mealType: MealType,
+  timestamp: string,
+  transcript: string,
+): MealRow {
+  const round1 = (n: number): number => Math.round(n * 10) / 10;
+  const servingGrams = recipe.ingredients.reduce((sum, i) => sum + i.grams, 0);
+  return {
+    timestamp,
+    meal_type: mealType,
+    item: recipe.title,
+    qty: servings,
+    unit: 'serving',
+    grams: round1(servingGrams * servings),
+    kcal: Math.round(nutrition.kcal * servings),
+    protein_g: round1(nutrition.protein_g * servings),
+    carbs_g: round1(nutrition.carbs_g * servings),
+    fat_g: round1(nutrition.fat_g * servings),
+    fiber_g: round1(nutrition.fiber_g * servings),
+    fdc_id: null,
+    fdc_description: null,
+    raw_transcript: transcript,
+  };
 }

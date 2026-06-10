@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FdcFood } from '@healthy-cooking/shared';
-import { computeRecipeNutrition } from './nutrition.js';
+import { buildRecipeRow, computeRecipeNutrition, type RecipeNutrition } from './nutrition.js';
 import type { LoadedRecipe } from './recipe.js';
 
 /** A fake FDC backend: maps ingredient name → per-100g food (or null miss). */
@@ -70,4 +70,42 @@ test('a matched food missing a nutrient contributes 0 for it (never fabricated)'
   assert.equal(n.protein_g, 0);
   assert.equal(n.fiber_g, 0);
   assert.deepEqual(n.misses, []); // food matched; only specific nutrients absent
+});
+
+const nut = (over: Partial<RecipeNutrition> = {}): RecipeNutrition => ({
+  kcal: 600,
+  protein_g: 30,
+  carbs_g: 65,
+  fat_g: 20,
+  fiber_g: 12,
+  misses: [],
+  ...over,
+});
+
+test('buildRecipeRow makes a composite serving row (null fdc, grams summed)', () => {
+  const r = recipe([
+    { name: 'lentils', qty: 1, unit: 'cup', grams: 200 },
+    { name: 'onion', qty: 1, unit: 'cup', grams: 110 },
+  ]);
+  r.title = 'Spiced Lentil Bowl';
+  const row = buildRecipeRow(r, nut(), 1, 'dinner', '2026-06-10T17:00:00.000Z', 'my lentil bowl');
+  assert.equal(row.item, 'Spiced Lentil Bowl');
+  assert.equal(row.qty, 1);
+  assert.equal(row.unit, 'serving');
+  assert.equal(row.grams, 310); // 200 + 110, one serving
+  assert.equal(row.kcal, 600);
+  assert.equal(row.protein_g, 30);
+  assert.equal(row.fdc_id, null); // a composite is not a single FDC food
+  assert.equal(row.fdc_description, null);
+  assert.equal(row.meal_type, 'dinner');
+});
+
+test('buildRecipeRow scales nutrition and grams by servings', () => {
+  const r = recipe([{ name: 'lentils', qty: 1, unit: 'cup', grams: 200 }]);
+  const row = buildRecipeRow(r, nut(), 2, 'dinner', '2026-06-10T17:00:00.000Z', 'two bowls');
+  assert.equal(row.qty, 2);
+  assert.equal(row.grams, 400); // 200 × 2
+  assert.equal(row.kcal, 1200); // 600 × 2
+  assert.equal(row.protein_g, 60);
+  assert.equal(row.fiber_g, 24);
 });

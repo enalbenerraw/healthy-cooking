@@ -1,4 +1,4 @@
-import { access, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
@@ -115,6 +115,45 @@ export async function loadRecipe(slug: string, root: string = recipesRoot()): Pr
     meal_type: result.data.meal_type,
     ingredients: result.data.ingredients,
   };
+}
+
+/** A library recipe's identity, for offering the parser a matching menu. */
+export interface RecipeRef {
+  slug: string;
+  title: string;
+}
+
+/**
+ * List every loggable recipe across the subcollections as {slug, title}, so
+ * the meal parser can flag when a spoken food ("my lentil bowl") names one of
+ * the user's own recipes. Resilient by design: a file with unreadable or
+ * title-less frontmatter is skipped (it just won't be offered as a match),
+ * never throwing — this is matching context, not a load. Titles are read with
+ * a minimal regex rather than a full YAML parse to keep listing cheap.
+ */
+export async function listRecipes(root: string = recipesRoot()): Promise<RecipeRef[]> {
+  const refs: RecipeRef[] = [];
+  for (const collection of RECIPE_COLLECTIONS) {
+    let files: string[];
+    try {
+      files = await readdir(join(root, collection));
+    } catch {
+      continue; // collection dir absent — fine
+    }
+    for (const file of files) {
+      if (!file.endsWith('.md')) continue;
+      const slug = file.slice(0, -3);
+      try {
+        const raw = await readFile(join(root, collection, file), 'utf8');
+        const fm = raw.match(/^---\n([\s\S]*?)\n---/);
+        const title = fm?.[1]?.match(/^title:\s*(.+?)\s*$/m)?.[1]?.replace(/^["']|["']$/g, '');
+        if (title) refs.push({ slug, title });
+      } catch {
+        // Unreadable file — skip; it just isn't offered as a match.
+      }
+    }
+  }
+  return refs;
 }
 
 /**

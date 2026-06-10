@@ -9,10 +9,10 @@ import { REPO_ROOT } from './config.js';
 import { parseDateArg } from './date.js';
 import { lookupFood, scale } from './fdc.js';
 import { formatNutrients, pad } from './format.js';
-import { computeRecipeNutrition } from './nutrition.js';
+import { buildRecipeRow, computeRecipeNutrition } from './nutrition.js';
 import { parseMeal } from './parse.js';
 import { ask, editJson } from './prompt.js';
-import { loadRecipe, recipeToParsedMeal } from './recipe.js';
+import { listRecipes, loadRecipe, recipeToParsedMeal, type LoadedRecipe } from './recipe.js';
 import { recordMeal } from './record.js';
 import { appendRows, installDashboard, readRows } from './sheets.js';
 import { formatDaySummary } from './summary.js';
@@ -251,19 +251,59 @@ async function main(): Promise<void> {
   } else {
     transcript = await getTranscript(values.text);
     console.log('🤖 Parsing into structured items...');
-    parsed = await parseMeal(transcript);
+    // Offer the parser the recipe library so it can flag a spoken food that
+    // names one of the user's own recipes ("my lentil bowl") for composite
+    // logging instead of an FDC lookup.
+    const library = await listRecipes();
+    parsed = await parseMeal(transcript, library);
     console.log(`   meal_type: ${parsed.meal_type}`);
     for (const item of parsed.items) {
-      console.log(`     - ${item.qty} ${item.unit} ${item.name} (≈${item.grams}g)`);
+      const ref = item.recipe_slug ? ` [recipe:${item.recipe_slug}]` : '';
+      console.log(`     - ${item.qty} ${item.unit} ${item.name} (≈${item.grams}g)${ref}`);
     }
   }
 
-  // 3. USDA FoodData Central lookups
+  // 3. Resolve nutrition per item. A recipe reference resolves to the recipe's
+  // computed nutrition (one composite row); everything else is an FDC lookup.
   console.log('🍎 Looking up nutrition (USDA FoodData Central)...');
   let rows: MealRow[] = [];
   for (const item of parsed.items) {
-    const food = await lookupFood(item.name);
     const label = pad(item.name, 28);
+
+    // 3a. Recipe reference → composite row from computeRecipeNutrition. A slug
+    // with no resolvable file falls back to a normal FDC lookup (never trust an
+    // unvalidated slug), so a parser slip degrades gracefully instead of erroring.
+    if (item.recipe_slug) {
+      let recipe: LoadedRecipe | undefined;
+      try {
+        recipe = await loadRecipe(item.recipe_slug);
+      } catch {
+        console.log(
+          `   ${label} → ⚠️  recipe "${item.recipe_slug}" not found; treating as a plain food.`,
+        );
+      }
+      if (recipe) {
+        const nutrition = await computeRecipeNutrition(recipe);
+        const servings = item.qty > 0 ? item.qty : 1;
+        console.log(
+          `   ${label} → 📖 recipe "${recipe.slug}" × ${servings} serving(s) ` +
+            `(${Math.round(nutrition.kcal * servings)} kcal)`,
+        );
+        if (nutrition.misses.length > 0) {
+          console.log(
+            `      ⚠️  ${nutrition.misses.length} ingredient(s) missing FDC match ` +
+              `(counted as 0): ${nutrition.misses.join(', ')}`,
+          );
+        }
+        rows.push(
+          buildRecipeRow(recipe, nutrition, servings, parsed.meal_type, timestamp, transcript),
+        );
+        continue;
+      }
+    }
+
+    // 3b. Ordinary food → FDC lookup.
+    const food = await lookupFood(item.name);
     if (food) {
       console.log(`   ${label} → fdc:${food.fdc_id} "${food.description}" [${food.data_type}]`);
       console.log(`      ${formatNutrients(food.nutrients)}`);

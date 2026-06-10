@@ -446,10 +446,13 @@ still needs an alternate ingestion path.
   commit-only — see `docs/backup-schedule.md`.
 - **Whisper model size.** `base.en` (\~140MB, fast, \~5% WER) vs `small.en`
   (\~460MB, slower, \~3% WER). Try base first.
-- **Nutrition for composite meals.** "A bowl of my lentil recipe" should ideally
-  resolve to the recipe's computed nutrition, not a FDC lookup. Out of scope
-  for v1, but worth designing the parser to flag `type: "recipe-reference"`
-  items so we can revisit.
+- ~~**Nutrition for composite meals.** "A bowl of my lentil recipe" should ideally
+  resolve to the recipe's computed nutrition, not a FDC lookup.~~ Resolved
+  2026-06-10: the meal parser is offered the recipe library and sets
+  `recipe_slug` on an item that names one of the user's recipes; the log flow
+  resolves it to a single composite row (recipe's computed nutrition × servings,
+  `fdc_id` null), falling back to an FDC lookup for an unvalidated slug. Mixes
+  freely with ad-hoc foods in one spoken meal. See `docs/voice-logging.md`.
 - **Discovery: search vs sitemap strategy per site.** Some favorite sites have
   good search; some only sitemaps; some have RSS. Each site entry in
   `discovery/src/sites.ts` declares its preferred strategy. Settle defaults
@@ -522,15 +525,17 @@ Future work, ordered roughly by likely value:
   `discovery/src/sources/websearch.ts`.
 - **Per-user favorite-sites list.** If the site grows to multiple users, the
   allowlist becomes per-user. Both source adapters already accept a list.
-- **Recipe nutrition computation.** Sum FDC lookups across a recipe's
-  ingredient list. **Stage A shipped:** `tracker/src/nutrition.ts`
+- ✅ **Recipe nutrition computation.** Sum FDC lookups across a recipe's
+  ingredient list. **Stage A:** `tracker/src/nutrition.ts`
   (`computeRecipeNutrition`) sums each ingredient's scaled per-100g nutrients
   into a per-serving total (misses flagged, never fabricated), surfaced as the
   read-only `pnpm log:recipe <slug> --nutrition`. The shared `scale()` helper
-  moved to `fdc.ts`. **Stage B (open):** "log my lentil bowl" composite-meal
-  handling — the parser emits a `type: "recipe-reference"` item and the log
-  flow resolves it to the recipe's computed nutrition instead of an FDC lookup
-  (see the composite-meal open question in §11).
+  moved to `fdc.ts`. **Stage B:** "log my lentil bowl" composite-meal handling
+  — the meal parser is offered the recipe library (`listRecipes()`) and sets an
+  item's `recipe_slug` when a spoken food names one of the user's recipes; the
+  log flow resolves it to one composite row carrying the recipe's computed
+  nutrition (×servings, `fdc_id` null) instead of an FDC lookup. An unvalidated
+  slug falls back to a plain FDC lookup. `buildRecipeRow` builds the row.
 - ✅ **`pnpm log --today` summary** of the day's totals.
 - ✅ **Sheet backup.** `pnpm log:backup` → full-snapshot export to
   `/data/log-backup/<ISO-week>.csv` (e.g. `2026-W23.csv`), committed for

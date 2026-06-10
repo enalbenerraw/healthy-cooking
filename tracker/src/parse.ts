@@ -3,6 +3,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import type { ParsedMeal } from '@healthy-cooking/shared';
 import { requireEnv } from './config.js';
+import type { RecipeRef } from './recipe.js';
 
 // Zod schema mirroring the ParsedMeal shape from shared.
 // Descriptions become part of the JSON schema sent to Claude and are
@@ -40,7 +41,19 @@ const MealSchema = z.object({
               'cup cooked pasta ≈ 140g, small apple ≈ 150g, medium banana ≈ 118g, ' +
               'chicken breast ≈ 170g, fish fillet ≈ 113g, cup leafy greens ≈ 30g, ' +
               'cup beverage ≈ 240g. Multiply by qty. For vague "a bowl of X" use a ' +
-              'reasonable typical serving (e.g., bowl of pasta ≈ 200g cooked).',
+              'reasonable typical serving (e.g., bowl of pasta ≈ 200g cooked). ' +
+              'For a recipe reference (recipe_slug set), still give your best ' +
+              'estimate of the served weight so the row has a grams value.',
+          ),
+        recipe_slug: z
+          .string()
+          .nullable()
+          .describe(
+            'If this food names one of the user\'s library recipes listed in the ' +
+              'prompt, the EXACT slug of that recipe (copy it verbatim from the list). ' +
+              'Otherwise null. Only set this when the food clearly refers to a listed ' +
+              'recipe (e.g. "my lentil bowl" → its slug); never invent a slug, and ' +
+              'leave it null if no recipe list was provided.',
           ),
       }),
     )
@@ -55,7 +68,8 @@ Rules:
 - If a count isn't stated, use 1.
 - Treat indefinite articles ("a", "an") as quantity 1.
 - Return only what the user said they ate. Do not invent items, garnishes, or assumed sides.
-- Always populate \`grams\` with your best estimate of the total weight for the row. This is required so the downstream tracker can scale per-100g nutrient data to the actual portion. If the description is vague (e.g. "a bowl of pasta"), use a reasonable typical serving rather than refusing.`;
+- Always populate \`grams\` with your best estimate of the total weight for the row. This is required so the downstream tracker can scale per-100g nutrient data to the actual portion. If the description is vague (e.g. "a bowl of pasta"), use a reasonable typical serving rather than refusing.
+- Recipe references: if the prompt provides a list of the user's library recipes and a food clearly names one of them ("my lentil bowl", "the lemon herb chicken"), set that item's \`recipe_slug\` to the exact slug from the list and \`qty\` to the number of servings eaten (default 1). Keep \`recipe_slug\` null for ordinary foods and when no list is given. Copy slugs verbatim — never guess or invent one.`;
 
 let client: Anthropic | undefined;
 
@@ -69,13 +83,30 @@ function getClient(): Anthropic {
   return client;
 }
 
-export async function parseMeal(transcript: string): Promise<ParsedMeal> {
+/** Render the recipe library as a slug→title menu for the parser to match
+ * against. Empty list → empty string (no recipe-reference context added). */
+function recipeMenu(recipes: RecipeRef[]): string {
+  if (recipes.length === 0) return '';
+  const lines = recipes.map((r) => `- ${r.slug}: "${r.title}"`).join('\n');
+  return (
+    `\n\nThe user's library recipes (set recipe_slug to the exact slug when a ` +
+    `food names one of these):\n${lines}`
+  );
+}
+
+export async function parseMeal(
+  transcript: string,
+  recipes: RecipeRef[] = [],
+): Promise<ParsedMeal> {
   const response = await getClient().messages.parse({
     model: 'claude-haiku-4-5',
     max_tokens: 1024,
     system: SYSTEM,
     messages: [
-      { role: 'user', content: `Parse this meal description:\n\n"${transcript}"` },
+      {
+        role: 'user',
+        content: `Parse this meal description:\n\n"${transcript}"${recipeMenu(recipes)}`,
+      },
     ],
     output_config: { format: zodOutputFormat(MealSchema) },
   });

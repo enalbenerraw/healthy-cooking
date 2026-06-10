@@ -12,6 +12,13 @@ export interface MealItem {
   /** Total weight in grams for this row (qty × per-unit weight). Required so
    * per-100g FDC nutrients can be scaled to the actual portion. */
   grams: number;
+  /** Slug of a library recipe this item names, when the user referenced one of
+   * their own recipes ("my lentil bowl") instead of an ad-hoc food. The log
+   * flow resolves it to the recipe's computed nutrition (qty = servings)
+   * instead of an FDC lookup. Null/absent for ordinary foods. Always validated
+   * against the real library before use — a slug with no file falls back to a
+   * normal FDC lookup. */
+  recipe_slug?: string | null;
 }
 
 export interface ParsedMeal {

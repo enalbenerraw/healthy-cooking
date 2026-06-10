@@ -73,7 +73,16 @@ with no structured recipe data (e.g. brianlagerstrom).
 - `pnpm log --help` — usage
 - `pnpm log --dry-run --text "..."` — parse + FDC lookup, no Sheets call
 - `pnpm log --test --text "..."` — writes to `SHEETS_ID_TEST`
-- `pnpm log` — default: voice → parse → FDC → confirm → `SHEETS_ID`
+- `pnpm log` — default: voice → parse → FDC → confirm → `SHEETS_ID`.
+  **Recipe references:** the parser is offered the recipe library
+  (`listRecipes()`), so a spoken food that names one of your recipes
+  ("I had my lentil bowl and an apple") is flagged with a `recipe_slug` and
+  logged as one composite row carrying the recipe's computed nutrition
+  (`computeRecipeNutrition` × servings, `fdc_id` null) instead of an FDC
+  guess. Mixes freely with ad-hoc foods; an unvalidated slug falls back to a
+  plain FDC lookup. This is the natural-language counterpart to the explicit
+  `--recipe <slug>` flag (which still explodes a recipe into per-ingredient
+  rows). Row builder: `buildRecipeRow` in `tracker/src/nutrition.ts`.
 - `pnpm log --date <YYYY-MM-DD>` — backdate the entry to catch up on a
   missed meal. The row is anchored at noon local on that day so it buckets
   onto the right calendar date in `--today`/summaries (must be today or

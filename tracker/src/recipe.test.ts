@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { loadRecipe } from './recipe.js';
+import { listRecipes, loadRecipe } from './recipe.js';
 
 const VALID = `---
 title: Test Recipe
@@ -74,4 +74,43 @@ test('loadRecipe rejects invalid frontmatter (non-positive grams)', async () => 
   await withRecipes({ 'found/bad.md': bad }, async (root) => {
     await assert.rejects(() => loadRecipe('bad', root), /invalid frontmatter/);
   });
+});
+
+test('listRecipes returns slug + title across all collections', async () => {
+  await withRecipes(
+    {
+      'original/my-meal.md': VALID.replace('title: Test Recipe', 'title: My Meal'),
+      'adapted/gochujang-bucatini.md': VALID.replace('title: Test Recipe', 'title: Gochujang Bucatini'),
+      'found/soba-soup.md': VALID.replace('title: Test Recipe', 'title: Soba Soup'),
+    },
+    async (root) => {
+      const refs = await listRecipes(root);
+      const bySlug = Object.fromEntries(refs.map((r) => [r.slug, r.title]));
+      assert.equal(refs.length, 3);
+      assert.equal(bySlug['my-meal'], 'My Meal');
+      assert.equal(bySlug['gochujang-bucatini'], 'Gochujang Bucatini');
+      assert.equal(bySlug['soba-soup'], 'Soba Soup');
+    },
+  );
+});
+
+test('listRecipes skips a file with no title (matching context, never throws)', async () => {
+  const noTitle = VALID.replace(/^title: Test Recipe\n/m, '');
+  await withRecipes(
+    { 'original/good.md': VALID, 'original/untitled.md': noTitle },
+    async (root) => {
+      const refs = await listRecipes(root);
+      assert.deepEqual(refs.map((r) => r.slug), ['good']);
+    },
+  );
+});
+
+test('listRecipes strips surrounding quotes from a title', async () => {
+  await withRecipes(
+    { 'original/quoted.md': VALID.replace('title: Test Recipe', 'title: "Quoted Title"') },
+    async (root) => {
+      const refs = await listRecipes(root);
+      assert.equal(refs[0]!.title, 'Quoted Title');
+    },
+  );
 });

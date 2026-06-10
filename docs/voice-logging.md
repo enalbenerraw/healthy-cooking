@@ -90,6 +90,31 @@ For meals you eat constantly, save them as recipe files and log them by
 slug instead of dictating — see
 [docs/recipe-logging.md](./recipe-logging.md).
 
+## Mentioning a saved recipe out loud
+
+You don't have to switch to `--recipe` to log a recipe you've saved. Just
+**name it in normal speech** and the logger recognizes it:
+
+> "I had my lemon herb chicken and an apple for dinner."
+
+The parser is shown your recipe library, so "my lemon herb chicken" is
+matched to that recipe and logged as **one line carrying the recipe's own
+computed nutrition** (summed from its ingredients, no AI guessing), while the
+apple is looked up normally. Say "two servings of …" and the recipe's
+nutrition scales ×2.
+
+```
+   lemon herb chicken … → 📖 recipe "lemon-herb-chicken-…" × 1 serving (547 kcal)
+   apple                → fdc:171689 "Apples, raw, without skin"
+```
+
+This is the conversational counterpart to `pnpm log:recipe <slug>`: the flag
+is exact and explicit (and breaks the recipe into per-ingredient rows); saying
+the name is hands-free and mixes with whatever else you ate. If a name doesn't
+match a saved recipe, it's just logged as an ordinary food — nothing breaks.
+To see a recipe's per-serving macros without logging, use
+`pnpm log:recipe <slug> --nutrition`.
+
 ## A typical session
 
 ```text
