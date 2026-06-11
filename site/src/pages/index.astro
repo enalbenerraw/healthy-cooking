@@ -18,6 +18,15 @@ const research = (await getCollection('research', isPublished)).sort(byDateDesc)
   <h1>Blane Warrene's Healthy Cooking</h1>
   <p>Articles, recipes, and research on healthy home cooking.</p>
 
+  <section>
+    <iframe
+      src="https://gamma.app/embed/np5mo1gds3scgsy"
+      style="width: 100%; max-width: 700px; height: 450px; border: 0;"
+      allow="fullscreen"
+      title="Healthy Cooking"
+      loading="lazy"></iframe>
+  </section>
+
   {
     articles.length > 0 && (
       <section>
