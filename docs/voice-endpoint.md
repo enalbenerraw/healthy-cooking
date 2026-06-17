@@ -111,9 +111,21 @@ for S in anthropic-api-key fdc-api-key log-endpoint-token; do
 done
 ```
 
-**5. Deploy** (builds from the root `Dockerfile`). The service does its own
-bearer-token auth, so ingress is public (`--allow-unauthenticated`) — the token
-is the gate:
+**5. Let Cloud Build read the source.** A `--source` build runs as the Compute
+Engine default service account, which on a fresh project lacks access to the
+build's source bucket (you'll see a `storage.objects.get` 403 otherwise). Grant
+it the builder role once:
+
+```bash
+PNUM=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+gcloud projects add-iam-policy-binding "$PROJECT" \
+  --member="serviceAccount:$PNUM-compute@developer.gserviceaccount.com" \
+  --role=roles/cloudbuild.builds.builder --condition=None
+```
+
+**6. Deploy** (builds from the root `Dockerfile`, which is pinned to a Node 22+
+base — pnpm 11 needs `node:sqlite`). The service does its own bearer-token auth,
+so ingress is public (`--allow-unauthenticated`) — the token is the gate:
 
 ```bash
 gcloud run deploy voice-log \

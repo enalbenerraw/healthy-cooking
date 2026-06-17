@@ -3,7 +3,8 @@
 # Deploy with: gcloud run deploy voice-log --source . --region <region> ...
 # See docs/voice-endpoint.md for the full runbook.
 
-FROM node:20-slim
+# Node 22+ is required: pnpm 11.x imports node:sqlite, a Node 22.13+ builtin.
+FROM node:22-slim
 
 # corepack ships with the Node image; the pinned pnpm version comes from the
 # root package.json "packageManager" field.
