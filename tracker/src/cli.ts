@@ -3,19 +3,21 @@ import Anthropic from '@anthropic-ai/sdk';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { MealRow, ParsedMeal } from '@healthy-cooking/shared';
 import { isoWeekStamp, rowsToCsv } from './backup.js';
 import { REPO_ROOT } from './config.js';
 import { parseDateArg } from './date.js';
-import { lookupFood, scale } from './fdc.js';
 import { formatNutrients, pad } from './format.js';
-import { buildRecipeRow, computeRecipeNutrition } from './nutrition.js';
-import { parseMeal } from './parse.js';
+import { computeRecipeNutrition } from './nutrition.js';
+import {
+  prepareLog,
+  summarizeDay,
+  type ItemResolution,
+  type PreparedLog,
+} from './log-core.js';
 import { ask, editJson } from './prompt.js';
-import { listRecipes, loadRecipe, recipeToParsedMeal, type LoadedRecipe } from './recipe.js';
+import { loadRecipe } from './recipe.js';
 import { recordMeal } from './record.js';
 import { appendRows, installDashboard, readRows } from './sheets.js';
-import { formatDaySummary } from './summary.js';
 import { transcribe } from './transcribe.js';
 
 const HELP = `Usage: pnpm log [options]
@@ -85,29 +87,43 @@ async function getTranscript(textArg: string | undefined): Promise<string> {
   return text;
 }
 
-function buildRow(
-  item: { name: string; qty: number; unit: string; grams: number },
-  parsed: { meal_type: MealRow['meal_type'] },
-  food: Awaited<ReturnType<typeof lookupFood>>,
-  timestamp: string,
-  transcript: string,
-): MealRow {
-  return {
-    timestamp,
-    meal_type: parsed.meal_type,
-    item: item.name,
-    qty: item.qty,
-    unit: item.unit,
-    grams: item.grams,
-    kcal: scale(food?.nutrients.kcal, item.grams),
-    protein_g: scale(food?.nutrients.protein_g, item.grams),
-    carbs_g: scale(food?.nutrients.carbs_g, item.grams),
-    fat_g: scale(food?.nutrients.fat_g, item.grams),
-    fiber_g: scale(food?.nutrients.fiber_g, item.grams),
-    fdc_id: food?.fdc_id ?? null,
-    fdc_description: food?.description ?? null,
-    raw_transcript: transcript,
-  };
+/** Narrate the parsed meal — meal_type + each item. `exact` flags the recipe
+ * path (exact grams) versus the AI-estimated voice/text path (≈ grams). */
+function printParsed(prepared: PreparedLog, exact: boolean): void {
+  console.log(`   meal_type: ${prepared.parsed.meal_type}`);
+  for (const item of prepared.parsed.items) {
+    if (exact) {
+      console.log(`     - ${item.qty} ${item.unit} ${item.name} (${item.grams}g exact)`);
+    } else {
+      const ref = item.recipe_slug ? ` [recipe:${item.recipe_slug}]` : '';
+      console.log(`     - ${item.qty} ${item.unit} ${item.name} (≈${item.grams}g)${ref}`);
+    }
+  }
+}
+
+/** Narrate how each item resolved, in the order prepareLog recorded it. */
+function printResolutions(resolutions: ItemResolution[]): void {
+  for (const r of resolutions) {
+    const label = pad(r.name, 28);
+    if (r.kind === 'recipe') {
+      console.log(
+        `   ${label} → 📖 recipe "${r.slug}" × ${r.servings} serving(s) (${r.kcal} kcal)`,
+      );
+      if (r.misses.length > 0) {
+        console.log(
+          `      ⚠️  ${r.misses.length} ingredient(s) missing FDC match ` +
+            `(counted as 0): ${r.misses.join(', ')}`,
+        );
+      }
+    } else if (r.kind === 'recipe-missing') {
+      console.log(`   ${label} → ⚠️  recipe "${r.slug}" not found; treating as a plain food.`);
+    } else if (r.kind === 'fdc') {
+      console.log(`   ${label} → fdc:${r.food.fdc_id} "${r.food.description}" [${r.food.data_type}]`);
+      console.log(`      ${formatNutrients(r.food.nutrients)}`);
+    } else {
+      console.log(`   ${label} → ⚠️  not found in FDC; row will have null nutrients`);
+    }
+  }
 }
 
 async function main(): Promise<void> {
@@ -139,8 +155,8 @@ async function main(): Promise<void> {
     if (values['dry-run'] || values.text || values.recipe || values.yes || values.date) {
       throw new Error('--today is read-only; combine it only with --test.');
     }
-    const rows = await readRows({ test: values.test });
-    console.log(formatDaySummary(rows, new Date()));
+    const { text } = await summarizeDay({ test: values.test });
+    console.log(text);
     return;
   }
 
@@ -228,99 +244,40 @@ async function main(): Promise<void> {
     throw new Error('--text and --recipe are mutually exclusive.');
   }
 
-  // Resolve the row timestamp up front so a bad --date fails before we
-  // record audio, call Claude, or hit FDC. Defaults to now (live logging);
-  // --date backdates the entry to noon local on that day for catch-up.
-  const timestamp = (values.date ? parseDateArg(values.date) : new Date()).toISOString();
+  // Validate --date up front so a bad date fails before we record audio, call
+  // Claude, or hit FDC. prepareLog re-resolves it into the row timestamp.
   if (values.date) {
+    parseDateArg(values.date);
     console.log(`📅 Backdating to ${values.date} (12:00 local).`);
   }
 
-  // 1. Get ParsedMeal — from recipe file, or from voice/text via Claude.
-  let parsed: ParsedMeal;
-  let transcript: string;
+  // 1. Prepare the rows — from a recipe file, or from voice/text via Claude —
+  //    then narrate. prepareLog does the parse + FDC lookups; the CLI owns the
+  //    narration, the confirm loop, and the write.
+  let prepared: PreparedLog;
   if (values.recipe) {
-    const recipe = await loadRecipe(values.recipe);
-    console.log(`📖 Recipe: ${recipe.title} (${recipe.slug})`);
-    parsed = recipeToParsedMeal(recipe);
-    transcript = `[recipe:${recipe.slug}]`;
-    console.log(`   meal_type: ${parsed.meal_type}`);
-    for (const item of parsed.items) {
-      console.log(`     - ${item.qty} ${item.unit} ${item.name} (${item.grams}g exact)`);
-    }
+    prepared = await prepareLog({ kind: 'recipe', recipeSlug: values.recipe, date: values.date });
+    console.log(`📖 Recipe: ${prepared.recipe?.title} (${prepared.recipe?.slug})`);
+    printParsed(prepared, true);
   } else {
-    transcript = await getTranscript(values.text);
+    const transcript = await getTranscript(values.text);
     console.log('🤖 Parsing into structured items...');
-    // Offer the parser the recipe library so it can flag a spoken food that
-    // names one of the user's own recipes ("my lentil bowl") for composite
-    // logging instead of an FDC lookup.
-    const library = await listRecipes();
-    parsed = await parseMeal(transcript, library);
-    console.log(`   meal_type: ${parsed.meal_type}`);
-    for (const item of parsed.items) {
-      const ref = item.recipe_slug ? ` [recipe:${item.recipe_slug}]` : '';
-      console.log(`     - ${item.qty} ${item.unit} ${item.name} (≈${item.grams}g)${ref}`);
-    }
+    prepared = await prepareLog({ kind: 'text', transcript, date: values.date });
+    printParsed(prepared, false);
   }
 
-  // 3. Resolve nutrition per item. A recipe reference resolves to the recipe's
-  // computed nutrition (one composite row); everything else is an FDC lookup.
   console.log('🍎 Looking up nutrition (USDA FoodData Central)...');
-  let rows: MealRow[] = [];
-  for (const item of parsed.items) {
-    const label = pad(item.name, 28);
+  printResolutions(prepared.resolutions);
+  let rows = prepared.rows;
 
-    // 3a. Recipe reference → composite row from computeRecipeNutrition. A slug
-    // with no resolvable file falls back to a normal FDC lookup (never trust an
-    // unvalidated slug), so a parser slip degrades gracefully instead of erroring.
-    if (item.recipe_slug) {
-      let recipe: LoadedRecipe | undefined;
-      try {
-        recipe = await loadRecipe(item.recipe_slug);
-      } catch {
-        console.log(
-          `   ${label} → ⚠️  recipe "${item.recipe_slug}" not found; treating as a plain food.`,
-        );
-      }
-      if (recipe) {
-        const nutrition = await computeRecipeNutrition(recipe);
-        const servings = item.qty > 0 ? item.qty : 1;
-        console.log(
-          `   ${label} → 📖 recipe "${recipe.slug}" × ${servings} serving(s) ` +
-            `(${Math.round(nutrition.kcal * servings)} kcal)`,
-        );
-        if (nutrition.misses.length > 0) {
-          console.log(
-            `      ⚠️  ${nutrition.misses.length} ingredient(s) missing FDC match ` +
-              `(counted as 0): ${nutrition.misses.join(', ')}`,
-          );
-        }
-        rows.push(
-          buildRecipeRow(recipe, nutrition, servings, parsed.meal_type, timestamp, transcript),
-        );
-        continue;
-      }
-    }
-
-    // 3b. Ordinary food → FDC lookup.
-    const food = await lookupFood(item.name);
-    if (food) {
-      console.log(`   ${label} → fdc:${food.fdc_id} "${food.description}" [${food.data_type}]`);
-      console.log(`      ${formatNutrients(food.nutrients)}`);
-    } else {
-      console.log(`   ${label} → ⚠️  not found in FDC; row will have null nutrients`);
-    }
-    rows.push(buildRow(item, parsed, food, timestamp, transcript));
-  }
-
-  // 4. Dry-run short-circuit — never touches Sheets.
+  // 2. Dry-run short-circuit — never touches Sheets.
   if (values['dry-run']) {
     console.log(`\n📊 DRY RUN — would write ${rows.length} row(s):`);
     for (const row of rows) console.log(`   ${JSON.stringify(row)}`);
     return;
   }
 
-  // 5. Confirmation loop ([y/n/edit]). --yes skips it.
+  // 3. Confirmation loop ([y/n/edit]). --yes skips it.
   const target = values.test ? 'TEST' : 'LIVE';
   if (!values.yes) {
     for (;;) {
@@ -340,7 +297,7 @@ async function main(): Promise<void> {
     }
   }
 
-  // 6. Write
+  // 4. Write
   const result = await appendRows(rows, { test: values.test });
   console.log(
     `✅ Logged ${result.rowsAppended} row(s) to ${target} sheet ` +
