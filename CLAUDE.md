@@ -64,10 +64,22 @@ when both structured extractors return 0. Output marks `via prose (LLM)`.
 end-to-end: key-lime-pie → 17 ingredients with gram weights). It does *not*
 help foodnetwork — that's an HTTP 403 fetch block, a separate problem (no page
 text to read).
-Remaining candidates: a conversational agent layer ("talk to it" over the
-existing tracker + discovery CLIs via the Claude Agent SDK / MCP — see
-PROJECT.md §13) and an alternate-ingestion path for fetch-blocked sites
-(foodnetwork's 403).
+The **agent-layer refactor (PR1) is live** ✅ — the tracker's log commands are
+now I/O-free callable cores (`tracker/src/log-core.ts`: `prepareLog` builds rows
+but never writes/prints/records; `summarizeDay` backs `--today`), with `cli.ts`
+a thin wrapper. Built so MCP tools *and* HTTP callers reuse one core; deps are
+injectable for testing.
+The **iPhone voice-log endpoint is live** ✅ — `endpoint/` workspace
+(`endpoint/src/server.ts`): a `node:http` skin over those cores. `POST /prepare`
+parses a dictated transcript (Claude + FDC) → returns rows; `POST /commit`
+appends to the Sheet. Bearer auth, two-step prepare/commit, stateless. Deploys
+to **Google Cloud Run** (keyless Sheets write via the runtime service account's
+ADC — no key file; Anthropic/FDC keys in Secret Manager). Build from the root
+`Dockerfile`; `pnpm serve` runs it locally. Runbook + iOS Shortcut:
+`docs/voice-endpoint.md`.
+Remaining candidates: the rest of the conversational agent layer — a local stdio
+**MCP server** consuming the same cores (PR2–4 in PROJECT.md §13) — and an
+alternate-ingestion path for fetch-blocked sites (foodnetwork's 403).
 
 ## Working with the site
 

@@ -1,0 +1,14 @@
+# Keep the source upload for `gcloud run deploy --source .` small and free of
+# secrets. The Dockerfile COPYs only what it needs, but this also speeds the
+# upload to Cloud Build by skipping the heavy/irrelevant trees.
+.git
+.github
+node_modules
+**/node_modules
+vendor
+**/.cache
+site/dist
+data
+.env
+.env.*
+*.log

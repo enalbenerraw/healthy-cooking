@@ -580,8 +580,19 @@ Future work, ordered roughly by likely value:
   lives in the planner CLI (`digest` subcommand), not `pnpm log`, because it
   needs both the log (tracker) and targets (planner), and tracker can't import
   planner without a cycle. Engine `tracker/src/digest.ts` is targets-agnostic.
-- **iOS Shortcut → local endpoint** for voice logging when the laptop isn't
-  open.
+- ✅ **iOS Shortcut → voice-log endpoint** for logging when the laptop isn't
+  open. Shipped as the `endpoint/` workspace (`endpoint/src/server.ts`): a thin
+  `node:http` skin over the tracker cores — `POST /prepare` parses a dictated
+  transcript (Claude + FDC) and returns the rows; review on the phone; `POST
+  /commit` appends them to the Sheet. Bearer-token auth, two-step
+  prepare/commit (the phone's stand-in for the CLI's `[y/n/edit]`), stateless.
+  Built on PR1's callable cores (`prepareLog`/`appendRows`). Runs on **Google
+  Cloud Run** — chosen over a Cloudflare Worker because the existing Node code
+  runs unmodified *and* the Sheets write stays keyless via the service
+  account's own ADC identity (no key file), honoring the credential posture;
+  Anthropic/FDC keys live in Secret Manager. v1 logs ad-hoc foods only (recipe
+  refs need the fs library — easy to enable). Runbook + iOS Shortcut recipe:
+  `docs/voice-endpoint.md`.
 - **Adapt-on-save.** When I mark a discovery draft as `published: true`, run a
   linter that confirms the prose is mine (not a verbatim copy of the source).
 - ✅ **Favicon.** Real site favicon cropped (center square) from the welcome
@@ -626,4 +637,5 @@ are all wired. See `docs/deploy.md` for the deploy shape.
   list and fixes the planner's low gap-fill yield. `pnpm discover` gates it
   behind `--web`; the planner uses it by default.
 - ✅ `pnpm log --today` summary; weekly Sheet backup (`pnpm log:backup`,
-  scheduled); iOS Shortcut endpoint (still open)
+  scheduled); iOS Shortcut → Cloud Run voice-log endpoint (`endpoint/`,
+  `docs/voice-endpoint.md`)

@@ -6,6 +6,7 @@
   "engines": {
     "node": ">=20"
   },
+  "packageManager": "pnpm@11.1.3",
   "scripts": {
     "dev": "pnpm --filter site dev",
     "build": "pnpm --filter site build",
@@ -26,6 +27,9 @@
     "menu": "pnpm --filter planner menu",
     "menu:targets": "pnpm --filter planner menu:targets",
     "menu:check": "pnpm --filter planner check",
-    "menu:test": "pnpm --filter planner test"
+    "menu:test": "pnpm --filter planner test",
+    "serve": "pnpm --filter endpoint serve",
+    "serve:check": "pnpm --filter endpoint check",
+    "serve:test": "pnpm --filter endpoint test"
   }
 }
