@@ -33,6 +33,11 @@ COPY packages/shared packages/shared
 COPY tracker tracker
 COPY endpoint endpoint
 
+# 4. The recipe library, so "log my lentil bowl" by voice resolves to the
+#    recipe's computed nutrition. The tracker reads content/recipes/ relative to
+#    the repo root (= /app here); just the recipes, to keep the image lean.
+COPY content/recipes content/recipes
+
 # Cloud Run injects PORT (default 8080); the server reads it.
 ENV PORT=8080
 EXPOSE 8080

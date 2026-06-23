@@ -31,8 +31,11 @@ export interface ServerDeps {
 }
 
 const defaultDeps: ServerDeps = {
-  // Skip the recipe library (filesystem-backed) in v1: ad-hoc foods only.
-  prepare: (transcript) => prepareLog({ kind: 'text', transcript }, { listRecipes: async () => [] }),
+  // Real defaults: prepareLog offers the parser the recipe library (shipped in
+  // the image at content/recipes/), so a spoken recipe name ("my lentil bowl")
+  // logs as one composite row from the recipe's computed nutrition, and an
+  // unvalidated slug falls back to a plain FDC lookup. Same path as the CLI.
+  prepare: (transcript) => prepareLog({ kind: 'text', transcript }),
   commit: (rows, test) => appendRows(rows, { test }),
 };
 

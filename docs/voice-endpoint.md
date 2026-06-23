@@ -171,12 +171,18 @@ Trigger it with "Hey Siri, log a meal."
 - Cost is negligible: Cloud Run scales to zero; per-log cost is ~a fraction of a
   cent (one Haiku parse + free FDC lookups).
 
+## Recipe-by-voice
+
+Naming one of your library recipes works the same as on the CLI: say "I had my
+lentil bowl and an apple" and the parser flags the recipe, logging it as one
+composite row carrying the recipe's computed nutrition (FDC-summed, `fdc_id`
+null) alongside the ad-hoc apple. An unrecognized name falls back to a plain FDC
+lookup. The recipe library ships in the image (`COPY content/recipes` in the
+`Dockerfile`); add or edit recipes under `content/recipes/` and redeploy to pick
+them up.
+
 ## v1 limitations / next
 
-- **Ad-hoc foods only.** Recipe-by-voice ("my lentil bowl") is skipped here
-  because it needs the filesystem recipe library (`listRecipes`). To enable it,
-  `COPY content content` in the `Dockerfile` and drop the
-  `listRecipes: async () => []` override in `server.ts`.
 - **No edit step.** The phone flow is review-then-commit (yes/no), not the CLI's
   `[y/n/edit]`. Re-dictate to correct a misparse.
 ```
