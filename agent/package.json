@@ -11,6 +11,7 @@
   "dependencies": {
     "@healthy-cooking/shared": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.29.0",
+    "discovery": "workspace:*",
     "planner": "workspace:*",
     "tracker": "workspace:*",
     "zod": "^4.0.0"

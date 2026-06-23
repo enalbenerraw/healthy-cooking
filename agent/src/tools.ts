@@ -7,12 +7,14 @@
 // All three tools are READ-ONLY: they never write to the Sheet or the
 // filesystem. Writes (log_meal, log_recipe, …) are PR3.
 
+import type { MealRow } from '@healthy-cooking/shared';
+import { normalizeInbox } from 'discovery/normalize';
 import { isoWeekStamp } from 'tracker/backup';
 import { formatDigestMarkdown, weeklyDigest } from 'tracker/digest';
-import { summarizeDay } from 'tracker/log-core';
+import { prepareLog, summarizeDay, type PreparedLog } from 'tracker/log-core';
 import { computeRecipeNutrition } from 'tracker/nutrition';
 import { loadRecipe } from 'tracker/recipe';
-import { readRows } from 'tracker/sheets';
+import { appendRows, readRows } from 'tracker/sheets';
 import { profile } from 'planner/targets.config';
 import { computeTargets } from 'planner/targets';
 
@@ -23,6 +25,9 @@ export interface ToolDeps {
   loadRecipe?: typeof loadRecipe;
   computeRecipeNutrition?: typeof computeRecipeNutrition;
   readRows?: typeof readRows;
+  prepareLog?: typeof prepareLog;
+  appendRows?: typeof appendRows;
+  normalizeInbox?: typeof normalizeInbox;
   /** Default targets come from the profile; injectable so tests stay fixed. */
   targets?: () => ReturnType<typeof computeTargets>['targets'];
   /** Defaults to the current ISO week; injectable so tests don't depend on now. */
@@ -72,4 +77,72 @@ export async function weeklyDigestText(
   const week = opts.week ?? (deps.currentWeek ?? (() => isoWeekStamp(new Date())))();
   const rows = await read({ test: opts.test });
   return formatDigestMarkdown(weeklyDigest(rows, week, getTargets()));
+}
+
+// ── Write tools (two-step prepare → commit; commit is host-approval-gated) ──
+//
+// prepare_* are read-only: they parse + look up nutrition and hand back the
+// exact rows. commit_log writes them. This mirrors the CLI's [y/n/edit] and the
+// iPhone endpoint's /prepare→/commit: nothing is written until the rows are
+// approved. The rows ride back through the host between the two calls.
+
+/** One-line, human-readable summary of what a prepared log would write, plus the
+ * rows JSON the host passes verbatim to commit_log. Misses are surfaced, never
+ * hidden. */
+function formatPrepared(p: PreparedLog): string {
+  const kcal = Math.round(p.rows.reduce((s, r) => s + (r.kcal ?? 0), 0));
+  const protein = Math.round(p.rows.reduce((s, r) => s + (r.protein_g ?? 0), 0));
+  const items = p.rows.map((r) => `${r.qty} ${r.unit} ${r.item}`).join(', ');
+  const miss = p.misses.length
+    ? `\n⚠️  ${p.misses.length} item(s) with no FDC match (logged as null, never guessed): ${p.misses.join(', ')}`
+    : '';
+  return (
+    `${p.parsed.meal_type} — ${items} · ${kcal} kcal, ${protein}g protein${miss}\n\n` +
+    `Nothing is written yet. To log this, call commit_log with this rows array:\n` +
+    `\`\`\`json\n${JSON.stringify(p.rows, null, 2)}\n\`\`\``
+  );
+}
+
+/** prepare_meal_log — parse a dictated/typed meal + look up nutrition. Read-only.
+ * A spoken food naming one of your library recipes logs as one composite row. */
+export async function prepareMealLogText(
+  input: { transcript: string; date?: string },
+  deps: ToolDeps = {},
+): Promise<string> {
+  const prepare = deps.prepareLog ?? prepareLog;
+  const prepared = await prepare({ kind: 'text', transcript: input.transcript, date: input.date });
+  return formatPrepared(prepared);
+}
+
+/** prepare_recipe_log — log a library recipe by slug using its exact ingredient
+ * grams (no AI estimation). Read-only. */
+export async function prepareRecipeLogText(
+  input: { slug: string; date?: string },
+  deps: ToolDeps = {},
+): Promise<string> {
+  const prepare = deps.prepareLog ?? prepareLog;
+  const prepared = await prepare({ kind: 'recipe', recipeSlug: input.slug, date: input.date });
+  return formatPrepared(prepared);
+}
+
+/** commit_log — append prepared rows to the Sheet. The write step; the host
+ * gates it with per-tool approval. `test=true` routes to the test sheet. */
+export async function commitLogText(
+  rows: MealRow[],
+  opts: { test?: boolean } = {},
+  deps: ToolDeps = {},
+): Promise<string> {
+  const append = deps.appendRows ?? appendRows;
+  const result = await append(rows, { test: opts.test });
+  const target = opts.test ? 'TEST' : 'LIVE';
+  return `Logged ${result.rowsAppended} row(s) to the ${target} sheet (tab: ${result.tab}).`;
+}
+
+/** normalize_inbox — convert a discovery inbox draft's prose ingredients into
+ * structured rows (Haiku) and write it to content/recipes/. The write step; the
+ * host gates it with per-tool approval. Deletes the inbox file on success. */
+export async function normalizeInboxText(slug: string, deps: ToolDeps = {}): Promise<string> {
+  const normalize = deps.normalizeInbox ?? normalizeInbox;
+  const path = await normalize(slug, { yes: true });
+  return `Normalized "${slug}" → ${path}. Inbox draft removed. Still published: false — review the body and source before publishing.`;
 }

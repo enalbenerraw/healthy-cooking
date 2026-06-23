@@ -10,7 +10,9 @@ It is a thin layer over the existing cores — each tool wraps a tracker/planner
 function with no new logic, the same way the iPhone endpoint wraps the log core.
 See `endpoint/` for the HTTP sibling and PROJECT.md §13 for the staged plan.
 
-## What it exposes (PR2: read-only)
+## What it exposes
+
+### Read-only
 
 | Tool | What it does | Backed by |
 |------|--------------|-----------|
@@ -18,15 +20,33 @@ See `endpoint/` for the HTTP sibling and PROJECT.md §13 for the staged plan.
 | `recipe_nutrition` | A library recipe's per-serving macros, FDC-summed. `slug` = recipe file slug. | `computeRecipeNutrition` (tracker) |
 | `weekly_digest` | Markdown digest of an ISO week vs the profile's targets. `week` like `2026-W25` (defaults to current). | `weeklyDigest` (tracker) + `computeTargets` (planner) |
 
-All three are **read-only** — they never write to the Sheet or the filesystem.
-FDC misses are flagged and counted as 0, never fabricated. Write tools
-(`log_meal`, `log_recipe`, …) and discovery are a later PR.
+### Write (host-approval-gated)
 
-**Secrets:** the read-only tools need only what their core needs —
-`recipe_nutrition` does FDC lookups (`FDC_API_KEY`), and `today_summary` /
-`weekly_digest` read the Sheet (ADC or the service-account key). None call
-Anthropic. Resolution is the tracker's usual env → Keychain → ADC path, because
-the server runs locally on this machine.
+Logging is **two-step**, mirroring the CLI's `[y/n/edit]` and the iPhone
+endpoint's `/prepare`→`/commit`: a read-only `prepare_*` tool returns the exact
+rows, you review them, then `commit_log` writes. Nothing reaches the Sheet until
+the commit, which the host gates with per-tool approval.
+
+| Tool | What it does | Backed by |
+|------|--------------|-----------|
+| `prepare_meal_log` | Parse a dictated/typed meal + look up nutrition; returns rows (no write). A food naming a library recipe becomes one composite row. `date` backdates. | `prepareLog` (tracker) |
+| `prepare_recipe_log` | Prepare a log entry for a library recipe by `slug`, using its exact ingredient grams. Returns rows (no write). | `prepareLog` (tracker) |
+| `commit_log` | **Writes.** Append prepared rows to the Sheet. `test=true` → test sheet. | `appendRows` (tracker) |
+| `normalize_inbox` | **Writes a file.** Convert a discovery inbox draft's prose into a structured recipe under `content/recipes/` (lands `published: false`). | `normalizeInbox` (discovery) |
+
+Invariants baked into the tool descriptions: log what was actually eaten (no
+protein filtering — that's for discovery, not the tracker); FDC misses are logged
+as `null`, never guessed; `commit_log` writes rows verbatim (the model must not
+invent nutrient values); `normalize_inbox` never auto-publishes.
+
+`discover_recipes` is the remaining write tool — deferred to a follow-up because
+it needs a callable discover core extracted from the discovery CLI.
+
+**Secrets:** each tool needs only what its core needs. `prepare_meal_log` calls
+Claude (`ANTHROPIC_API_KEY`) + FDC (`FDC_API_KEY`); `recipe_nutrition` /
+`prepare_recipe_log` use FDC; `today_summary` / `weekly_digest` / `commit_log`
+read or write the Sheet (ADC or the service-account key). Resolution is the
+tracker's usual env → Keychain → ADC path, because the server runs locally.
 
 ## Run it directly
 

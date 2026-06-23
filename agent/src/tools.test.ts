@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { MealRow } from '@healthy-cooking/shared';
-import { recipeNutritionText, todaySummaryText, weeklyDigestText, type ToolDeps } from './tools.js';
+import type { MealRow, ParsedMeal } from '@healthy-cooking/shared';
+import type { PreparedLog } from 'tracker/log-core';
+import {
+  commitLogText,
+  normalizeInboxText,
+  prepareMealLogText,
+  prepareRecipeLogText,
+  recipeNutritionText,
+  todaySummaryText,
+  weeklyDigestText,
+  type ToolDeps,
+} from './tools.js';
 
 function row(over: Partial<MealRow> = {}): MealRow {
   return {
@@ -100,4 +110,103 @@ test('weekly_digest defaults to the current week when none is given', async () =
   };
   const text = await weeklyDigestText({}, deps);
   assert.match(text, /2026-W25/);
+});
+
+function prepared(over: Partial<PreparedLog> = {}): PreparedLog {
+  const parsed: ParsedMeal = {
+    meal_type: 'lunch',
+    items: [{ name: 'banana', qty: 1, unit: 'piece', grams: 118 }],
+  };
+  return {
+    parsed,
+    transcript: 'a banana',
+    timestamp: '2026-06-15T16:00:00.000Z',
+    rows: [row()],
+    resolutions: [],
+    misses: [],
+    ...over,
+  };
+}
+
+test('prepare_meal_log returns a summary plus the rows JSON, and writes nothing', async () => {
+  let appended = false;
+  const deps: ToolDeps = {
+    prepareLog: async (input) => {
+      assert.equal(input.kind, 'text');
+      return prepared();
+    },
+    appendRows: async () => {
+      appended = true;
+      return { spreadsheetId: 's', tab: 'Log', rowsAppended: 1 };
+    },
+  };
+  const text = await prepareMealLogText({ transcript: 'a banana' }, deps);
+  assert.match(text, /lunch — 1 piece banana · 105 kcal/);
+  assert.match(text, /commit_log/);
+  // The rows JSON must round-trip so the host can pass it to commit_log.
+  const json = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1)) as MealRow[];
+  assert.equal(json[0]!.item, 'banana');
+  assert.equal(appended, false); // prepare never writes
+});
+
+test('prepare_meal_log surfaces FDC misses, never hides them', async () => {
+  const deps: ToolDeps = {
+    prepareLog: async () => prepared({ misses: ['mystery stew'], rows: [row({ kcal: null })] }),
+  };
+  const text = await prepareMealLogText({ transcript: 'mystery stew' }, deps);
+  assert.match(text, /no FDC match.*mystery stew/);
+});
+
+test('prepare_recipe_log uses the recipe kind and passes the slug + date', async () => {
+  let seen: { kind?: string; recipeSlug?: string; date?: string } = {};
+  const deps: ToolDeps = {
+    prepareLog: async (input) => {
+      seen = input as typeof seen;
+      return prepared();
+    },
+  };
+  await prepareRecipeLogText({ slug: 'breakfastsmoothie', date: '2026-06-20' }, deps);
+  assert.equal(seen.kind, 'recipe');
+  assert.equal(seen.recipeSlug, 'breakfastsmoothie');
+  assert.equal(seen.date, '2026-06-20');
+});
+
+test('commit_log appends rows and reports the live target by default', async () => {
+  let sawTest: boolean | undefined;
+  const deps: ToolDeps = {
+    appendRows: async (rows, opts) => {
+      sawTest = opts?.test;
+      return { spreadsheetId: 's', tab: 'Log', rowsAppended: rows.length };
+    },
+  };
+  const text = await commitLogText([row()], {}, deps);
+  assert.match(text, /Logged 1 row\(s\) to the LIVE sheet/);
+  assert.equal(sawTest, undefined);
+});
+
+test('commit_log honors test=true to route at the test sheet', async () => {
+  let sawTest: boolean | undefined;
+  const deps: ToolDeps = {
+    appendRows: async (rows, opts) => {
+      sawTest = opts?.test;
+      return { spreadsheetId: 's', tab: 'Log', rowsAppended: rows.length };
+    },
+  };
+  const text = await commitLogText([row()], { test: true }, deps);
+  assert.match(text, /TEST sheet/);
+  assert.equal(sawTest, true);
+});
+
+test('normalize_inbox writes via yes:true and reports the path, never auto-publishing', async () => {
+  let sawYes: boolean | undefined;
+  const deps: ToolDeps = {
+    normalizeInbox: async (slug, opts) => {
+      sawYes = opts?.yes;
+      return `content/recipes/adapted/${slug}.md`;
+    },
+  };
+  const text = await normalizeInboxText('thai-basil-tofu', deps);
+  assert.equal(sawYes, true);
+  assert.match(text, /content\/recipes\/adapted\/thai-basil-tofu\.md/);
+  assert.match(text, /published: false/);
 });
