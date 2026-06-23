@@ -4,6 +4,7 @@ packages:
   - "discovery"
   - "planner"
   - "endpoint"
+  - "agent"
   - "packages/*"
 
 # pnpm 11 requires postinstall build scripts to be explicitly allowlisted.

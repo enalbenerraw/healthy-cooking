@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
   "scripts": {
     "menu": "tsx src/cli.ts menu",
     "menu:targets": "tsx src/cli.ts targets",
