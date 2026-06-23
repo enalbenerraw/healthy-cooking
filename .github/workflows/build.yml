@@ -29,6 +29,18 @@ jobs:
       - name: Type-check tracker
         run: pnpm --filter tracker check
 
+      - name: Type-check agent
+        run: pnpm --filter agent check
+
+      - name: Test agent
+        run: pnpm --filter agent test
+
+      - name: Type-check endpoint
+        run: pnpm --filter endpoint check
+
+      - name: Test endpoint
+        run: pnpm --filter endpoint test
+
       - name: Build site
         run: pnpm --filter site build
 
