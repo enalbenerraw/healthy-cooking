@@ -3,18 +3,10 @@ import readline from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 import { parseArgs } from 'node:util';
 import type { RecipeCandidate } from '@healthy-cooking/shared';
-import { extractRecipes } from './extract.js';
-import { fetchUrl, RobotsBlockedError } from './fetch.js';
-import { proseExtractRecipe } from './prose.js';
-import { scrapeRecipes } from './scrape.js';
+import { runDiscover } from './discover-core.js';
 import { saveToInbox } from './inbox.js';
 import { listInbox, normalizeInbox } from './normalize.js';
 import { draftRecipe } from './draft.js';
-import { rankCandidates } from './rank.js';
-import { FAVORITE_SITES } from './sites.js';
-import { mergeSources } from './sources/chain.js';
-import { FavoriteSitesSource } from './sources/favorites.js';
-import { WebSearchSource } from './sources/websearch.js';
 
 const HELP = `Usage: pnpm discover "<ingredients>" [options]
        pnpm discover:normalize <slug> [--yes]
@@ -149,71 +141,16 @@ async function main(): Promise<void> {
     console.error(`Ingredients: ${ingredients.join(', ')}`);
   }
 
-  const favorites = new FavoriteSitesSource(FAVORITE_SITES);
-  const source = useWeb
-    ? mergeSources('web+favorites', [new WebSearchSource(), favorites])
-    : favorites;
-  // Hosts opted into the LLM prose-extraction fallback (sites.ts `prose: true`).
-  // The fallback only fires for these, and only when structured parsing finds
-  // nothing — so the per-page LLM cost is bounded to sites known to need it.
-  const proseHosts = new Set(FAVORITE_SITES.filter((s) => s.prose).map((s) => s.host));
-  const candidates: RecipeCandidate[] = [];
-  let urlsVisited = 0;
-
-  for await (const discovered of source.discover({
-    ingredients,
-    siteHost: values.site,
-    dishType,
-    proteins,
-    limit,
-  })) {
-    urlsVisited++;
-    try {
-      const res = await fetchUrl(discovered.url);
-      if (res.status !== 200) {
-        console.error(`  · ${discovered.url} → HTTP ${res.status}`);
-        continue;
-      }
-      // JSON-LD first; fall back to HTML microdata for Article-only sites
-      // that carry no Recipe JSON-LD block.
-      let found = extractRecipes(res.body, discovered.url);
-      let via = '';
-      if (found.length === 0) {
-        found = scrapeRecipes(res.body, discovered.url);
-        if (found.length > 0) via = ' via microdata';
-      }
-      // Last resort for sites with no structured data at all: an LLM reads the
-      // page text and pulls the ingredient list. Gated per-site (cost) and only
-      // when both structured extractors came up empty.
-      if (found.length === 0 && proseHosts.has(discovered.sourceHost)) {
-        const c = await proseExtractRecipe(res.body, discovered.url);
-        if (c) {
-          found = [c];
-          via = ' via prose (LLM)';
-        }
-      }
-      candidates.push(...found);
-      console.error(
-        `  · ${discovered.url} → ${found.length} recipe(s)${via}${res.fromCache ? ' (cached)' : ''}`,
-      );
-    } catch (err) {
-      if (err instanceof RobotsBlockedError) {
-        console.error(`  · ${discovered.url} → robots-blocked`);
-      } else {
-        const message = err instanceof Error ? err.message : String(err);
-        console.error(`  · ${discovered.url} → error: ${message}`);
-      }
-    }
-  }
-
-  const { kept, dropped } = rankCandidates(candidates, {
-    ingredients,
-    dishType,
-    proteins,
-  });
+  // The fetch → extract → rank pipeline lives in the callable core; the CLI
+  // just supplies args and prints. Progress lines go to stderr (stdout stays
+  // the candidate report).
+  const { kept, dropped, urlsVisited, extracted } = await runDiscover(
+    { ingredients, site: values.site, web: useWeb, limit, dishType, proteins },
+    (line) => console.error(line),
+  );
 
   console.log(
-    `\nVisited ${urlsVisited} URL(s); ${candidates.length} extracted, ` +
+    `\nVisited ${urlsVisited} URL(s); ${extracted} extracted, ` +
       `${kept.length} kept, ${dropped.length} dropped.`,
   );
 

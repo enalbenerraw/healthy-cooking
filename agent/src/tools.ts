@@ -7,7 +7,9 @@
 // All three tools are READ-ONLY: they never write to the Sheet or the
 // filesystem. Writes (log_meal, log_recipe, …) are PR3.
 
-import type { MealRow } from '@healthy-cooking/shared';
+import type { DishType, MealRow, RecipeCandidate } from '@healthy-cooking/shared';
+import { runDiscover, type DiscoverInput } from 'discovery/discover-core';
+import { saveToInbox } from 'discovery/inbox';
 import { normalizeInbox } from 'discovery/normalize';
 import { isoWeekStamp } from 'tracker/backup';
 import { formatDigestMarkdown, weeklyDigest } from 'tracker/digest';
@@ -27,6 +29,8 @@ export interface ToolDeps {
   readRows?: typeof readRows;
   prepareLog?: typeof prepareLog;
   appendRows?: typeof appendRows;
+  runDiscover?: typeof runDiscover;
+  saveToInbox?: typeof saveToInbox;
   normalizeInbox?: typeof normalizeInbox;
   /** Default targets come from the profile; injectable so tests stay fixed. */
   targets?: () => ReturnType<typeof computeTargets>['targets'];
@@ -145,4 +149,78 @@ export async function normalizeInboxText(slug: string, deps: ToolDeps = {}): Pro
   const normalize = deps.normalizeInbox ?? normalizeInbox;
   const path = await normalize(slug, { yes: true });
   return `Normalized "${slug}" → ${path}. Inbox draft removed. Still published: false — review the body and source before publishing.`;
+}
+
+// ── Discovery (read-only discover → host-approval-gated save_to_inbox) ──
+//
+// discover_recipes lists ranked candidates and hands back each candidate as JSON
+// the host passes verbatim to save_to_inbox — the same passthrough idiom as
+// prepare_*→commit_log. Discovery is read-only; saving a draft is the write.
+
+/** discover_recipes — crawl favorite sites (optionally an ingredient-targeted
+ * web search) and return ranked candidates with the JSON to save one. Read-only;
+ * facts only (ingredient lists), never the source's method or prose. */
+export async function discoverRecipesText(
+  input: {
+    ingredients: string[];
+    site?: string;
+    web?: boolean;
+    limit?: number;
+    dishType?: DishType;
+    proteins?: string[];
+  },
+  deps: ToolDeps = {},
+): Promise<string> {
+  const discover = deps.runDiscover ?? runDiscover;
+  const { kept, dropped, urlsVisited, extracted, usedWeb } = await discover(
+    input as DiscoverInput,
+  );
+
+  if (kept.length === 0) {
+    return (
+      `No recipes kept (visited ${urlsVisited} URL(s), ${extracted} extracted, ` +
+      `${dropped.length} dropped${usedWeb ? '; web search ran' : ''}). ` +
+      `Try different ingredients, add web=true, or widen the protein filter.`
+    );
+  }
+
+  const lines = [
+    `Found ${kept.length} recipe(s) (visited ${urlsVisited} URL(s), ` +
+      `${extracted} extracted${usedWeb ? ', +web-search' : ''}):`,
+  ];
+  for (const [i, r] of kept.entries()) {
+    const c = r.candidate;
+    const tags = [`score=${r.score.toFixed(0)}`];
+    if (input.ingredients.length > 0) tags.push(`coverage=${Math.round(r.coverage * 100)}%`);
+    if (r.proteinsDetected.length > 0) tags.push(`protein=${r.proteinsDetected.join('/')}`);
+    lines.push(
+      `\n[${i + 1}] ${c.title}  (${tags.join(', ')})\n` +
+        `    ${c.url}\n` +
+        `    ${c.sourceHost}${c.author ? ` · ${c.author}` : ''} · ${c.ingredients.length} ingredients`,
+    );
+  }
+  lines.push(
+    `\nNothing is saved yet. To capture one into the inbox (a published: false ` +
+      `draft, normalized later), call save_to_inbox with that candidate object:\n` +
+      `\`\`\`json\n${JSON.stringify(kept.map((r) => r.candidate), null, 2)}\n\`\`\``,
+  );
+  return lines.join('\n');
+}
+
+/** save_to_inbox — stage a discovered candidate as a published: false inbox
+ * draft (prose carry-through), destined for normalize_inbox. The write step; the
+ * host gates it with per-tool approval. `subtype` 'found' credits + links without
+ * adaptation; 'adapted' (default) is for recipes you'll rework. */
+export async function saveToInboxText(
+  candidate: RecipeCandidate,
+  opts: { subtype?: 'adapted' | 'found' } = {},
+  deps: ToolDeps = {},
+): Promise<string> {
+  const save = deps.saveToInbox ?? saveToInbox;
+  const subtype = opts.subtype ?? 'adapted';
+  const path = await save(candidate, { subtype });
+  return (
+    `Saved "${candidate.title}" → ${path} (as ${subtype}, published: false). ` +
+    `Next: call normalize_inbox with its slug to structure the ingredients.`
+  );
 }

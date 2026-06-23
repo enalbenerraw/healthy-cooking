@@ -77,9 +77,17 @@ to **Google Cloud Run** (keyless Sheets write via the runtime service account's
 ADC — no key file; Anthropic/FDC keys in Secret Manager). Build from the root
 `Dockerfile`; `pnpm serve` runs it locally. Runbook + iOS Shortcut:
 `docs/voice-endpoint.md`.
-Remaining candidates: the rest of the conversational agent layer — a local stdio
-**MCP server** consuming the same cores (PR2–4 in PROJECT.md §13) — and an
-alternate-ingestion path for fetch-blocked sites (foodnetwork's 403).
+The **conversational agent layer is complete** ✅ — the local stdio **MCP server**
+(`agent/` workspace, registered in `.mcp.json`) exposes **nine tools** over the
+same cores: read-only `today_summary`, `recipe_nutrition`, `weekly_digest`,
+`discover_recipes`; writes (host-approval-gated) `prepare_meal_log`,
+`prepare_recipe_log`, `commit_log`, `normalize_inbox`, `save_to_inbox`. Logging
+and discovery are both two-step (prepare→commit, discover→save) mirroring the
+CLI's `[y/n/edit]`. PR3b extracted the callable `runDiscover` core
+(`discovery/src/discover-core.ts`); the discover CLI is now a thin wrapper over
+it. See `docs/agent.md`.
+Remaining candidates: an alternate-ingestion path for fetch-blocked sites
+(foodnetwork's 403), a read-only Astro discovery UI, and per-user favorite-sites.
 
 ## Working with the site
 

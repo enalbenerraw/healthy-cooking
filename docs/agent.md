@@ -33,20 +33,34 @@ the commit, which the host gates with per-tool approval.
 | `prepare_recipe_log` | Prepare a log entry for a library recipe by `slug`, using its exact ingredient grams. Returns rows (no write). | `prepareLog` (tracker) |
 | `commit_log` | **Writes.** Append prepared rows to the Sheet. `test=true` → test sheet. | `appendRows` (tracker) |
 | `normalize_inbox` | **Writes a file.** Convert a discovery inbox draft's prose into a structured recipe under `content/recipes/` (lands `published: false`). | `normalizeInbox` (discovery) |
+| `save_to_inbox` | **Writes a file.** Stage a `discover_recipes` candidate as a `published: false` inbox draft (then `normalize_inbox` it). `subtype` `found` credits + links without adaptation. | `saveToInbox` (discovery) |
+
+### Discovery
+
+Discovery is **two-step**, the same shape as logging: a read-only
+`discover_recipes` lists ranked candidates and hands back each one as JSON; you
+pick one and pass it to the write `save_to_inbox`, which the host approval-gates.
+The chat chain is `discover_recipes` → `save_to_inbox` → `normalize_inbox`.
+
+| Tool | What it does | Backed by |
+|------|--------------|-----------|
+| `discover_recipes` | Crawl favorite sites (`web=true` adds an ingredient-targeted web search) for recipes matching `ingredients`; returns ranked candidates + the JSON to save one. Read-only. `site`, `dishType` (main/side), `proteins` allowlist. | `runDiscover` (discovery) |
 
 Invariants baked into the tool descriptions: log what was actually eaten (no
 protein filtering — that's for discovery, not the tracker); FDC misses are logged
 as `null`, never guessed; `commit_log` writes rows verbatim (the model must not
-invent nutrient values); `normalize_inbox` never auto-publishes.
-
-`discover_recipes` is the remaining write tool — deferred to a follow-up because
-it needs a callable discover core extracted from the discovery CLI.
+invent nutrient values); `normalize_inbox` / `save_to_inbox` never auto-publish.
+Discovery honors the protein preference (chicken/seafood, no beef/pork,
+plant-based options) and carries facts only — ingredient lists, never the
+source's method or prose.
 
 **Secrets:** each tool needs only what its core needs. `prepare_meal_log` calls
 Claude (`ANTHROPIC_API_KEY`) + FDC (`FDC_API_KEY`); `recipe_nutrition` /
 `prepare_recipe_log` use FDC; `today_summary` / `weekly_digest` / `commit_log`
-read or write the Sheet (ADC or the service-account key). Resolution is the
-tracker's usual env → Keychain → ADC path, because the server runs locally.
+read or write the Sheet (ADC or the service-account key); `discover_recipes` uses
+Claude only when `web=true` (web search) or a `prose: true` site needs the LLM
+fallback. Resolution is the tracker's usual env → Keychain → ADC path, because
+the server runs locally.
 
 ## Run it directly
 
@@ -62,7 +76,7 @@ exercise it by hand, pipe in a JSON-RPC frame (see "Smoke-test" below).
 ## Use it from Claude Code (this repo)
 
 Already wired: `.mcp.json` at the repo root registers the server, so a Claude
-Code session in this repo offers the three tools. Approve the server when
+Code session in this repo offers all nine tools. Approve the server when
 prompted (`/mcp` lists its status). No absolute paths needed — Code launches it
 from the project root.
 
@@ -103,5 +117,7 @@ printf '%s\n%s\n%s\n' \
   | pnpm --filter agent serve
 ```
 
-You should see an `initialize` result, then a `tools/list` result naming
-`today_summary`, `recipe_nutrition`, and `weekly_digest`.
+You should see an `initialize` result, then a `tools/list` result naming all
+nine tools: the read-only `today_summary`, `recipe_nutrition`, `weekly_digest`,
+and `discover_recipes`; the writes `prepare_meal_log`, `prepare_recipe_log`,
+`commit_log`, `normalize_inbox`, and `save_to_inbox`.

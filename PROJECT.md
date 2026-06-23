@@ -532,10 +532,15 @@ Future work, ordered roughly by likely value:
      (`@modelcontextprotocol/sdk`; verify the current server API against the
      docs before writing), wire the read-only tools (`today_summary`,
      `recipe_nutrition`, `weekly_digest`); register in `.mcp.json`.
-  3. **Write tools + discovery** — `log_meal`/`log_recipe`/`normalize_inbox`/
-     `discover_recipes`, writes approval-gated by the host; protein prefs +
-     "facts not fabrication" + `--test` safety baked into tool descriptions.
-  4. **Polish** — cache-friendly tool descriptions, `docs/agent.md`, PROJECT.md.
+  3. **Write tools + discovery** ✅ — log writes (`prepare_meal_log`/
+     `prepare_recipe_log`/`commit_log`) + `normalize_inbox` (PR3a), then
+     `discover_recipes` + `save_to_inbox` (PR3b); writes approval-gated by the
+     host; protein prefs + "facts not fabrication" + `--test` safety baked into
+     tool descriptions. PR3b extracted a callable `runDiscover` core
+     (`discovery/src/discover-core.ts`) from the CLI — the discovery sibling of
+     PR1's tracker cores — so the CLI and the MCP tool share one pipeline.
+  4. **Polish** ✅ — `docs/agent.md` (the nine-tool layer, discovery two-step),
+     PROJECT.md. **The agent layer is complete.**
 - **Discovery UI on the Astro site.** Friendly form (ingredients, protein
   filter, dish type) calling the same `RecipeSource` adapters. Naturally
   extends to per-user favorite-sites lists if/when the site grows beyond me.

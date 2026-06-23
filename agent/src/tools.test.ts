@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { MealRow, ParsedMeal } from '@healthy-cooking/shared';
+import type { MealRow, ParsedMeal, RecipeCandidate } from '@healthy-cooking/shared';
 import type { PreparedLog } from 'tracker/log-core';
+import type { DiscoverResult } from 'discovery/discover-core';
+import type { RankedCandidate } from 'discovery/rank';
 import {
   commitLogText,
+  discoverRecipesText,
   normalizeInboxText,
   prepareMealLogText,
   prepareRecipeLogText,
   recipeNutritionText,
+  saveToInboxText,
   todaySummaryText,
   weeklyDigestText,
   type ToolDeps,
@@ -209,4 +213,102 @@ test('normalize_inbox writes via yes:true and reports the path, never auto-publi
   assert.equal(sawYes, true);
   assert.match(text, /content\/recipes\/adapted\/thai-basil-tofu\.md/);
   assert.match(text, /published: false/);
+});
+
+function candidate(over: Partial<RecipeCandidate> = {}): RecipeCandidate {
+  return {
+    url: 'https://www.seriouseats.com/lemon-salmon',
+    sourceHost: 'seriouseats.com',
+    title: 'Lemon Salmon',
+    author: 'Kenji',
+    ingredients: ['salmon', 'lemon', 'olive oil'],
+    category: 'Main',
+    cuisine: null,
+    recipeYield: '4 servings',
+    description: 'A bright weeknight salmon.',
+    image: null,
+    datePublished: null,
+    license: null,
+    ...over,
+  };
+}
+
+function ranked(over: Partial<RankedCandidate> = {}): RankedCandidate {
+  return {
+    candidate: candidate(),
+    score: 80,
+    coverage: 0.5,
+    matchedIngredients: ['salmon'],
+    proteinsDetected: ['salmon'],
+    dishTypeMatch: 'matches',
+    ...over,
+  };
+}
+
+test('discover_recipes lists candidates and returns the candidate JSON to save', async () => {
+  let sawInput: unknown;
+  const deps: ToolDeps = {
+    runDiscover: async (input) => {
+      sawInput = input;
+      const result: DiscoverResult = {
+        kept: [ranked()],
+        dropped: [],
+        urlsVisited: 3,
+        extracted: 2,
+        usedWeb: false,
+      };
+      return result;
+    },
+  };
+  const text = await discoverRecipesText({ ingredients: ['salmon'], proteins: ['salmon'] }, deps);
+  assert.deepEqual(sawInput, { ingredients: ['salmon'], proteins: ['salmon'] });
+  assert.match(text, /Found 1 recipe/);
+  assert.match(text, /Lemon Salmon/);
+  assert.match(text, /coverage=50%/);
+  // The candidate JSON rides back for save_to_inbox.
+  assert.match(text, /"url": "https:\/\/www\.seriouseats\.com\/lemon-salmon"/);
+});
+
+test('discover_recipes reports an empty result without inventing recipes', async () => {
+  const deps: ToolDeps = {
+    runDiscover: async () => ({
+      kept: [],
+      dropped: [{ candidate: candidate(), reasons: ['no protein match'] }],
+      urlsVisited: 5,
+      extracted: 1,
+      usedWeb: true,
+    }),
+  };
+  const text = await discoverRecipesText({ ingredients: ['octopus'] }, deps);
+  assert.match(text, /No recipes kept/);
+  assert.match(text, /web search ran/);
+  assert.doesNotMatch(text, /```json/);
+});
+
+test('save_to_inbox writes the candidate as a draft, defaulting to adapted', async () => {
+  let sawSubtype: string | undefined;
+  const deps: ToolDeps = {
+    saveToInbox: async (c, opts) => {
+      sawSubtype = opts?.subtype;
+      return `discovery/inbox/${c.title.toLowerCase().replace(/ /g, '-')}.md`;
+    },
+  };
+  const text = await saveToInboxText(candidate(), {}, deps);
+  assert.equal(sawSubtype, 'adapted');
+  assert.match(text, /discovery\/inbox\/lemon-salmon\.md/);
+  assert.match(text, /published: false/);
+  assert.match(text, /normalize_inbox/);
+});
+
+test('save_to_inbox honors subtype=found', async () => {
+  let sawSubtype: string | undefined;
+  const deps: ToolDeps = {
+    saveToInbox: async (_c, opts) => {
+      sawSubtype = opts?.subtype;
+      return 'discovery/inbox/lemon-salmon.md';
+    },
+  };
+  const text = await saveToInboxText(candidate(), { subtype: 'found' }, deps);
+  assert.equal(sawSubtype, 'found');
+  assert.match(text, /as found/);
 });

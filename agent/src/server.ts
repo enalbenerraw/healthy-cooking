@@ -10,10 +10,12 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
   commitLogText,
+  discoverRecipesText,
   normalizeInboxText,
   prepareMealLogText,
   prepareRecipeLogText,
   recipeNutritionText,
+  saveToInboxText,
   todaySummaryText,
   weeklyDigestText,
   type ToolDeps,
@@ -37,6 +39,24 @@ const mealRowSchema = z.object({
   fdc_id: z.number().nullable(),
   fdc_description: z.string().nullable(),
   raw_transcript: z.string(),
+});
+
+/** Validates a candidate handed to save_to_inbox. Mirrors RecipeCandidate so the
+ * host passes back what discover_recipes returned, not a fabricated recipe.
+ * Nullable fields stay null when the source omitted them. */
+const recipeCandidateSchema = z.object({
+  url: z.string(),
+  sourceHost: z.string(),
+  title: z.string(),
+  author: z.string().nullable(),
+  ingredients: z.array(z.string()),
+  category: z.string().nullable(),
+  cuisine: z.string().nullable(),
+  recipeYield: z.string().nullable(),
+  description: z.string().nullable(),
+  image: z.string().nullable(),
+  datePublished: z.string().nullable(),
+  license: z.string().nullable(),
 });
 
 /** Run a tool core, returning its text — or a tool-level error result (so the
@@ -174,6 +194,54 @@ export function createAgentServer(deps: ToolDeps = {}): McpServer {
       inputSchema: { slug: z.string().min(1) },
     },
     ({ slug }) => asResult(() => normalizeInboxText(slug, deps)),
+  );
+
+  // ── Discovery: read-only discover_recipes → host-approval-gated save_to_inbox. ──
+
+  server.registerTool(
+    'discover_recipes',
+    {
+      title: 'Discover recipes from favorite sites (read-only)',
+      description:
+        'Crawl the curated favorite recipe sites for recipes matching ' +
+        '`ingredients` (ranked by how many you have), and return candidates with ' +
+        'links. Read-only — writes nothing. Honor the user\'s protein preferences: ' +
+        'focus on chicken and seafood, exclude beef and pork, and offer ' +
+        'plant-based options (tofu, tempeh, legumes) — pass `proteins` as an ' +
+        'allowlist to filter (e.g. ["chicken","salmon","tofu"]). `site` restricts ' +
+        "to one host (e.g. 'seriouseats.com'); `dishType` is main|side; `web=true` " +
+        'adds an ingredient-targeted web search (~$0.01/search) ahead of the crawl. ' +
+        'Facts only (ingredient lists) — never reproduce the source method or prose. ' +
+        'To capture a result, pass its candidate object to save_to_inbox.',
+      inputSchema: {
+        ingredients: z.array(z.string()).default([]),
+        site: z.string().optional(),
+        web: z.boolean().optional(),
+        limit: z.number().int().positive().optional(),
+        dishType: z.enum(['main', 'side']).optional(),
+        proteins: z.array(z.string()).optional(),
+      },
+    },
+    (input) => asResult(() => discoverRecipesText(input, deps)),
+  );
+
+  server.registerTool(
+    'save_to_inbox',
+    {
+      title: 'Save a discovered recipe to the inbox (writes a file)',
+      description:
+        'Stage a candidate from discover_recipes as a published: false inbox draft, ' +
+        'destined for normalize_inbox. This WRITES a file — pass the candidate object ' +
+        'exactly as discover_recipes returned it; do not invent ingredients. ' +
+        "`subtype` 'found' credits + links the source without adaptation; 'adapted' " +
+        "(default) is for a recipe you'll rework. Lands published: false — never " +
+        'auto-publish. Source prose is never reproduced; ingredient lists (facts) are fine.',
+      inputSchema: {
+        candidate: recipeCandidateSchema,
+        subtype: z.enum(['adapted', 'found']).optional(),
+      },
+    },
+    ({ candidate, subtype }) => asResult(() => saveToInboxText(candidate, { subtype }, deps)),
   );
 
   return server;
