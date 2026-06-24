@@ -126,6 +126,47 @@ ul.index .summary {
   font-size: 0.95rem;
 }
 
+.lead {
+  color: var(--color-muted);
+  margin: 0 0 2rem;
+}
+
+.changelog-day {
+  margin-bottom: 1.5rem;
+}
+
+.changelog-day h2 {
+  font-size: 1.05rem;
+  color: var(--color-muted);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.6rem;
+}
+
+ul.changelog {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+ul.changelog li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+}
+
+ul.changelog .subject {
+  flex: 1;
+}
+
+ul.changelog .hash {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
 footer {
   color: var(--color-muted);
   font-size: 0.9rem;

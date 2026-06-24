@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import changelog from '../data/changelog.json';
+
+const { days, repoUrl } = changelog;
+
+const fmtDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+---
+
+<BaseLayout
+  title="Changelog · Blane Warrene's Healthy Cooking"
+  description="What shipped to the site, by date — every build, newest first."
+>
+  <h1>Changelog</h1>
+  <p class="lead">
+    What shipped to the site, by date. Each line is one change in a build; the
+    site rebuilds and deploys on every push. Newest first.
+  </p>
+
+  {
+    days.length === 0 ? (
+      <p>No changes recorded yet.</p>
+    ) : (
+      days.map((day) => (
+        <section class="changelog-day">
+          <h2>
+            <time datetime={day.date}>{fmtDate(day.date)}</time>
+          </h2>
+          <ul class="changelog">
+            {day.entries.map((entry) => (
+              <li>
+                <span class="subject">{entry.subject}</span>
+                {repoUrl && (
+                  <a
+                    class="hash"
+                    href={`${repoUrl}/commit/${entry.hash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {entry.hash}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    )
+  }
+</BaseLayout>

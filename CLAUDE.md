@@ -94,6 +94,12 @@ Remaining candidates: an alternate-ingestion path for fetch-blocked sites
 - `pnpm dev` — Astro dev server (HMR for content + components)
 - `pnpm build` — static build into `site/dist/`
 - `pnpm check` — TypeScript + Astro type-check
+- `pnpm changelog` — regenerate `site/src/data/changelog.json` from `git log`
+  (commits grouped by date), which the public `/changelog` page renders (linked
+  in the footer). A committed artifact like the recipe cards, not built from git
+  at deploy time (Cloudflare/CI checkouts don't guarantee full history). Run it
+  before a push so the page reflects the latest commits; it won't include the
+  commit that runs it until the next regen.
 - `pnpm recipe:cards` — (re)generate the branded 1200×630 social-share card
   for every **published** recipe into `site/public/images/recipes/<slug>-card.png`
   (matches the site-wide `social-card.png`). Requires ImageMagick locally;
