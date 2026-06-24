@@ -5,6 +5,10 @@
       "date": "2026-06-23",
       "entries": [
         {
+          "hash": "a2b0bcc",
+          "subject": "Add a by-date changelog page linked in the footer"
+        },
+        {
           "hash": "4fd270c",
           "subject": "Publish week of June 29 menu, salmon recipe, and write-up"
         },
