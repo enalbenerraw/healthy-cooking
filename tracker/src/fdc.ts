@@ -144,11 +144,49 @@ export function scale(value: number | undefined, grams: number): number | null {
   return Math.round((value * grams) / 100 * 10) / 10;
 }
 
-function pickBestMatch<T extends { description: string }>(query: string, foods: T[]): T {
-  return [...foods]
-    .map((f, i) => ({ f, i, score: scoreMatch(query, f.description) }))
-    .sort((a, b) => b.score - a.score || a.i - b.i)
-    [0]!.f;
+/**
+ * Sum of the positions at which the query's tokens appear in the description.
+ * Lower means the matched terms sit closer to the head noun, i.e. they're more
+ * central to the food's identity. Used only to break exact score ties:
+ * "Oil, olive, salad or cooking" (olive at index 1) beats "Oil, corn, peanut,
+ * and olive" (olive at index 4) for the query "olive oil".
+ */
+function matchPosition(query: string, description: string): number {
+  const qSet = new Set(tokenize(query));
+  let sum = 0;
+  tokenize(description).forEach((t, i) => {
+    if (qSet.has(t)) sum += i;
+  });
+  return sum;
+}
+
+/**
+ * Pick the best description match for the query, with two refinements over a
+ * plain top-score:
+ *   1. Tie-break by `matchPosition` so the food whose matched terms are most
+ *      central wins (pure "olive oil" over a "corn, peanut, and olive" blend).
+ *   2. Skip a top candidate that yields NO calories when a lower-scoring one
+ *      does. Some Foundation entries (pure oils, for instance) ship a full
+ *      fatty-acid breakdown but no energy (208/957/958) and no total fat (204),
+ *      so they would silently log 0 kcal. Prefer the best-scoring sibling that
+ *      actually has energy; fall back to the top score when none has any, so a
+ *      real FDC miss still surfaces rather than being hidden.
+ */
+export function pickBestMatch<
+  T extends { description: string; foodNutrients?: Array<{ nutrientNumber: string; value: number }> },
+>(query: string, foods: T[]): T {
+  const ranked = [...foods]
+    .map((f, i) => ({
+      f,
+      i,
+      score: scoreMatch(query, f.description),
+      pos: matchPosition(query, f.description),
+    }))
+    .sort((a, b) => b.score - a.score || a.pos - b.pos || a.i - b.i);
+  const withEnergy = ranked.find(
+    (r) => extractNutrients(r.f.foodNutrients ?? []).kcal !== undefined,
+  );
+  return (withEnergy ?? ranked[0]!).f;
 }
 
 /**
