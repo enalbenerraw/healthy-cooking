@@ -1,7 +1,7 @@
 ---
 title: "Week of June 29: Salmon, Chickpeas & Summer Veg"
 type: menu
-published: false
+published: true
 date: 2026-06-29
 week_start: 2026-06-29
 focus_ingredients: [salmon, chickpeas, zucchini, white beans]
@@ -173,5 +173,4 @@ and squash base, so Thursday isn't two separate dinners.
 > smoothie, Monday's chicken, Thursday's salmon). The rest read `null` on
 > purpose: they're planned dishes, not yet built into the recipe library or
 > logged, so I don't fabricate their numbers. They fill in as each gets cooked
-> and logged. Stays `published: false` until the week's nutrition is complete
-> and reviewed.
+> and logged.

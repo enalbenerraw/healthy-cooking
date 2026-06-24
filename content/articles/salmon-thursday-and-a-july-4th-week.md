@@ -1,7 +1,7 @@
 ---
 title: "One Sheet Pan, Two Dinners: Salmon Thursday in a July 4th Week"
 type: article
-published: false
+published: true
 date: 2026-06-29
 tags: [meal-planning, salmon, weeknight, split-plate, summer]
 summary: How I plan a five-day block when one of us eats fish and one doesn't, and the sheet-pan salmon that feeds both off a single shared base.

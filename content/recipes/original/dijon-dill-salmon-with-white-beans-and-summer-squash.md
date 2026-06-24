@@ -2,7 +2,7 @@
 title: Sheet-Pan Dijon-Dill Salmon with White Beans and Summer Squash
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-06-23
 tags: [salmon, sheet-pan, weeknight, split-plate, summer]
 summary: A one-pan salmon dinner built for a split plate (salmon for one, the same white-bean and roasted-squash base as a vegetarian grain bowl for the other).
