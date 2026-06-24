@@ -2,8 +2,21 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-06-24",
+      "entries": [
+        {
+          "hash": "dfa53e7",
+          "subject": "Add local-dev discovery UI at /discover"
+        }
+      ]
+    },
+    {
       "date": "2026-06-23",
       "entries": [
+        {
+          "hash": "11d48a5",
+          "subject": "Add Changelog to the header nav"
+        },
         {
           "hash": "a2b0bcc",
           "subject": "Add a by-date changelog page linked in the footer"
