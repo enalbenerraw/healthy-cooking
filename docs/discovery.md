@@ -251,6 +251,28 @@ The fetcher ([`fetch.ts`](../discovery/src/fetch.ts)) is polite by default:
   `ANTHROPIC_API_KEY` (env var or Keychain `healthy-cooking/anthropic`); they
   call Claude Haiku. See the secrets notes in [CLAUDE.md](../CLAUDE.md).
 
+## Browser UI (local dev only)
+
+`pnpm dev` (in `site/`) exposes a friendly form at
+**http://localhost:4321/discover** — a "Discover" nav link shows in dev only.
+Enter ingredients (comma-separated), optionally require proteins, pick a dish
+type, pin a single site, toggle the targeted web search, and submit; results
+render as ranked source links with coverage, matched ingredients, and detected
+proteins. It drives the same [`runDiscover`](../discovery/src/discover-core.ts)
+pipeline as the CLI and the MCP tool.
+
+It is **local-dev-only by design.** The page
+([`site/src/pages/discover.astro`](../site/src/pages/discover.astro)) is
+`prerender = false` and gates the whole pipeline behind `import.meta.env.DEV`:
+`runDiscover` is a Node program (fs cache, Anthropic API, local Keychain
+secrets), none of which exists on the static Cloudflare Worker that serves the
+live site. In the production build Vite replaces `DEV` with `false`, the branch
+(and its `import('discovery/discover-core')`) is dead-code-eliminated, so the
+discovery deps never enter the Worker bundle and the public `/discover` URL
+shows only a short "runs locally" note. Promote it to the public site later by
+swapping that branch for a call to a Node backend (the `endpoint/` Cloud Run
+pattern), with abuse/cost protection.
+
 ## See also
 
 - [recipe-logging.md](./recipe-logging.md) — logging recipes by slug.

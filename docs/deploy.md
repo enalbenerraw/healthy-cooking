@@ -16,7 +16,13 @@ setup.
   installs (otherwise pnpm 11 blocks the postinstall)
 
 The build still produces a static site under `site/dist/`; the worker
-just serves it from the edge. Adding SSR later is a config change away.
+just serves it from the edge. SSR is already proven out: the `/discover`
+route is `prerender = false` (an on-demand Worker route), but it gates its
+Node-only discovery pipeline behind `import.meta.env.DEV`, so in production it
+serves only a short "runs locally" note and its heavy deps are
+dead-code-eliminated from the bundle (see `docs/discovery.md`). Adding more
+SSR is the same pattern: flip `prerender` and keep machine-bound work behind a
+DEV guard or a Node backend.
 
 ## One-time setup (already done — for reference)
 

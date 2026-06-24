@@ -14,7 +14,8 @@
   "dependencies": {
     "@astrojs/cloudflare": "12",
     "@astrojs/sitemap": "^3.7.3",
-    "astro": "^5.0.0"
+    "astro": "^5.0.0",
+    "discovery": "workspace:*"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.0",

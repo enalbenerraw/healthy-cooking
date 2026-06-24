@@ -86,8 +86,13 @@ and discovery are both two-step (prepare→commit, discover→save) mirroring th
 CLI's `[y/n/edit]`. PR3b extracted the callable `runDiscover` core
 (`discovery/src/discover-core.ts`); the discover CLI is now a thin wrapper over
 it. See `docs/agent.md`.
+The **local-dev discovery UI is live** ✅ — a form at `/discover`
+(`site/src/pages/discover.astro`) over the same `runDiscover` core, gated
+behind `import.meta.env.DEV` (Node-only pipeline; eliminated from the prod
+Worker bundle, public URL shows a "runs locally" note). See `docs/discovery.md`.
 Remaining candidates: an alternate-ingestion path for fetch-blocked sites
-(foodnetwork's 403), a read-only Astro discovery UI, and per-user favorite-sites.
+(foodnetwork's 403), making the discovery UI public via a Node backend, and
+per-user favorite-sites.
 
 ## Working with the site
 

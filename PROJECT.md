@@ -541,9 +541,18 @@ Future work, ordered roughly by likely value:
      PR1's tracker cores — so the CLI and the MCP tool share one pipeline.
   4. **Polish** ✅ — `docs/agent.md` (the nine-tool layer, discovery two-step),
      PROJECT.md. **The agent layer is complete.**
-- **Discovery UI on the Astro site.** Friendly form (ingredients, protein
-  filter, dish type) calling the same `RecipeSource` adapters. Naturally
-  extends to per-user favorite-sites lists if/when the site grows beyond me.
+- ✅ **Discovery UI on the Astro site.** Shipped as a **local-dev-only** form at
+  `/discover` (`site/src/pages/discover.astro`): ingredients, protein filter,
+  dish type, single-site pin, and a web-search toggle, driving the same
+  `runDiscover` core as the CLI and the MCP tool. It is `prerender = false` and
+  gated behind `import.meta.env.DEV` — `runDiscover` is a Node program (fs
+  cache, Anthropic API, local Keychain secrets) that can't run on the static
+  Cloudflare Worker, so in the production build Vite eliminates the branch (and
+  its `import('discovery/discover-core')`) and the public `/discover` URL shows
+  only a "runs locally" note. A dev-only "Discover" nav link surfaces it. To go
+  public later, swap the DEV branch for a call to a Node backend (the
+  `endpoint/` Cloud Run pattern) with abuse/cost protection — which is also
+  where per-user favorite-sites would land. See `docs/discovery.md`.
 - ✅ **`WebSearchSource` adapter.** Shipped (#29). Uses Claude's `web_search`
   tool (reuses `ANTHROPIC_API_KEY`, ~$0.01/search) to find recipe pages *for
   the focus ingredients*, then chains ahead of the sitemap-order

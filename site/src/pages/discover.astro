@@ -1,0 +1,267 @@
+---
+// Local-dev-only recipe discovery UI (backlog #1). A friendly form over the
+// same `runDiscover` pipeline the CLI and the MCP `discover_recipes` tool use.
+//
+// Why dev-only: runDiscover is a Node program — it caches to node:fs, calls the
+// Anthropic API (web search + prose extraction), and resolves secrets from the
+// local Keychain. The live site is static assets on a Cloudflare Worker, which
+// has none of that. So this page is `prerender = false` and gates the whole
+// pipeline behind `import.meta.env.DEV`: in `pnpm dev` it runs against your
+// local keys; in the production build Vite replaces DEV with `false`, the
+// branch is dead-code-eliminated, and the discovery deps never enter the
+// Worker bundle. The public site shows only a short "runs locally" note.
+export const prerender = false;
+
+import BaseLayout from '../layouts/BaseLayout.astro';
+import type { DiscoverResult } from 'discovery/discover-core';
+
+const isDev = import.meta.env.DEV;
+
+// Echoed back into the form so a submitted query stays filled in.
+const form = {
+  ingredients: '',
+  proteins: '',
+  dishType: '',
+  site: '',
+  web: false,
+  limit: '10',
+};
+
+let result: DiscoverResult | null = null;
+let error: string | null = null;
+
+if (isDev && Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  form.ingredients = String(data.get('ingredients') ?? '').trim();
+  form.proteins = String(data.get('proteins') ?? '').trim();
+  form.dishType = String(data.get('dishType') ?? '');
+  form.site = String(data.get('site') ?? '').trim();
+  form.web = data.get('web') === 'on';
+  form.limit = String(data.get('limit') ?? '10');
+
+  const ingredients = form.ingredients
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (ingredients.length === 0) {
+    error = 'Enter at least one ingredient.';
+  } else {
+    const limit = parseInt(form.limit, 10);
+    const proteins = form.proteins
+      ? form.proteins.split(',').map((s) => s.trim()).filter(Boolean)
+      : undefined;
+    try {
+      // Lazy import keeps the Node-only discovery pipeline out of the prod
+      // bundle (this whole block is eliminated when DEV is false).
+      const { runDiscover } = await import('discovery/discover-core');
+      result = await runDiscover({
+        ingredients,
+        proteins,
+        dishType:
+          form.dishType === 'main' || form.dishType === 'side' ? form.dishType : undefined,
+        site: form.site || undefined,
+        web: form.web,
+        limit: Number.isFinite(limit) && limit > 0 ? limit : 10,
+      });
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    }
+  }
+}
+
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+---
+
+<BaseLayout title="Discover · Blane Warrene's Healthy Cooking">
+  <h1>Recipe discovery</h1>
+
+  {
+    !isDev ? (
+      <p class="lead">
+        This recipe-discovery tool runs as a local dev utility (<code>pnpm dev</code>).
+        It crawls favorite sites and calls the Anthropic API with local
+        credentials, so it is not part of the public site.
+      </p>
+    ) : (
+      <>
+        <p class="lead">
+          Rank recipes from favorite sites (and optionally a targeted web search)
+          by how well they cover your ingredients. Results link out to the
+          source — facts only, no reproduced method.
+        </p>
+
+        <form method="POST" class="discover-form">
+          <label>
+            Ingredients <span class="req">(required, comma-separated)</span>
+            <input
+              type="text"
+              name="ingredients"
+              value={form.ingredients}
+              placeholder="salmon, lemon, dill"
+              required
+            />
+          </label>
+
+          <label>
+            Proteins to require <span class="hint">(optional — drops candidates with none)</span>
+            <input
+              type="text"
+              name="proteins"
+              value={form.proteins}
+              placeholder="chicken, shrimp, tofu"
+            />
+          </label>
+
+          <div class="row">
+            <label>
+              Dish type
+              <select name="dishType">
+                <option value="" selected={form.dishType === ''}>Any</option>
+                <option value="main" selected={form.dishType === 'main'}>Main</option>
+                <option value="side" selected={form.dishType === 'side'}>Side</option>
+              </select>
+            </label>
+
+            <label>
+              Limit <span class="hint">(URLs per source)</span>
+              <input type="number" name="limit" value={form.limit} min="1" max="25" />
+            </label>
+          </div>
+
+          <label>
+            Restrict to one site <span class="hint">(optional, e.g. seriouseats.com)</span>
+            <input type="text" name="site" value={form.site} placeholder="seriouseats.com" />
+          </label>
+
+          <label class="checkbox">
+            <input type="checkbox" name="web" checked={form.web} />
+            Add a targeted web search ahead of the favorites crawl
+            <span class="hint">(~$0.01/search; ignored when a site is set)</span>
+          </label>
+
+          <button type="submit">Discover</button>
+        </form>
+
+        {error && <p class="error">Error: {error}</p>}
+
+        {
+          result && (
+            <section class="results">
+              <p class="meta">
+                {result.kept.length} ranked · {result.urlsVisited} URL(s) visited ·{' '}
+                {result.extracted} recipe(s) extracted
+                {result.usedWeb && ' · web search used'}
+                {result.dropped.length > 0 && ` · ${result.dropped.length} dropped`}
+              </p>
+
+              {result.kept.length === 0 ? (
+                <p>No matches. Try fewer or broader ingredients, or enable web search.</p>
+              ) : (
+                <ul class="index">
+                  {result.kept.map((r) => (
+                    <li>
+                      <a href={r.candidate.url} target="_blank" rel="noopener noreferrer">
+                        {r.candidate.title}
+                      </a>
+                      <p class="meta">
+                        {r.candidate.sourceHost}
+                        {r.candidate.author && ` · ${r.candidate.author}`} ·{' '}
+                        {pct(r.coverage)} coverage · {r.candidate.ingredients.length} ingredients
+                        {r.proteinsDetected.length > 0 &&
+                          ` · protein: ${r.proteinsDetected.join(', ')}`}
+                        {r.dishTypeMatch !== 'unknown' && ` · dish: ${r.dishTypeMatch}`}
+                      </p>
+                      {r.matchedIngredients.length > 0 && (
+                        <p class="matched">Matched: {r.matchedIngredients.join(', ')}</p>
+                      )}
+                      {r.candidate.description && (
+                        <p class="summary">{r.candidate.description}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )
+        }
+      </>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .discover-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    margin: 1.5rem 0 2rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .discover-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-weight: 500;
+  }
+  .discover-form .row {
+    display: flex;
+    gap: 1.1rem;
+  }
+  .discover-form .row label {
+    flex: 1;
+  }
+  .discover-form input[type='text'],
+  .discover-form input[type='number'],
+  .discover-form select {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font: inherit;
+    background: var(--color-bg);
+  }
+  .discover-form .checkbox {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 400;
+  }
+  .discover-form .checkbox input {
+    width: auto;
+  }
+  .req {
+    color: var(--color-accent);
+    font-weight: 400;
+    font-size: 0.85rem;
+  }
+  .hint {
+    color: var(--color-muted);
+    font-weight: 400;
+    font-size: 0.85rem;
+  }
+  button[type='submit'] {
+    align-self: flex-start;
+    padding: 0.55rem 1.4rem;
+    border: none;
+    border-radius: 6px;
+    background: var(--color-accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  button[type='submit']:hover {
+    opacity: 0.92;
+  }
+  .error {
+    color: #a12a2a;
+    font-weight: 500;
+  }
+  .results .matched {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+  }
+</style>
