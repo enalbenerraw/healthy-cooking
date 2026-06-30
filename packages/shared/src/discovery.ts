@@ -41,6 +41,14 @@ export interface SiteEntry {
    * default — the LLM call costs money, so only set it for sites verified to
    * carry no structured recipe data (e.g. Squarespace prose recipes). */
   prose?: boolean;
+  /** Send a realistic browser header set (User-Agent + Accept/Sec-Fetch-*)
+   * to this host instead of the honest discovery UA. Some sites front their
+   * content with a WAF that fingerprints headers and 403s anything that
+   * doesn't look like a browser, even on paths their own robots.txt allows.
+   * Off by default — set only for hosts verified to over-block (e.g.
+   * foodnetwork). robots.txt is still fetched and honored; this changes the
+   * request headers, not which paths we'll crawl. */
+  browserHeaders?: boolean;
   /** Free-text editor note (e.g. 'paywall on some content'). */
   notes?: string;
 }

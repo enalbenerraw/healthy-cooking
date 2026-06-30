@@ -619,13 +619,17 @@ Future work, ordered roughly by likely value:
 
 ## Next step
 
-**Phases 0–3.5 ✅ complete.** Discovery ships end-to-end across 10 working
+**Phases 0–3.5 ✅ complete.** Discovery ships end-to-end across 11 working
 favorites (seriouseats, preppykitchen, billyparisi, barefootcontessa,
 gordonramsay, jamieoliver, bonappetit, rainbowplantlife, loveandlemons via
-microdata, brianlagerstrom via LLM prose). Of the three sites removed in the
-original sweep, loveandlemons and brianlagerstrom were later re-added on the
-microdata and prose fallbacks respectively; only **foodnetwork** stays out
-(HTTP 403 anti-scraping — a fetch-access problem, not an extraction one).
+microdata, brianlagerstrom via LLM prose, foodnetwork via browser headers).
+All three sites removed in the original sweep were later re-added:
+loveandlemons and brianlagerstrom on the microdata and prose extractor
+fallbacks, and **foodnetwork** by sending a full browser header set
+(`browserHeaders: true`) past the header-fingerprinting WAF that was 403ing
+the honest UA — its pages always carried clean Recipe JSON-LD; the block was
+fetch-access, not extraction. Its gzipped `.xml.gz` sub-sitemaps are gunzipped
+in `fetch.ts`.
 
 **Phases 0–4 ✅ complete.** Site live at https://thedigitalwell.com,
 auto-deploying from `main` via Cloudflare Workers Static Assets.
@@ -640,8 +644,13 @@ are all wired. See `docs/deploy.md` for the deploy shape.
   sites with no structured data at all. Claude Haiku pulls the ingredient
   list (facts only) out of free-form HTML; opt-in per site via `prose: true`,
   fires only when JSON-LD + microdata both return 0. **brianlagerstrom
-  re-added** on this path (verified: key-lime-pie → 17 ingredients). Does not
-  help foodnetwork (HTTP 403 blocks the fetch — a separate access problem).
+  re-added** on this path (verified: key-lime-pie → 17 ingredients).
+- ✅ Browser-header fetch path (`fetch.ts` + `browserHeaders: true` in
+  `sites.ts`) — **foodnetwork re-added**. Its 403 was a header-fingerprinting
+  WAF, not extraction (pages carry clean Recipe JSON-LD) and not robots
+  (robots allows `/recipes/` under `*`). A full Chrome header set, sent on
+  every fetch to opted-in hosts, passes the WAF; gzipped `.xml.gz` sub-sitemaps
+  are gunzipped via a magic-byte sniff. Verified end-to-end.
 - ✅ Found recipe write-ups — `found/` collection (credit + link without
   reproduction): page renders write-up + structured ingredients (facts) +
   photo/rating + prominent source link, no method. `discover ... --found`

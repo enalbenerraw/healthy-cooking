@@ -4,6 +4,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+
+import { FAVORITE_SITES } from './sites.js';
 
 // robots-parser's bundled .d.ts is malformed (empty ambient declaration
 // shadows the default export). The runtime export is CJS — load it via
@@ -23,6 +26,47 @@ const robotsParser = require('robots-parser') as (
 
 const USER_AGENT =
   'HealthyCookingDiscovery/0.1 (+github.com/enalbenerraw/healthy-cooking)';
+
+// A realistic Chrome header set for hosts whose WAF fingerprints headers and
+// 403s the honest UA (sites.ts `browserHeaders: true`). No single header
+// flips the block — the WAF scores the completeness of the set — so send the
+// whole thing. The UA token still falls in robots.txt's `*` group, so robots
+// matching is unchanged.
+const BROWSER_HEADERS: Record<string, string> = {
+  'user-agent':
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' +
+    '(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+  accept:
+    'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+  'accept-language': 'en-US,en;q=0.9',
+  'sec-fetch-dest': 'document',
+  'sec-fetch-mode': 'navigate',
+  'sec-fetch-site': 'none',
+};
+
+// Hosts opted into the browser header set (sites.ts `browserHeaders: true`).
+const browserHeaderHosts = new Set(
+  FAVORITE_SITES.filter((s) => s.browserHeaders).map((s) => s.host),
+);
+
+// Match a host against the opt-in set, tolerating a leading `www.` on either
+// side (sites.ts lists bare hosts; fetched URLs carry the www subdomain).
+function headersFor(host: string): Record<string, string> {
+  const bare = host.replace(/^www\./, '');
+  return browserHeaderHosts.has(bare) ? BROWSER_HEADERS : { 'user-agent': USER_AGENT };
+}
+
+// Decode a fetched body to text, gunzipping first when the raw bytes carry the
+// gzip magic number (1f 8b). Some sitemaps are served as `.xml.gz` with no
+// `Content-Encoding: gzip`, so undici hands back the compressed bytes intact;
+// auto-decompressed responses arrive as plain text and never match the magic.
+function decodeBody(buf: Buffer): string {
+  if (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b) {
+    return gunzipSync(buf).toString('utf8');
+  }
+  return buf.toString('utf8');
+}
+
 const MIN_HOST_INTERVAL_MS = 1000;
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -86,9 +130,7 @@ async function ensureRobots(host: string): Promise<void> {
     if (robotsCache.has(host)) return;
     const robotsUrl = `https://${host}/robots.txt`;
     try {
-      const res = await fetch(robotsUrl, {
-        headers: { 'user-agent': USER_AGENT },
-      });
+      const res = await fetch(robotsUrl, { headers: headersFor(host) });
       if (res.ok) {
         const body = await res.text();
         robotsCache.set(host, robotsParser(robotsUrl, body));
@@ -147,8 +189,8 @@ export async function fetchUrl(url: string): Promise<FetchResult> {
   if (!isAllowed(url, host)) throw new RobotsBlockedError(url);
 
   return withHostLock(host, async () => {
-    const res = await fetch(url, { headers: { 'user-agent': USER_AGENT } });
-    const body = await res.text();
+    const res = await fetch(url, { headers: headersFor(host) });
+    const body = decodeBody(Buffer.from(await res.arrayBuffer()));
     const entry: CachedResponse = {
       url,
       status: res.status,

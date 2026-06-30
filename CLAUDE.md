@@ -61,9 +61,17 @@ the page text and pulls out the ingredient list (facts only — no method;
 `prose: true` in `sites.ts` (the per-page LLM call costs money), and fires only
 when both structured extractors return 0. Output marks `via prose (LLM)`.
 **brianlagerstrom is re-added** to `FAVORITE_SITES` on this path (verified
-end-to-end: key-lime-pie → 17 ingredients with gram weights). It does *not*
-help foodnetwork — that's an HTTP 403 fetch block, a separate problem (no page
-text to read).
+end-to-end: key-lime-pie → 17 ingredients with gram weights).
+**foodnetwork is re-added** ✅ — its blocker was never extraction (pages carry
+clean Recipe JSON-LD) but an HTTP 403 from a header-fingerprinting WAF. A new
+per-site `browserHeaders: true` opt-in (`sites.ts`) sends a full Chrome header
+set from `fetch.ts` on every fetch to that host, which the WAF passes; robots.txt
+is still honored (our UA token sits in the allow-all `*` group, and `/recipes/`
+is permitted there). Its sub-sitemaps are gzipped (`.xml.gz`, served as
+`application/gzip` with no `Content-Encoding`), so `fetch.ts` now gunzips any
+body whose raw bytes carry the gzip magic `1f 8b`. Verified end-to-end:
+sitemap-walk → recipe pages → ingredient lists, protein filter dropping
+beef/pork.
 The **agent-layer refactor (PR1) is live** ✅ — the tracker's log commands are
 now I/O-free callable cores (`tracker/src/log-core.ts`: `prepareLog` builds rows
 but never writes/prints/records; `summarizeDay` backs `--today`), with `cli.ts`
@@ -90,9 +98,8 @@ The **local-dev discovery UI is live** ✅ — a form at `/discover`
 (`site/src/pages/discover.astro`) over the same `runDiscover` core, gated
 behind `import.meta.env.DEV` (Node-only pipeline; eliminated from the prod
 Worker bundle, public URL shows a "runs locally" note). See `docs/discovery.md`.
-Remaining candidates: an alternate-ingestion path for fetch-blocked sites
-(foodnetwork's 403), making the discovery UI public via a Node backend, and
-per-user favorite-sites.
+Remaining candidates: making the discovery UI public via a Node backend,
+per-user favorite-sites, and an adapt-on-save provenance linter.
 
 ## Working with the site
 

@@ -142,11 +142,31 @@ For each kept URL, the page is fetched and the recipe is extracted:
 
    This rung costs money (one Haiku call per page), so it is **opt-in per site**:
    only sites with `prose: true` in [`sites.ts`](../discovery/src/sites.ts)
-   attempt it, and only when rungs 1–2 came up empty. It does **not** rescue a
-   site that can't be fetched at all (e.g. a 403/anti-scraping block like Food
-   Network) — there's no page text to read; that's a separate fetch problem.
+   attempt it, and only when rungs 1–2 came up empty.
+
+   These three rungs are about *parsing* a page you've already fetched. A site
+   that 403s the fetch is a separate problem — see **Getting past a WAF** below.
 
 A page that yields none of the three is harmlessly skipped (`→ 0 recipe(s)`).
+
+### Getting past a WAF (browser headers)
+
+Some hosts front their content with a WAF that fingerprints request headers and
+returns 403 to anything that doesn't look like a browser, even on paths their
+own `robots.txt` allows. Food Network is one: its recipe pages carry clean
+Recipe JSON-LD, but the honest discovery UA gets a 403 on every fetch (robots,
+sitemap, page). No single header flips it — the WAF scores the completeness of a
+browser-like set.
+
+Setting `browserHeaders: true` on a site in [`sites.ts`](../discovery/src/sites.ts)
+makes [`fetch.ts`](../discovery/src/fetch.ts) send a full Chrome header set to
+that host. `robots.txt` is still fetched and honored — this changes the request
+headers, not which paths we crawl (our UA token stays in robots' allow-all `*`
+group). It's opt-in so the honest UA remains the default everywhere else.
+
+Food Network's sub-sitemaps add a second wrinkle: they're `.xml.gz` served as
+`application/gzip` with no `Content-Encoding`, so `fetch.ts` gunzips any body
+whose first bytes are the gzip magic `1f 8b`.
 
 ## How candidates are ranked and filtered
 
@@ -228,6 +248,7 @@ Curated in [`discovery/src/sites.ts`](../discovery/src/sites.ts) (use the
 | Rainbow Plant Life | `rainbowplantlife.com` | sitemap (`post-sitemap.xml`) | Vegan; great for plant-based swaps. |
 | Love and Lemons | `loveandlemons.com` | sitemap | Vegetarian-leaning; extracted via microdata fallback. |
 | Brian Lagerstrom | `brianlagerstrom.com` | sitemap | No structured data; extracted via LLM prose fallback (`prose: true`). Ingredient lines include gram weights. |
+| Food Network | `foodnetwork.com` | sitemap (gzipped sub-sitemaps) | Clean JSON-LD; fetched via `browserHeaders: true` past a 403 WAF. Meat-heavy; protein filter earns its keep. |
 
 To add or change a site, edit `FAVORITE_SITES` (each entry needs a `strategy`
 and a `urlPathPattern`; verify the pattern against a few real URLs).
@@ -242,7 +263,10 @@ The fetcher ([`fetch.ts`](../discovery/src/fetch.ts)) is polite by default:
 - **Caches** every response on disk by URL in `discovery/.cache/` with a
   **7-day TTL**, so re-running a query is fast and doesn't re-hit the sites
   (cached rows are flagged `(cached)`).
-- Identifies itself with a descriptive `User-Agent`.
+- Identifies itself with a descriptive `User-Agent` by default. Hosts with
+  `browserHeaders: true` (see **Getting past a WAF** above) instead receive a
+  browser header set, but `robots.txt` is still honored for them — the change is
+  the request headers, not which paths we'll crawl.
 
 ## Secrets
 
