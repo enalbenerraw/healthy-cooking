@@ -5,6 +5,10 @@
       "date": "2026-06-30",
       "entries": [
         {
+          "hash": "1f9f304",
+          "subject": "Publish discovery-enhancements article and overnight oats recipe"
+        },
+        {
           "hash": "68fc622",
           "subject": "Add pre-push hook to keep the changelog artifact fresh"
         },
