@@ -106,7 +106,10 @@ ingredients (no-ingredient browse is unaffected). Both the CLI and the MCP
 disables); CLI `--auto-save <n>` writes candidates scoring `>= n` straight to
 the inbox without `--save` or the prompt. See `docs/discovery.md`.
 Remaining candidates: making the discovery UI public via a Node backend,
-per-user favorite-sites, and an adapt-on-save provenance linter.
+per-user favorite-sites, an adapt-on-save provenance linter, and the homepage
+presentation (`site/src/pages/index.astro`) — near-term, refresh the embedded
+Gamma deck to reflect the latest work; longer-term, replace the Gamma iframe
+with a self-hosted in-repo slideshow.
 
 ## Working with the site
 
