@@ -5,6 +5,10 @@
       "date": "2026-06-30",
       "entries": [
         {
+          "hash": "68fc622",
+          "subject": "Add pre-push hook to keep the changelog artifact fresh"
+        },
+        {
           "hash": "a23edb6",
           "subject": "Add discovery score floor (default 35) and --auto-save"
         },
@@ -26,10 +30,6 @@
     {
       "date": "2026-06-24",
       "entries": [
-        {
-          "hash": "7601385",
-          "subject": "Regenerate changelog for discovery UI commit"
-        },
         {
           "hash": "dfa53e7",
           "subject": "Add local-dev discovery UI at /discover"
