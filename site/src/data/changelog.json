@@ -2,8 +2,34 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-06-30",
+      "entries": [
+        {
+          "hash": "a23edb6",
+          "subject": "Add discovery score floor (default 35) and --auto-save"
+        },
+        {
+          "hash": "f90cc3d",
+          "subject": "Re-add Food Network via browser-header fetch past its WAF"
+        }
+      ]
+    },
+    {
+      "date": "2026-06-28",
+      "entries": [
+        {
+          "hash": "63564e3",
+          "subject": "Back up food log Sheet (2026-W26)"
+        }
+      ]
+    },
+    {
       "date": "2026-06-24",
       "entries": [
+        {
+          "hash": "7601385",
+          "subject": "Regenerate changelog for discovery UI commit"
+        },
         {
           "hash": "dfa53e7",
           "subject": "Add local-dev discovery UI at /discover"
