@@ -91,6 +91,28 @@ for those user-agents will win at the edge.
 - `published: false` content never builds to HTML, so drafts can't ship
   even on a green deploy
 
+## Changelog freshness (pre-push hook)
+
+The `/changelog` page renders a **committed** `site/src/data/changelog.json`,
+not git history at deploy time (the Cloudflare checkout lacks full history). So
+the artifact has to be regenerated (`pnpm changelog`) and committed before a
+push, or the live page silently lags.
+
+A `pre-push` hook enforces this: it regenerates the artifact and **aborts the
+push if that changed it**, printing the commit-and-retry steps. It's loop-safe
+because the generator skips changelog-only commits, so a "Regenerate changelog"
+commit never looks stale.
+
+**One-time setup per clone** (the hook lives in the repo but git won't use it
+until you point at it):
+
+```sh
+git config core.hooksPath scripts/hooks
+```
+
+- `pnpm changelog:check` runs the same check without writing (handy in CI).
+- `git push --no-verify` bypasses the hook for a one-off push.
+
 ## What ships
 
 After `pnpm build`, `site/dist/` contains:

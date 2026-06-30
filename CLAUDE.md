@@ -118,7 +118,14 @@ per-user favorite-sites, and an adapt-on-save provenance linter.
   in the footer). A committed artifact like the recipe cards, not built from git
   at deploy time (Cloudflare/CI checkouts don't guarantee full history). Run it
   before a push so the page reflects the latest commits; it won't include the
-  commit that runs it until the next regen.
+  commit that runs it until the next regen. Commits that touch **only**
+  `changelog.json` (the "Regenerate changelog" commits) are skipped by the
+  generator, so they never appear as entries. A **`pre-push` git hook**
+  (`scripts/hooks/pre-push`, enabled via `git config core.hooksPath
+  scripts/hooks`) regenerates and **aborts the push if the artifact was stale**,
+  so it can't drift again; `pnpm changelog:check` is the same check (no write),
+  and `git push --no-verify` bypasses it. Fresh clones need the one-time
+  `core.hooksPath` setup (see `docs/deploy.md`).
 - `pnpm recipe:cards` — (re)generate the branded 1200×630 social-share card
   for every **published** recipe into `site/public/images/recipes/<slug>-card.png`
   (matches the site-wide `social-card.png`). Requires ImageMagick locally;

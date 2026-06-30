@@ -1,0 +1,32 @@
+#!/bin/sh
+# Pre-push: keep the committed changelog artifact in sync with git history.
+#
+# /changelog renders a *committed* site/src/data/changelog.json (not built from
+# git at deploy time — Cloudflare's checkout lacks full history). It's easy to
+# push code and forget `pnpm changelog`, leaving the live page stale. This hook
+# regenerates the artifact; if that changes it, the push is aborted so you can
+# commit the refresh.
+#
+# No loop risk: the generator skips changelog-only commits, so a "Regenerate
+# changelog" commit never makes the next push look stale.
+#
+# Install (one-time, per clone): git config core.hooksPath scripts/hooks
+# Bypass in a pinch: git push --no-verify
+
+root=$(git rev-parse --show-toplevel) || exit 0
+changelog="site/src/data/changelog.json"
+
+if ! node "$root/scripts/gen-changelog.mjs" >/dev/null 2>&1; then
+  echo "⚠ pre-push: changelog generator failed to run; skipping freshness check." >&2
+  exit 0
+fi
+
+if ! git -C "$root" diff --quiet HEAD -- "$changelog"; then
+  echo "✗ pre-push: $changelog was out of date — regenerated it in your working tree." >&2
+  echo "  Commit the refresh, then push again:" >&2
+  echo "      git add $changelog && git commit -m 'Regenerate changelog' && git push" >&2
+  echo "  (Or bypass once with: git push --no-verify)" >&2
+  exit 1
+fi
+
+exit 0
