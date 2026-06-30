@@ -37,11 +37,19 @@ Discover options:
   --limit <n>       Stop after fetching N candidate URLs per site (default 10).
   --type <kind>     main | side — rank/filter extracted candidates by category.
   --proteins <list> Comma-separated proteins; drop candidates with none of them.
+  --min-score <n>   Drop candidates scoring below n (default 35). The score is
+                    ~ingredient coverage % (+10 dish-type match, +5 protein),
+                    so 35 ≈ a third of your ingredients. Only applies when you
+                    pass ingredients; --min-score 0 disables the floor.
+  --auto-save <n>   Save candidates scoring >= n straight to discovery/inbox/
+                    (destined for adapted/, or found/ with --found) — no --save
+                    and no prompt. Combine with --save to also pick from the
+                    rest interactively.
   --save            After listing candidates, prompt to save selected
                     ones to discovery/inbox/ (destined for adapted/).
-  --found           With --save: mark saved drafts as 'found' so normalize
-                    promotes them to content/recipes/found/ (credit + link,
-                    no adaptation) instead of content/recipes/adapted/.
+  --found           With --save / --auto-save: mark saved drafts as 'found' so
+                    normalize promotes them to content/recipes/found/ (credit +
+                    link, no adaptation) instead of content/recipes/adapted/.
 
 Normalize options:
   --normalize <slug>  Normalize one inbox file. With no slug arg
@@ -61,6 +69,8 @@ Common:
 
 Examples:
   pnpm discover "lentils, kale" --site=seriouseats.com --save
+  pnpm discover "salmon, dill, lemon" --auto-save=70   # save strong matches
+  pnpm discover "tofu, soba" --min-score=0             # keep everything
   pnpm discover:normalize garlicky-gochujang-tomato-bucatini
   pnpm discover:normalize             # list inbox
 `;
@@ -75,6 +85,8 @@ async function main(): Promise<void> {
       limit: { type: 'string' },
       type: { type: 'string' },
       proteins: { type: 'string' },
+      'min-score': { type: 'string' },
+      'auto-save': { type: 'string' },
       save: { type: 'boolean' },
       found: { type: 'boolean' },
       normalize: { type: 'boolean' },
@@ -130,6 +142,12 @@ async function main(): Promise<void> {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  // --min-score overrides the default relevance floor (DEFAULT_MIN_SCORE);
+  // --min-score 0 disables it. --auto-save N saves candidates scoring >= N to
+  // the inbox without --save or the interactive prompt. Both accept a number.
+  const minScore = parseScore(values['min-score'], '--min-score');
+  const autoSaveScore = parseScore(values['auto-save'], '--auto-save');
+
   // --web prepends an ingredient-targeted search; --site is a favorite-crawl
   // restriction, so the two don't combine — favorites wins when both are set.
   const useWeb = Boolean(values.web) && !values.site;
@@ -145,7 +163,7 @@ async function main(): Promise<void> {
   // just supplies args and prints. Progress lines go to stderr (stdout stays
   // the candidate report).
   const { kept, dropped, urlsVisited, extracted } = await runDiscover(
-    { ingredients, site: values.site, web: useWeb, limit, dishType, proteins },
+    { ingredients, site: values.site, web: useWeb, limit, dishType, proteins, minScore },
     (line) => console.error(line),
   );
 
@@ -164,6 +182,7 @@ async function main(): Promise<void> {
       tags.push(`protein=${r.proteinsDetected.join('/')}`);
     }
     if (r.dishTypeMatch !== 'unknown') tags.push(r.dishTypeMatch);
+    if (autoSaveScore !== undefined && r.score >= autoSaveScore) tags.push('auto-save');
     console.log(`\n[${i + 1}] ${c.title}  (${tags.join(', ')})`);
     console.log(`    source:      ${c.url}`);
     console.log(`    host:        ${c.sourceHost}`);
@@ -189,9 +208,45 @@ async function main(): Promise<void> {
     }
   }
 
-  if (values.save && kept.length > 0) {
-    await promptAndSave(kept.map((r) => r.candidate), values.found ? 'found' : 'adapted');
+  const subtype = values.found ? 'found' : 'adapted';
+
+  // --auto-save: write everything at/above the threshold straight to the inbox,
+  // no prompt. Independent of --save.
+  const autoSavedUrls = new Set<string>();
+  if (autoSaveScore !== undefined) {
+    const auto = kept.filter((r) => r.score >= autoSaveScore);
+    if (auto.length === 0) {
+      console.error(`\n(no kept candidate scored ≥ ${autoSaveScore} for auto-save)`);
+    } else {
+      console.error(
+        `\nAuto-saving ${auto.length} candidate(s) scoring ≥ ${autoSaveScore} as ${subtype}:`,
+      );
+      for (const r of auto) {
+        const path = await saveToInbox(r.candidate, { subtype });
+        autoSavedUrls.add(r.candidate.url);
+        console.error(`  auto-saved (score ${r.score.toFixed(0)}) → ${path}`);
+      }
+      console.error(`  Next: pnpm discover:normalize <slug> for each.`);
+    }
   }
+
+  // --save: interactive prompt over the full kept list (indexes match the
+  // printed report); anything already auto-saved is skipped if re-picked.
+  if (values.save && kept.length > 0) {
+    await promptAndSave(kept.map((r) => r.candidate), subtype, autoSavedUrls);
+  }
+}
+
+/** Parse a numeric score flag (--min-score / --auto-save). Returns undefined
+ * when unset; exits on a non-numeric or negative value. */
+export function parseScore(raw: string | undefined, flag: string): number | undefined {
+  if (raw === undefined) return undefined;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) {
+    console.error(`Invalid ${flag}: ${raw} (expected a number ≥ 0)`);
+    process.exit(2);
+  }
+  return n;
 }
 
 /** Parse a save-selection answer like "1,3,5" or "all" into zero-based indexes
@@ -211,6 +266,7 @@ export function parsePicks(answer: string, n: number): number[] {
 async function promptAndSave(
   candidates: RecipeCandidate[],
   subtype: 'adapted' | 'found',
+  skipUrls: Set<string> = new Set(),
 ): Promise<void> {
   const rl = readline.createInterface({ input: stdin, output: stdout });
   let answer: string;
@@ -229,12 +285,23 @@ async function promptAndSave(
     console.error('  (no candidates saved)');
     return;
   }
+  let saved = 0;
   for (const i of picks) {
-    const path = await saveToInbox(candidates[i]!, { subtype });
+    const candidate = candidates[i]!;
+    if (skipUrls.has(candidate.url)) {
+      console.error(`  [${i + 1}] already auto-saved — skipping`);
+      continue;
+    }
+    const path = await saveToInbox(candidate, { subtype });
     console.error(`  saved → ${path}`);
+    saved++;
+  }
+  if (saved === 0) {
+    console.error('  (no new candidates saved)');
+    return;
   }
   console.error(
-    `\n${picks.length} candidate(s) saved to inbox as ${subtype}. ` +
+    `\n${saved} candidate(s) saved to inbox as ${subtype}. ` +
       `Next: pnpm discover:normalize <slug> for each.`,
   );
 }

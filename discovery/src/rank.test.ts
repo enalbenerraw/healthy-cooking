@@ -187,3 +187,40 @@ test('rankCandidates returns empty kept/dropped on empty input', () => {
   assert.equal(kept.length, 0);
   assert.equal(dropped.length, 0);
 });
+
+test('rankCandidates drops below-floor candidates with a reason', () => {
+  const candidates = [
+    makeCandidate({ title: 'Two-Match', ingredients: ['lentils', 'kale', 'salt'] }),
+    makeCandidate({ title: 'One-Match', ingredients: ['lentils', 'salt'] }),
+  ];
+  // Query of 3 ingredients: Two-Match covers 2/3 (≈67), One-Match 1/3 (≈33).
+  // A floor of 50 keeps the first, drops the second.
+  const { kept, dropped } = rankCandidates(
+    candidates,
+    makeQuery({ ingredients: ['lentil', 'kale', 'rice'] }),
+    { minScore: 50 },
+  );
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0]!.candidate.title, 'Two-Match');
+  assert.equal(dropped.length, 1);
+  assert.equal(dropped[0]!.candidate.title, 'One-Match');
+  assert.match(dropped[0]!.reasons[0]!, /below floor 50/);
+});
+
+test('rankCandidates ignores the floor when the query has no ingredients', () => {
+  // Bonus-only scoring (≤15) would be nuked by any real floor; with no
+  // ingredients there's no coverage signal, so the floor must not apply.
+  const c = makeCandidate({ title: 'Chicken Dinner', category: 'Dinner', ingredients: ['chicken'] });
+  const { kept, dropped } = rankCandidates([c], makeQuery({ dishType: 'main' }), {
+    minScore: 35,
+  });
+  assert.equal(kept.length, 1);
+  assert.equal(dropped.length, 0);
+});
+
+test('rankCandidates with minScore 0 (or unset) applies no floor', () => {
+  const c = makeCandidate({ title: 'Weak', ingredients: ['lentils'] });
+  const q = makeQuery({ ingredients: ['lentil', 'kale', 'rice', 'tofu'] }); // 1/4 = 25
+  assert.equal(rankCandidates([c], q, { minScore: 0 }).kept.length, 1);
+  assert.equal(rankCandidates([c], q).kept.length, 1);
+});

@@ -126,14 +126,27 @@ export function classifyDishType(
   return isSide ? 'matches' : 'mismatch';
 }
 
+export interface RankOptions {
+  /** Drop candidates scoring below this floor. Only applied when the query
+   * carries ingredients — with no ingredients there's no coverage signal, so
+   * every score is bonus-only (≤15) and a floor would drop everything. Unset
+   * (or 0) means no floor. */
+  minScore?: number;
+}
+
 export function rankCandidates(
   candidates: RecipeCandidate[],
   query: DiscoveryQuery,
+  opts: RankOptions = {},
 ): RankingResult {
   const kept: RankedCandidate[] = [];
   const dropped: DroppedCandidate[] = [];
 
   const requestedProteins = (query.proteins ?? []).map((p) => p.toLowerCase());
+  // The floor is a coverage-relevance threshold; only meaningful when the
+  // query has ingredients to measure coverage against.
+  const floor =
+    opts.minScore && query.ingredients.length > 0 ? opts.minScore : 0;
 
   for (const c of candidates) {
     const reasons: string[] = [];
@@ -174,6 +187,14 @@ export function rankCandidates(
     let score = coverage * 100;
     if (dishTypeMatch === 'matches') score += 10;
     if (proteinsDetected.length > 0) score += 5;
+
+    if (floor > 0 && score < floor) {
+      dropped.push({
+        candidate: c,
+        reasons: [`score ${Math.round(score)} below floor ${floor}`],
+      });
+      continue;
+    }
 
     kept.push({
       candidate: c,

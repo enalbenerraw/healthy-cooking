@@ -22,7 +22,13 @@ pnpm discover "tofu, soba" --site=loveandlemons.com --limit=5
 # Save the ones you like, then turn a draft into a real recipe:
 pnpm discover "salmon, dill" --site=seriouseats.com --save
 pnpm discover:normalize <slug>        # → content/recipes/adapted/<slug>.md
+
+# Skip the prompt — auto-save strong matches (score >= 70) straight to the inbox:
+pnpm discover "salmon, dill, lemon" --auto-save=70
 ```
+
+Weak matches are dropped by default (score floor `35`); raise the bar with
+`--min-score` or keep everything with `--min-score 0`.
 
 No API key is needed to discover — the crawl, extraction, and ranking are
 pure HTTP + parsing. (Anthropic is only used later, by `discover:normalize`
@@ -69,8 +75,10 @@ pnpm discover "<ingredients>" [options]
 | `--limit <n>`       | Stop after fetching `n` candidate URLs **per site** (default `10`). With `--web`, the web-search stage yields up to `n` URLs total before the crawl begins. |
 | `--type <kind>`     | `main` or `side` — boosts/filters by the recipe's category. |
 | `--proteins <list>` | Comma-separated proteins you want, e.g. `chicken,shrimp`. Candidates with none of them are dropped. |
+| `--min-score <n>`   | Drop candidates scoring below `n` (**default `35`**). Score ≈ ingredient-coverage % (+10 dish-type match, +5 protein), so `35` ≈ a third of your ingredients. Only applies when you pass ingredients; `--min-score 0` keeps everything. |
+| `--auto-save <n>`   | Save candidates scoring `>= n` straight to the inbox — **no `--save`, no prompt**. Routes to `adapted/` (or `found/` with `--found`). Combine with `--save` to also pick from the rest interactively (auto-saved ones are skipped if re-picked). |
 | `--save`            | After listing, prompt to save selected candidates to the inbox (destined for `adapted/`). |
-| `--found`           | With `--save`, mark drafts `subtype: found` so normalize routes them to `content/recipes/found/` (credit + link, no adaptation). See [found-recipes.md](./found-recipes.md). |
+| `--found`           | With `--save` or `--auto-save`, mark drafts `subtype: found` so normalize routes them to `content/recipes/found/` (credit + link, no adaptation). See [found-recipes.md](./found-recipes.md). |
 | `--help`            | Show usage. |
 
 ### Ingredients steer the *ranking*, not the *crawl*
@@ -183,11 +191,16 @@ them into **kept** and **dropped**:
 - **Score** = ingredient coverage × 100, `+10` if the dish type matches, `+5`
   if any allowed protein is detected. Coverage is the fraction of *your*
   listed ingredients found in the recipe (whole-word, simple plural-aware).
+- **Below-floor candidates are dropped.** By default anything scoring below
+  `35` (≈ a third of your ingredients) is dropped with a `score N below floor 35`
+  reason. Tune with `--min-score`; `--min-score 0` keeps everything.
 - Kept candidates sort by score (ties broken alphabetically). Dropped ones are
   listed at the end with their reasons, so nothing disappears silently.
 
 With no `"<ingredients>"`, coverage is 0 for everything — the list is still
-useful for browsing a site, just unranked by ingredient.
+useful for browsing a site, just unranked by ingredient. The score floor only
+applies when you pass ingredients (otherwise it would drop everything), so
+browsing a site bare still works.
 
 ## Reading the output
 
@@ -223,6 +236,12 @@ Enter `1,3`, `all`, or nothing. Picks are written to
 pnpm discover:normalize <slug>     # convert → content/recipes/adapted/<slug>.md
 pnpm discover:normalize            # (no slug) list what's in the inbox
 ```
+
+To skip the prompt entirely, `--auto-save <n>` writes every candidate scoring
+`>= n` to the inbox automatically (no `--save` needed). Those entries are tagged
+`auto-save` in the printed list. You can still add `--save` alongside it to pick
+from the remaining (sub-threshold) candidates interactively — anything already
+auto-saved is skipped if you re-select it.
 
 `--found` instead routes the draft to a [found write-up](./found-recipes.md)
 (`content/recipes/found/`, credit + link, no method). New recipes stay

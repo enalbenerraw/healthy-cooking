@@ -98,6 +98,13 @@ The **local-dev discovery UI is live** ✅ — a form at `/discover`
 (`site/src/pages/discover.astro`) over the same `runDiscover` core, gated
 behind `import.meta.env.DEV` (Node-only pipeline; eliminated from the prod
 Worker bundle, public URL shows a "runs locally" note). See `docs/discovery.md`.
+**Discovery relevance floor + auto-save are live** ✅ — `runDiscover` drops kept
+candidates scoring below `DEFAULT_MIN_SCORE` (35; ≈ a third of the query
+ingredients covered), applied in `rankCandidates` only when the query carries
+ingredients (no-ingredient browse is unaffected). Both the CLI and the MCP
+`discover_recipes` tool inherit it. CLI `--min-score <n>` overrides (`0`
+disables); CLI `--auto-save <n>` writes candidates scoring `>= n` straight to
+the inbox without `--save` or the prompt. See `docs/discovery.md`.
 Remaining candidates: making the discovery UI public via a Node backend,
 per-user favorite-sites, and an adapt-on-save provenance linter.
 

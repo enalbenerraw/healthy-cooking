@@ -23,6 +23,11 @@ import { WebSearchSource } from './sources/websearch.js';
 
 export const DEFAULT_DISCOVER_LIMIT = 10;
 
+/** Default score floor: drop weakly-relevant candidates (roughly <35% of the
+ * query's ingredients covered). Overridable via `minScore`; 0 disables. Only
+ * bites when the query has ingredients (see rankCandidates). */
+export const DEFAULT_MIN_SCORE = 35;
+
 export interface DiscoverInput {
   /** Ingredients to rank by coverage. Does not steer the crawl. */
   ingredients: string[];
@@ -35,6 +40,9 @@ export interface DiscoverInput {
   limit?: number;
   dishType?: DishType;
   proteins?: string[];
+  /** Drop kept candidates scoring below this floor (only when `ingredients` is
+   * non-empty). Defaults to DEFAULT_MIN_SCORE; pass 0 to disable. */
+  minScore?: number;
 }
 
 /** Injectable I/O boundaries. Production passes nothing; tests pass fakes. */
@@ -140,11 +148,15 @@ export async function runDiscover(
     }
   }
 
-  const ranking = rankCandidates(candidates, {
-    ingredients: input.ingredients,
-    dishType: input.dishType,
-    proteins: input.proteins,
-  });
+  const ranking = rankCandidates(
+    candidates,
+    {
+      ingredients: input.ingredients,
+      dishType: input.dishType,
+      proteins: input.proteins,
+    },
+    { minScore: input.minScore ?? DEFAULT_MIN_SCORE },
+  );
 
   return { ...ranking, urlsVisited, extracted: candidates.length, usedWeb };
 }
