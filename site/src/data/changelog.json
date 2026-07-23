@@ -5,6 +5,10 @@
       "date": "2026-07-23",
       "entries": [
         {
+          "hash": "941a878",
+          "subject": "Replace the homepage Gamma embed with a self-hosted slideshow"
+        },
+        {
           "hash": "2147829",
           "subject": "Add household dietary profile doc for menu planning"
         }
