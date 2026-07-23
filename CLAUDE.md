@@ -31,6 +31,9 @@ live discovery gap-fill → FDC validation against tolerance bands → a
 and flags (`--text`/`--dry-run`/`--days`/`--yes`/`--slug`). `pnpm menu:targets`
 still prints just the derived daily targets (explicit 2,400 kcal / 100 g P /
 320 g C / 80 g F / 34 g fiber; tune in `planner/src/targets.config.ts`).
+Household composition, dietary constraints, and the 5-day prep-day framework
+(not encoded in `targets.config.ts`) live in `docs/household-profile.md` —
+read it before any menu-planning task.
 The **weekly digest is live** ✅ (`pnpm --filter planner digest`): a read-only
 summary of an ISO week's log — per-day totals, per-logged-day averages vs the
 profile's targets, a per-meal kcal split, and an FDC-miss floor note — written

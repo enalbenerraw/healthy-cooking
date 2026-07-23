@@ -11,6 +11,11 @@ planner is deliberately a *layer over the pieces that already exist* — the
 tracker's voice + parse stack, discovery's ranking, and FDC nutrition — not a
 rewrite.
 
+Read [docs/household-profile.md](./household-profile.md) first for household
+composition, dietary constraints, and the 5-day prep-day framework — the
+planner's `targets.config.ts` only covers Blane's solo biometric/calorie
+targets, not who's eating what.
+
 ## The menu content type (live now)
 
 Each menu is a markdown file validated by the `menus` collection schema in
