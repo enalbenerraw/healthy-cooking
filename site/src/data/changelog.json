@@ -5,6 +5,10 @@
       "date": "2026-07-23",
       "entries": [
         {
+          "hash": "a485281",
+          "subject": "Add adapt-on-save provenance linter"
+        },
+        {
           "hash": "941a878",
           "subject": "Replace the homepage Gamma embed with a self-hosted slideshow"
         },
