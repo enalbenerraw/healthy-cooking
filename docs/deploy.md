@@ -113,6 +113,19 @@ git config core.hooksPath scripts/hooks
 - `pnpm changelog:check` runs the same check without writing (handy in CI).
 - `git push --no-verify` bypasses the hook for a one-off push.
 
+## Recipe provenance (pre-push hook)
+
+The same hook also gates `content/recipes/{adapted,found}/*.md`: a
+discovery-derived recipe is meant to carry the owner's own write-up, not a
+near-copy of its source. For each such file that **changed in the push**
+and is currently `published: true`, it re-fetches the source live and asks
+Claude Haiku whether the wording is too close — not a full-library sweep
+on every push, just what actually changed. See `docs/discovery.md` for the
+two-tier check and the manual `pnpm discover:check-provenance` command.
+
+Same setup (`git config core.hooksPath scripts/hooks`) and bypass
+(`git push --no-verify`) as the changelog check above.
+
 ## What ships
 
 After `pnpm build`, `site/dist/` contains:

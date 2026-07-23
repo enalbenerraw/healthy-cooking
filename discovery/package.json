@@ -10,8 +10,9 @@
     "discover": "tsx src/cli.ts",
     "normalize": "tsx src/cli.ts --normalize",
     "draft": "tsx src/cli.ts --draft",
+    "check-provenance": "tsx src/cli.ts --check-provenance",
     "check": "tsc --noEmit",
-    "test": "tsx --test src/discover-core.test.ts src/draft.test.ts src/extract.test.ts src/inbox.test.ts src/normalize.test.ts src/prose.test.ts src/rank.test.ts src/scrape.test.ts src/sources/favorites.test.ts src/sources/chain.test.ts src/sources/websearch.test.ts"
+    "test": "tsx --test src/discover-core.test.ts src/draft.test.ts src/extract.test.ts src/inbox.test.ts src/normalize.test.ts src/prose.test.ts src/provenance.test.ts src/rank.test.ts src/scrape.test.ts src/sources/favorites.test.ts src/sources/chain.test.ts src/sources/websearch.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",

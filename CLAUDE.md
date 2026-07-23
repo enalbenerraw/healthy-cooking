@@ -108,11 +108,16 @@ ingredients (no-ingredient browse is unaffected). Both the CLI and the MCP
 `discover_recipes` tool inherit it. CLI `--min-score <n>` overrides (`0`
 disables); CLI `--auto-save <n>` writes candidates scoring `>= n` straight to
 the inbox without `--save` or the prompt. See `docs/discovery.md`.
+**Adapt-on-save provenance linter is live** ✅ — `pnpm discover:check-provenance`
+confirms a published `adapted`/`found` recipe's write-up is original, not a
+near-copy of its source (free placeholder check, then a live re-fetch +
+Haiku wording-similarity judgment). Wired into the `pre-push` hook, scoped
+to files that changed in the push. See `docs/discovery.md` ("Provenance
+check"). The homepage's Gamma iframe is also gone — replaced with a
+self-hosted, in-repo `<Slideshow />` (`site/src/data/slides.ts`,
+`site/src/components/`).
 Remaining candidates: making the discovery UI public via a Node backend,
-per-user favorite-sites, an adapt-on-save provenance linter, and the homepage
-presentation (`site/src/pages/index.astro`) — near-term, refresh the embedded
-Gamma deck to reflect the latest work; longer-term, replace the Gamma iframe
-with a self-hosted in-repo slideshow.
+and per-user favorite-sites.
 
 ## Working with the site
 

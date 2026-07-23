@@ -1,17 +1,26 @@
 #!/bin/sh
-# Pre-push: keep the committed changelog artifact in sync with git history.
+# Pre-push: two content-integrity gates.
 #
-# /changelog renders a *committed* site/src/data/changelog.json (not built from
-# git at deploy time — Cloudflare's checkout lacks full history). It's easy to
-# push code and forget `pnpm changelog`, leaving the live page stale. This hook
-# regenerates the artifact; if that changes it, the push is aborted so you can
-# commit the refresh.
+# 1. Changelog freshness — /changelog renders a *committed*
+#    site/src/data/changelog.json (not built from git at deploy time —
+#    Cloudflare's checkout lacks full history). It's easy to push code and
+#    forget `pnpm changelog`, leaving the live page stale. This regenerates
+#    the artifact; if that changes it, the push is aborted so you can commit
+#    the refresh.
 #
-# No loop risk: the generator skips changelog-only commits, so a "Regenerate
-# changelog" commit never makes the next push look stale.
+#    No loop risk: the generator skips changelog-only commits, so a
+#    "Regenerate changelog" commit never makes the next push look stale.
+#
+# 2. Recipe provenance — published discovery-derived recipes
+#    (content/recipes/{adapted,found}/*.md) are meant to carry the owner's
+#    own write-up, not a near-copy of the source. For each such file that
+#    changed in this push and is currently `published: true`, re-fetches
+#    the source live and asks Claude Haiku whether the wording is too
+#    close. Only files that actually changed are checked — not the whole
+#    library on every push.
 #
 # Install (one-time, per clone): git config core.hooksPath scripts/hooks
-# Bypass in a pinch: git push --no-verify
+# Bypass either check in a pinch: git push --no-verify
 
 root=$(git rev-parse --show-toplevel) || exit 0
 changelog="site/src/data/changelog.json"
@@ -27,6 +36,58 @@ if ! git -C "$root" diff --quiet HEAD -- "$changelog"; then
   echo "      git add $changelog && git commit -m 'Regenerate changelog' && git push" >&2
   echo "  (Or bypass once with: git push --no-verify)" >&2
   exit 1
+fi
+
+# --- Recipe provenance ---
+# Git feeds "<local ref> <local sha1> <remote ref> <remote sha1>" on stdin,
+# one line per pushed ref — the correct source of truth for "what's
+# actually changing" (unlike @{u}, which is empty for a brand-new local
+# branch and wrong when pushing to a non-default remote/branch name).
+zero="0000000000000000000000000000000000000000"
+checked_paths="content/recipes/adapted content/recipes/found"
+changed_files=""
+unresolved=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue # branch deletion — nothing to check
+  if [ "$remote_sha" = "$zero" ]; then
+    # New ref on the remote — no remote history to diff against directly.
+    # Fall back to a merge-base with the remote's default branch.
+    default_branch=$(git -C "$root" symbolic-ref --quiet --short "refs/remotes/$1/HEAD" 2>/dev/null || echo "$1/main")
+    base=$(git -C "$root" merge-base "$local_sha" "$default_branch" 2>/dev/null || echo "")
+  else
+    base="$remote_sha"
+  fi
+  if [ -n "$base" ]; then
+    files=$(git -C "$root" diff --name-only "$base" "$local_sha" -- $checked_paths)
+    changed_files="$changed_files
+$files"
+  else
+    unresolved=1
+  fi
+done
+
+slugs=$(printf '%s\n' "$changed_files" | sed -n 's#.*/\([A-Za-z0-9-]*\)\.md$#\1#p' | sort -u)
+
+if [ -n "$unresolved" ]; then
+  prov_args="--all" # couldn't establish a base — never silently check nothing
+elif [ -z "$slugs" ]; then
+  prov_args="" # no recipe files changed in this push
+else
+  prov_args="$slugs"
+fi
+
+if [ -n "$prov_args" ]; then
+  prov_out=$(cd "$root" && pnpm --silent discover:check-provenance $prov_args 2>&1)
+  prov_status=$?
+  if [ "$prov_status" -eq 1 ]; then
+    echo "✗ pre-push: provenance check flagged a published recipe:" >&2
+    echo "$prov_out" >&2
+    echo "  Fix it, or bypass once with: git push --no-verify" >&2
+    exit 1
+  elif [ "$prov_status" -ne 0 ]; then
+    echo "⚠ pre-push: provenance check couldn't complete (exit $prov_status); skipping." >&2
+    echo "$prov_out" >&2
+  fi
 fi
 
 exit 0

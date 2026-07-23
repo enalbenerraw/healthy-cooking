@@ -20,6 +20,7 @@
     "log:test": "pnpm --filter tracker test",
     "discover": "pnpm --filter discovery discover",
     "discover:normalize": "pnpm --filter discovery normalize",
+    "discover:check-provenance": "pnpm --filter discovery check-provenance",
     "recipe:draft": "pnpm --filter discovery draft",
     "recipe:cards": "node scripts/gen-recipe-cards.mjs",
     "changelog": "node scripts/gen-changelog.mjs",

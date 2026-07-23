@@ -621,8 +621,20 @@ Future work, ordered roughly by likely value:
   Anthropic/FDC keys live in Secret Manager. v1 logs ad-hoc foods only (recipe
   refs need the fs library — easy to enable). Runbook + iOS Shortcut recipe:
   `docs/voice-endpoint.md`.
-- **Adapt-on-save.** When I mark a discovery draft as `published: true`, run a
-  linter that confirms the prose is mine (not a verbatim copy of the source).
+- ✅ **Adapt-on-save provenance linter.** Shipped. `discovery/src/provenance.ts`
+  + `pnpm discover:check-provenance [slug...] [--all]`: for published
+  `adapted`/`found` recipes, a free placeholder/emptiness check first, then
+  (only if that passes) a live re-fetch of `source.url` + a Claude Haiku
+  wording-similarity judgment — flags copied phrasing, never shared facts.
+  Wired into the `pre-push` hook (`scripts/hooks/pre-push`), reading git's
+  own stdin ref contract to scope the check to recipe files that actually
+  changed in the push (not a full-library sweep every time), falling back
+  to a diff against the branch's upstream for manual runs. Re-fetches
+  instead of trusting discovery's 7-day HTML cache, since that cache isn't
+  tied to a recipe's publish lifecycle — `published: true` is always a
+  deliberate, unhurried hand-edit, by which point the cache has likely
+  expired. See `docs/discovery.md` ("Provenance check") and `docs/deploy.md`
+  ("Recipe provenance (pre-push hook)").
 - ✅ **Favicon.** Real site favicon cropped (center square) from the welcome
   article's photo (`gf-fettucine-shrimp.png`): `favicon.ico` (16/32/48),
   `favicon-16x16.png`, `favicon-32x32.png`, and `apple-touch-icon.png` in

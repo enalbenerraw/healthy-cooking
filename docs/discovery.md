@@ -290,9 +290,47 @@ The fetcher ([`fetch.ts`](../discovery/src/fetch.ts)) is polite by default:
 ## Secrets
 
 - **`pnpm discover`** — none. Pure crawl + parse.
-- **`pnpm discover:normalize`** and **`pnpm recipe:draft`** — require
-  `ANTHROPIC_API_KEY` (env var or Keychain `healthy-cooking/anthropic`); they
-  call Claude Haiku. See the secrets notes in [CLAUDE.md](../CLAUDE.md).
+- **`pnpm discover:normalize`**, **`pnpm recipe:draft`**, and
+  **`pnpm discover:check-provenance`** — require `ANTHROPIC_API_KEY` (env
+  var or Keychain `healthy-cooking/anthropic`); they call Claude Haiku. See
+  the secrets notes in [CLAUDE.md](../CLAUDE.md).
+
+## Provenance check
+
+`pnpm discover:check-provenance [slug...] [--all]` confirms a published
+`adapted`/`found` recipe's write-up is the owner's own words, not a
+near-copy of its source. It's also the check the `pre-push` hook runs
+automatically (`docs/deploy.md`) — the hook scopes it to files that changed
+in the push; a manual run with no args scopes to files changed since the
+branch's upstream (or `origin/main`), falling back to every published
+recipe if that can't be resolved. `--all` forces the full sweep; specific
+slugs check just those files.
+
+Two tiers, cheapest first:
+
+1. **Placeholder/emptiness check** (no network). `normalize.ts`'s generated
+   scaffold leaves a placeholder — `## Notes` for `adapted/`, the whole body
+   for `found/` — that's meant to be replaced with real commentary. An
+   unedited placeholder, or a checkable section that's empty/near-empty,
+   is flagged immediately.
+2. **Live wording-similarity check.** Only if tier 1 passes: re-fetches
+   `source.url` (the same `fetchUrl` used by discovery itself, so
+   robots.txt and rate-limiting still apply) and asks Claude Haiku whether
+   the write-up's *wording* — not its facts, which naturally overlap for
+   the same dish — substantially reproduces the source's own phrasing.
+
+It re-fetches rather than trusting discovery's own HTML cache
+(`discovery/.cache/`, 7-day TTL, keyed by URL) because that cache isn't
+tied to a recipe's publish lifecycle — `published: true` is always a
+deliberate, unhurried hand-edit (see CLAUDE.md), so by the time it happens
+the cached copy has almost certainly expired.
+
+Exit codes: `0` clean (including "nothing to check" and a gracefully
+skipped run, e.g. no `ANTHROPIC_API_KEY`), `1` at least one file confirmed
+flagged, `2` the check couldn't complete (network/API failure, etc.) — the
+pre-push hook only blocks on `1`; anything else prints a warning and lets
+the push through, same "tool failure is non-blocking, confirmed problem
+blocks" posture as the changelog-freshness check.
 
 ## Browser UI (local dev only)
 

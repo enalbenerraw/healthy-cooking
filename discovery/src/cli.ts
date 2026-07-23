@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
 import readline from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
 import { parseArgs } from 'node:util';
@@ -7,11 +8,13 @@ import { runDiscover } from './discover-core.js';
 import { saveToInbox } from './inbox.js';
 import { listInbox, normalizeInbox } from './normalize.js';
 import { draftRecipe } from './draft.js';
+import { formatRunResult, runProvenanceCheck } from './provenance.js';
 
 const HELP = `Usage: pnpm discover "<ingredients>" [options]
        pnpm discover:normalize <slug> [--yes]
        pnpm discover:normalize           # list available inbox slugs
        pnpm recipe:draft <slug> [--yes]  # draft a body for a frontmatter-only original recipe
+       pnpm discover:check-provenance [slug...] [--all]
 
 Two-stage flow:
   1. Discover: walks favorite sites (sitemap or recipe index), extracts
@@ -64,6 +67,19 @@ Draft options:
                       from its structured ingredients. Refuses if the body
                       already has content. --yes skips the [y/n/edit] review.
 
+Provenance options:
+  --check-provenance [slug...]  Confirm published adapted/found recipes'
+                      write-ups are the owner's own words, not a near-copy
+                      of the source (re-fetches the source live and asks
+                      Claude Haiku to judge wording similarity). With slugs,
+                      checks just those files. With none, scopes to files
+                      changed since the branch's upstream (or origin/main),
+                      falling back to every published recipe if that can't
+                      be resolved. Exit codes: 0 clean, 1 confirmed
+                      problem(s), 2 couldn't complete the check.
+  --all               With --check-provenance: check every published
+                      adapted/found recipe, ignoring the diff-based scope.
+
 Common:
   --help              Show this message.
 
@@ -73,6 +89,7 @@ Examples:
   pnpm discover "tofu, soba" --min-score=0             # keep everything
   pnpm discover:normalize garlicky-gochujang-tomato-bucatini
   pnpm discover:normalize             # list inbox
+  pnpm discover:check-provenance garlicky-gochujang-tomato-bucatini
 `;
 
 const DEFAULT_LIMIT = 10;
@@ -91,6 +108,8 @@ async function main(): Promise<void> {
       found: { type: 'boolean' },
       normalize: { type: 'boolean' },
       draft: { type: 'boolean' },
+      'check-provenance': { type: 'boolean' },
+      all: { type: 'boolean' },
       yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -117,6 +136,11 @@ async function main(): Promise<void> {
     const path = await draftRecipe(slug, { yes: values.yes ?? false });
     console.log(`\n✓ Drafted body + polished title/summary in ${path}`);
     console.log('  Review it (and edit if needed) before publishing.');
+    return;
+  }
+
+  if (values['check-provenance']) {
+    process.exitCode = await runCheckProvenance(positionals, { all: values.all ?? false });
     return;
   }
 
@@ -327,6 +351,50 @@ async function runNormalize(
   const adaptedPath = await normalizeInbox(slug, { yes: opts.yes });
   console.error(`\n✓ Wrote ${adaptedPath}`);
   console.error(`  Inbox file removed.`);
+}
+
+const CHECKED_PATHS = ['content/recipes/adapted', 'content/recipes/found'];
+
+function tryGit(args: string[]): string | null {
+  try {
+    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return null;
+  }
+}
+
+/** Manual-run fallback only — the pre-push hook never calls this; it has
+ * exact stdin-provided refs to diff against instead. Tries the current
+ * branch's upstream, then a merge-base with origin/main, then gives up and
+ * signals a full sweep rather than silently checking nothing forever. */
+function resolveDefaultScope(): { slugs?: string[]; all: boolean } {
+  const diff =
+    tryGit(['diff', '--name-only', '@{u}...HEAD', '--', ...CHECKED_PATHS]) ??
+    tryGit(['diff', '--name-only', 'origin/main...HEAD', '--', ...CHECKED_PATHS]);
+  if (diff === null) return { all: true };
+  const slugs = diff
+    .split('\n')
+    .filter(Boolean)
+    .map((f) => f.replace(/^.*\//, '').replace(/\.md$/, ''));
+  return { slugs, all: false };
+}
+
+/** Handle --check-provenance. Explicit slugs (positionals) win; otherwise
+ * --all forces a full sweep; otherwise falls back to a diff-based scope for
+ * manual runs. Returns the process exit code (0 clean, 1 confirmed
+ * problem(s), 2 couldn't complete the check) rather than exiting directly,
+ * so a thrown error here can't collide with main()'s catch-all exit(1). */
+async function runCheckProvenance(slugs: string[], opts: { all: boolean }): Promise<number> {
+  try {
+    const scope =
+      slugs.length > 0 ? { slugs, all: false } : opts.all ? { all: true } : resolveDefaultScope();
+    const result = await runProvenanceCheck(scope);
+    console.log(formatRunResult(result));
+    return result.flagged.length > 0 ? 1 : 0;
+  } catch (err) {
+    console.error('Provenance check could not complete:', err);
+    return 2;
+  }
 }
 
 main().catch((err) => {
