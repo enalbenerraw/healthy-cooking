@@ -1,0 +1,191 @@
+---
+import { slides } from '../data/slides';
+import SlideContent from './SlideContent.astro';
+---
+
+<div class="slideshow" role="region" aria-roledescription="carousel" aria-label="Healthy Cooking overview slides">
+  <div class="slideshow-track">
+    {
+      slides.map((slide, i) => (
+        <article
+          class="slide"
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`Slide ${i + 1} of ${slides.length}: ${slide.title}`}
+        >
+          <SlideContent slide={slide} />
+        </article>
+      ))
+    }
+  </div>
+
+  <div class="controls">
+    <button type="button" class="nav prev" aria-label="Previous slide">‹</button>
+    <div class="dots" role="tablist" aria-label="Choose slide">
+      {
+        slides.map((slide, i) => (
+          <button
+            type="button"
+            class="dot"
+            role="tab"
+            aria-label={`Go to slide ${i + 1}: ${slide.title}`}
+            aria-current={i === 0 ? 'true' : 'false'}
+            data-index={i}
+          />
+        ))
+      }
+    </div>
+    <button type="button" class="nav next" aria-label="Next slide">›</button>
+  </div>
+
+  <p class="sr-status" aria-live="polite">Slide 1 of {slides.length}: {slides[0].title}</p>
+</div>
+
+<style>
+  .slideshow {
+    --deck-grad-start: #3d6b4f;
+    --deck-grad-end: #1f3a2b;
+    --deck-title: #e9f3ec;
+    --deck-text: #a9c7b3;
+    --deck-muted: #7fa890;
+    --deck-font: Georgia, 'Times New Roman', serif;
+
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--deck-grad-start), var(--deck-grad-end));
+    color: var(--deck-text);
+    font-family: var(--deck-font);
+    overflow: hidden;
+  }
+
+  .slideshow-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slideshow-track {
+      scroll-behavior: auto;
+    }
+  }
+
+  .slide {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+    padding: 2rem 1.75rem 1.5rem;
+    min-height: 22rem;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 0 1rem 1.25rem;
+  }
+
+  .nav {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    border: 1px solid rgba(233, 243, 236, 0.35);
+    background: transparent;
+    color: var(--deck-title);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .nav:hover {
+    background: rgba(233, 243, 236, 0.12);
+  }
+
+  .dots {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    padding: 0;
+    border-radius: 50%;
+    border: none;
+    background: rgba(233, 243, 236, 0.3);
+    cursor: pointer;
+  }
+
+  .dot[aria-current='true'] {
+    background: var(--deck-title);
+  }
+
+  .sr-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  const roots = document.querySelectorAll<HTMLElement>('.slideshow');
+
+  roots.forEach((root) => {
+    const track = root.querySelector<HTMLElement>('.slideshow-track');
+    const slideEls = Array.from(root.querySelectorAll<HTMLElement>('.slide'));
+    const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('.dot'));
+    const status = root.querySelector<HTMLElement>('.sr-status');
+    const prevBtn = root.querySelector<HTMLButtonElement>('.nav.prev');
+    const nextBtn = root.querySelector<HTMLButtonElement>('.nav.next');
+    if (!track || slideEls.length === 0) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let activeIndex = 0;
+
+    const setActive = (index: number) => {
+      activeIndex = index;
+      dots.forEach((dot, i) => dot.setAttribute('aria-current', i === index ? 'true' : 'false'));
+      const title = slideEls[index]?.querySelector('h2')?.textContent ?? '';
+      if (status) status.textContent = `Slide ${index + 1} of ${slideEls.length}: ${title}`;
+    };
+
+    const goTo = (index: number) => {
+      const clamped = Math.max(0, Math.min(slideEls.length - 1, index));
+      slideEls[clamped].scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        inline: 'start',
+        block: 'nearest',
+      });
+    };
+
+    prevBtn?.addEventListener('click', () => goTo(activeIndex - 1));
+    nextBtn?.addEventListener('click', () => goTo(activeIndex + 1));
+    dots.forEach((dot, i) => dot.addEventListener('click', () => goTo(i)));
+
+    root.setAttribute('tabindex', '0');
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') goTo(activeIndex + 1);
+      if (e.key === 'ArrowLeft') goTo(activeIndex - 1);
+    });
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActive(slideEls.indexOf(entry.target as HTMLElement));
+          }
+        });
+      },
+      { root: track, threshold: 0.6 },
+    );
+    slideEls.forEach((slide) => io.observe(slide));
+  });
+</script>

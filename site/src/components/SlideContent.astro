@@ -1,0 +1,157 @@
+---
+import type { Slide } from '../data/slides';
+
+interface Props {
+  slide: Slide;
+}
+
+const { slide } = Astro.props;
+---
+
+{slide.eyebrow && <p class="eyebrow">{slide.eyebrow}</p>}
+<h2>{slide.title}</h2>
+{slide.intro && <p class="intro">{slide.intro}</p>}
+
+{
+  slide.kind === 'bullets' && slide.items.length > 0 && (
+    <ul class="bullets">
+      {slide.items.map((item) => (
+        <li>
+          {item.lead && <strong>{item.lead}:</strong>} {item.body}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  slide.kind === 'table' && (
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            {slide.columns.map((col) => (
+              <th scope="col">{col}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {slide.rows.map((row) => (
+            <tr>
+              {row.map((cell) => (
+                <td>{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+{
+  slide.kind === 'two-lists' && (
+    <div class="two-lists">
+      {slide.lists.map((group) => (
+        <div class="list-group">
+          <h3>{group.label}</h3>
+          <ul class="bullets plain">
+            {group.items.map((entry) => (
+              <li>{entry}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+{slide.outro && <p class="outro">{slide.outro}</p>}
+
+<style>
+  .eyebrow {
+    margin: 0 0 0.75rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--deck-muted);
+  }
+
+  h2 {
+    margin: 0 0 0.75rem;
+    color: var(--deck-title);
+    font-size: 1.4rem;
+  }
+
+  .intro {
+    margin: 0 0 1rem;
+    color: var(--deck-text);
+  }
+
+  .bullets {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  .bullets.plain {
+    padding-left: 1.1rem;
+  }
+
+  .bullets li {
+    margin: 0 0 0.6rem;
+    line-height: 1.5;
+  }
+
+  .bullets strong {
+    color: var(--deck-title);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.4rem 0.6rem 0.4rem 0;
+    border-bottom: 1px solid rgba(233, 243, 236, 0.15);
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--deck-title);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .two-lists {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .list-group h3 {
+    margin: 0 0 0.5rem;
+    color: var(--deck-title);
+    font-size: 1rem;
+  }
+
+  .outro {
+    margin: 1rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(233, 243, 236, 0.15);
+    color: var(--deck-title);
+    font-style: italic;
+  }
+
+  @media (min-width: 640px) {
+    .two-lists {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

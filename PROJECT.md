@@ -486,23 +486,19 @@ included) can reach the page.
 
 Future work, ordered roughly by likely value:
 
-- **Refresh the homepage embedded presentation.** The homepage embeds a
-  Gamma.app deck (`https://gamma.app/embed/np5mo1gds3scgsy`) via an iframe in
-  `site/src/pages/index.astro`. Review and update the deck so it reflects the
-  latest work: Food Network re-added (browser-header fetch past its WAF), the
-  discovery relevance floor + `--auto-save`, the changelog-freshness pre-push
-  hook, and the "Recipe Finder Got Picky" article. The deck content lives on
-  Gamma (edited there, not in the repo); if a refresh yields a new embed URL,
-  update the iframe `src` in `index.astro` to match.
-- **Replace the Gamma embed with a slideshow we build here.** Stand up a
-  self-hosted slideshow on the homepage instead of the external Gamma iframe: a
-  content-driven Astro component (slides authored in-repo, e.g. a `slides` data
-  file or a small content collection) rendered in `site/src/pages/index.astro`
-  in place of the `<iframe>`. Wins: no third-party dependency or external
-  tracking, fully on-brand (the deep-green / Georgia aesthetic of the recipe
-  cards), faster load, and slides versioned in git. Supersedes the
-  refresh-the-Gamma-deck item above once it lands (refreshing then becomes
-  editing slide content in the repo).
+- ✅ **Self-hosted homepage slideshow.** Shipped. Replaced the external Gamma
+  iframe in `site/src/pages/index.astro` with an in-repo `<Slideshow />`
+  component: all 12 slides live as typed data in `site/src/data/slides.ts`
+  (a `bullets | table | two-lists` discriminated union, not a content
+  collection — fixed, hand-maintained, non-editorial data), rendered by
+  `site/src/components/Slideshow.astro` + `SlideContent.astro`. Styled to
+  match the deep-green/Georgia recipe-card brand; CSS scroll-snap gives
+  touch/trackpad swipe with zero JS, a small vanilla `<script>` handles
+  prev/next, dot navigation, and keyboard arrows, `IntersectionObserver`
+  keeps the active dot and a live-region announcement in sync,
+  `prefers-reduced-motion` disables the smooth-scroll animation. No
+  third-party dependency, no external tracking, content versioned in git —
+  refreshing the deck is now "edit `slides.ts` and push."
 
 - ✅ **Menu-development planner CLI (`pnpm menu`).** Shipped. The `/planner`
   workspace runs a voice/text session naming the week's ingredient focus →

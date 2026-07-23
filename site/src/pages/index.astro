@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Slideshow from '../components/Slideshow.astro';
 
 const isPublished = (entry: { data: { published: boolean } }) => entry.data.published;
 const byDateDesc = (a: { data: { date: Date } }, b: { data: { date: Date } }) =>
@@ -19,12 +20,7 @@ const research = (await getCollection('research', isPublished)).sort(byDateDesc)
   <p>Articles, recipes, and research on healthy home cooking.</p>
 
   <section>
-    <iframe
-      src="https://gamma.app/embed/np5mo1gds3scgsy"
-      style="width: 100%; max-width: 700px; height: 450px; border: 0;"
-      allow="fullscreen"
-      title="Healthy Cooking"
-      loading="lazy"></iframe>
+    <Slideshow />
   </section>
 
   {
