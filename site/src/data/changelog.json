@@ -2,6 +2,15 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-07-23",
+      "entries": [
+        {
+          "hash": "2147829",
+          "subject": "Add household dietary profile doc for menu planning"
+        }
+      ]
+    },
+    {
       "date": "2026-06-30",
       "entries": [
         {
