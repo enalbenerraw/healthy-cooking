@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
-import type { IncomingMessage } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { test } from 'node:test';
 import type { MealRow, ParsedMeal } from '@healthy-cooking/shared';
 import type { PreparedLog } from 'tracker/log-core';
-import { authorized, handleCommit, handlePrepare, type ServerDeps } from './server.js';
+import {
+  applyCors,
+  authorized,
+  handleCommit,
+  handleDigest,
+  handleDiscover,
+  handlePrepare,
+  handleToday,
+  type ServerDeps,
+} from './server.js';
 
 function row(over: Partial<MealRow> = {}): MealRow {
   return {
@@ -41,6 +50,19 @@ function prepared(over: Partial<PreparedLog> = {}): PreparedLog {
 const fakeDeps = (over: Partial<ServerDeps> = {}): ServerDeps => ({
   prepare: async () => prepared(),
   commit: async (rows) => ({ rowsAppended: rows.length, spreadsheetId: 'sheet123', tab: 'Log' }),
+  today: async () => ({ rows: [row()], text: 'lunch: 105 kcal' }),
+  digest: async (weekStamp) => ({
+    digest: {
+      weekStamp,
+      days: [],
+      daysLogged: 0,
+      weekTotals: { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, itemCount: 0, missingNutrition: 0 },
+      averages: { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0 },
+      kcalByMeal: { breakfast: 0, lunch: 0, dinner: 0, snack: 0 },
+    },
+    markdown: `# Weekly digest — ${weekStamp}`,
+  }),
+  discover: async () => ({ kept: [], dropped: [], urlsVisited: 0, extracted: 0, usedWeb: false }),
   ...over,
 });
 
@@ -119,4 +141,105 @@ test('handleCommit honors test:true to route at the test sheet', async () => {
     }),
   );
   assert.equal(sawTest, true);
+});
+
+test('handleToday reads today\'s summary and honors test', async () => {
+  let sawTest: boolean | undefined;
+  const res = await handleToday(
+    { test: 'true' },
+    fakeDeps({
+      today: async (test) => {
+        sawTest = test;
+        return { rows: [row()], text: 'lunch: 105 kcal' };
+      },
+    }),
+  );
+  assert.equal(res.status, 200);
+  assert.equal(sawTest, true);
+  assert.match((res.body as { text: string }).text, /105 kcal/);
+});
+
+test('handleToday defaults to the live sheet when test is omitted', async () => {
+  let sawTest: boolean | undefined;
+  await handleToday({}, fakeDeps({ today: async (test) => ((sawTest = test), { rows: [], text: '' }) }));
+  assert.equal(sawTest, false);
+});
+
+test('handleDigest defaults to the current ISO week and rejects a malformed one', async () => {
+  let sawWeek: string | undefined;
+  const res = await handleDigest(
+    {},
+    fakeDeps({
+      digest: async (weekStamp, test) => (
+        (sawWeek = weekStamp), { digest: { weekStamp } as never, markdown: `# ${weekStamp}` }
+      ),
+    }),
+  );
+  assert.equal(res.status, 200);
+  assert.match(sawWeek!, /^\d{4}-W\d{2}$/);
+
+  const bad = await handleDigest({ week: 'not-a-week' }, fakeDeps());
+  assert.equal(bad.status, 400);
+});
+
+test('handleDigest passes an explicit week through and honors test', async () => {
+  let sawWeek: string | undefined;
+  let sawTest: boolean | undefined;
+  const res = await handleDigest(
+    { week: '2026-W24', test: 'true' },
+    fakeDeps({
+      digest: async (weekStamp, test) => {
+        sawWeek = weekStamp;
+        sawTest = test;
+        return { digest: { weekStamp } as never, markdown: `# ${weekStamp}` };
+      },
+    }),
+  );
+  assert.equal(res.status, 200);
+  assert.equal(sawWeek, '2026-W24');
+  assert.equal(sawTest, true);
+});
+
+test('handleDiscover rejects a missing/empty ingredients list', async () => {
+  for (const body of [undefined, {}, { ingredients: [] }, { ingredients: 'salmon' }]) {
+    const res = await handleDiscover(body, fakeDeps());
+    assert.equal(res.status, 400);
+  }
+});
+
+test('handleDiscover passes the input through and returns the ranking result', async () => {
+  let sawInput: unknown;
+  const res = await handleDiscover(
+    { ingredients: ['salmon', 'lemon'], web: true },
+    fakeDeps({
+      discover: async (input) => {
+        sawInput = input;
+        return { kept: [], dropped: [], urlsVisited: 3, extracted: 2, usedWeb: true };
+      },
+    }),
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(sawInput, { ingredients: ['salmon', 'lemon'], web: true });
+  assert.equal((res.body as { usedWeb: boolean }).usedWeb, true);
+});
+
+function fakeResponse(): ServerResponse & { headers: Record<string, string> } {
+  const headers: Record<string, string> = {};
+  return {
+    headers,
+    setHeader(name: string, value: string) {
+      headers[name.toLowerCase()] = value;
+    },
+  } as unknown as ServerResponse & { headers: Record<string, string> };
+}
+
+test('applyCors reflects an allowed origin and rejects an unknown one', () => {
+  const allowed = fakeResponse();
+  applyCors({ headers: { origin: 'https://thedigitalwell.com' } } as IncomingMessage, allowed);
+  assert.equal(allowed.headers['access-control-allow-origin'], 'https://thedigitalwell.com');
+  assert.equal(allowed.headers['vary'], 'Origin');
+
+  const unknown = fakeResponse();
+  applyCors({ headers: { origin: 'https://evil.example' } } as IncomingMessage, unknown);
+  assert.equal(unknown.headers['access-control-allow-origin'], undefined);
 });

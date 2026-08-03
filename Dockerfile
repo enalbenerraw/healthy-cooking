@@ -1,5 +1,6 @@
-# Container for the voice-log endpoint (endpoint/ workspace), built from the
-# repo root so it can pull in its workspace deps (tracker, packages/shared).
+# Container for the healthy-cooking API (endpoint/ workspace: voice-log,
+# /today, /digest, /discover), built from the repo root so it can pull in its
+# workspace deps (tracker, discovery, planner, packages/shared).
 # Deploy with: gcloud run deploy voice-log --source . --region <region> ...
 # See docs/voice-endpoint.md for the full runbook.
 
@@ -22,15 +23,18 @@ COPY planner/package.json planner/
 COPY endpoint/package.json endpoint/
 COPY packages/shared/package.json packages/shared/
 
-# 2. Install only the endpoint and what it depends on (tracker + shared). The
-#    site's native builders (sharp/esbuild/workerd) are never selected, so the
-#    image stays lean and the build can't break on a sharp postinstall.
+# 2. Install only the endpoint and what it depends on (tracker, discovery,
+#    planner, shared). The site's native builders (sharp/esbuild/workerd) are
+#    never selected, so the image stays lean and the build can't break on a
+#    sharp postinstall.
 RUN pnpm install --filter endpoint... --frozen-lockfile
 
 # 3. Copy the sources actually run (endpoint + its workspace deps). tsx executes
 #    the TypeScript directly — no compile step.
 COPY packages/shared packages/shared
 COPY tracker tracker
+COPY discovery discovery
+COPY planner planner
 COPY endpoint endpoint
 
 # 4. The recipe library, so "log my lentil bowl" by voice resolves to the

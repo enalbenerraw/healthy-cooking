@@ -116,8 +116,32 @@ to files that changed in the push. See `docs/discovery.md` ("Provenance
 check"). The homepage's Gamma iframe is also gone — replaced with a
 self-hosted, in-repo `<Slideshow />` (`site/src/data/slides.ts`,
 `site/src/components/`).
-Remaining candidates: making the discovery UI public via a Node backend,
-and per-user favorite-sites.
+**Mobile/desktop app-shell Phase 1 is live** ✅ — the Cloud Run service
+(`endpoint/`, formerly voice-log-only) is widened into a general API: `GET
+/today` (`summarizeDay`), `GET /digest` (`weeklyDigest` + `planner`'s
+`computeTargets`), and `POST /discover` (`runDiscover`) join the existing
+`/prepare`/`/commit`, all thin skins over the same callable cores, all
+Bearer-gated. CORS (`ALLOWED_ORIGINS` in `endpoint/src/server.ts`) allows
+browser calls from `thedigitalwell.com` and `localhost:4321`, since the next
+phases are browser clients rather than the iOS Shortcut. `endpoint/`
+now depends on `planner` and `discovery` (no cycle: neither depends on
+`endpoint`); the `Dockerfile` copies both into the image. See
+`docs/voice-endpoint.md`.
+**Phase 2 is live** ✅ — four static, prerendered pages (`/app`, `/app/log`,
+`/app/today`, `/app/discover`) are pure browser clients of that API: no Node,
+no local Keychain, just `fetch()`, so unlike the dev-only `/discover` page
+these ship to production and work on any phone or desktop browser. The client
+(`site/src/scripts/api.ts`) holds the API base URL + bearer token in
+`localStorage` and defines its own local response types rather than importing
+from `tracker`/`discovery`, keeping the browser bundle isolated from
+Node-only code (confirmed via `pnpm --filter site build`: the client chunk is
+~1.4 kB). `/app/log` mirrors the CLI's review-then-commit flow (no inline
+edit, same as the iOS Shortcut); `/app/today` renders the same formatted text
+as the CLI's `--today`/digest output rather than re-implementing the layout;
+`/app/discover` mirrors the dev-only page's form against the deployed API.
+See `docs/app.md`.
+Remaining: **Phase 3** — a PWA manifest so the site installs to a phone's
+home screen; per-user favorite-sites remains open separately.
 
 ## Working with the site
 

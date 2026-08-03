@@ -1,0 +1,123 @@
+---
+// /app landing + settings. Static (prerendered) — everything here is a
+// browser fetch() to the deployed healthy-cooking API (endpoint/, Cloud
+// Run), so unlike the local-dev-only /discover page this ships in
+// production. See docs/app.md.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/app.css';
+---
+
+<BaseLayout
+  title="App · Blane Warrene's Healthy Cooking"
+  description="Log meals, check today's or this week's totals, and discover recipes from your phone or desktop."
+>
+  <h1>App</h1>
+  <p class="app-lead">
+    Log meals, check today's or this week's totals, and discover recipes — from
+    a phone or a laptop, against the same Google Sheet the CLI writes to. This
+    connects to a small API you run separately (see
+    <code>docs/voice-endpoint.md</code>); nothing here works until it's set up
+    below.
+  </p>
+
+  <div class="app-card">
+    <h2>Connection</h2>
+    <form class="app-form" id="settings-form">
+      <label>
+        API base URL
+        <input
+          type="text"
+          id="base-url"
+          placeholder="https://voice-log-xxxxxxxx.run.app"
+          autocomplete="off"
+        />
+      </label>
+      <label>
+        Access token
+        <input type="password" id="token" autocomplete="off" />
+      </label>
+      <div class="app-actions">
+        <button type="submit" class="app-button">Save</button>
+        <button type="button" class="app-button secondary" id="test-connection">
+          Test connection
+        </button>
+        <button type="button" class="app-button secondary" id="clear-settings">Clear</button>
+      </div>
+      <p class="app-status" id="settings-status"></p>
+    </form>
+    <p class="app-hint">
+      Stored only in this browser's local storage — never sent anywhere except
+      as the <code>Authorization</code> header on API calls. Clearing it (or
+      clearing browser data) removes it completely.
+    </p>
+  </div>
+
+  <ul class="app-links">
+    <li>
+      <a href="/app/log">
+        <strong>Log a meal →</strong>
+        <span>Dictate or type what you ate; review before it's recorded.</span>
+      </a>
+    </li>
+    <li>
+      <a href="/app/today">
+        <strong>Today / this week →</strong>
+        <span>Totals vs. target, and a weekly digest.</span>
+      </a>
+    </li>
+    <li>
+      <a href="/app/discover">
+        <strong>Discover recipes →</strong>
+        <span>Rank recipes from favorite sites by ingredient coverage.</span>
+      </a>
+    </li>
+  </ul>
+</BaseLayout>
+
+<script>
+  import { checkConnection, clearSettings, loadSettings, saveSettings } from '../../scripts/api';
+
+  const baseUrlInput = document.getElementById('base-url') as HTMLInputElement;
+  const tokenInput = document.getElementById('token') as HTMLInputElement;
+  const status = document.getElementById('settings-status')!;
+  const form = document.getElementById('settings-form') as HTMLFormElement;
+  const testButton = document.getElementById('test-connection') as HTMLButtonElement;
+  const clearButton = document.getElementById('clear-settings') as HTMLButtonElement;
+
+  const existing = loadSettings();
+  if (existing) {
+    baseUrlInput.value = existing.baseUrl;
+    tokenInput.value = existing.token;
+    status.textContent = 'Connection saved.';
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const baseUrl = baseUrlInput.value.trim();
+    const token = tokenInput.value.trim();
+    if (!baseUrl || !token) {
+      status.textContent = 'Both fields are required.';
+      return;
+    }
+    saveSettings({ baseUrl, token });
+    status.textContent = 'Saved.';
+  });
+
+  testButton.addEventListener('click', async () => {
+    const baseUrl = baseUrlInput.value.trim();
+    if (!baseUrl) {
+      status.textContent = 'Enter a base URL first.';
+      return;
+    }
+    status.textContent = 'Testing…';
+    const ok = await checkConnection(baseUrl);
+    status.textContent = ok ? '✅ Reachable.' : '⚠️ Could not reach that URL.';
+  });
+
+  clearButton.addEventListener('click', () => {
+    clearSettings();
+    baseUrlInput.value = '';
+    tokenInput.value = '';
+    status.textContent = 'Cleared.';
+  });
+</script>

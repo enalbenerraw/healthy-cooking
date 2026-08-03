@@ -1,0 +1,162 @@
+---
+// Browser client for recipe discovery — POST /discover on the deployed API.
+// This is the production sibling of the local-dev-only /discover page: that
+// one runs the pipeline in-process (Node, local keys, DEV-gated); this one is
+// a static page that calls the already-deployed Cloud Run API, so it ships
+// to production. Results link out to the source — facts only, no reproduced
+// method, same posture as the rest of discovery.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/app.css';
+---
+
+<BaseLayout
+  title="Discover recipes · Blane Warrene's Healthy Cooking"
+  description="Rank recipes from favorite sites by ingredient coverage, from your phone or desktop."
+>
+  <h1>Discover recipes</h1>
+  <p class="app-lead">
+    Rank recipes from favorite sites (and optionally a targeted web search) by
+    how well they cover your ingredients. Results link out to the source —
+    facts only, no reproduced method.
+  </p>
+
+  <div class="app-notice" id="gate">
+    No API connection saved yet. <a href="/app">Set one up →</a>
+  </div>
+
+  <div id="tool" hidden>
+    <form class="app-form" id="discover-form">
+      <label>
+        Ingredients <span class="app-req">(required, comma-separated)</span>
+        <input type="text" id="ingredients" placeholder="salmon, lemon, dill" required />
+      </label>
+
+      <label>
+        Proteins to require <span class="app-hint">(optional — drops candidates with none)</span>
+        <input type="text" id="proteins" placeholder="chicken, shrimp, tofu" />
+      </label>
+
+      <div class="row">
+        <label>
+          Dish type
+          <select id="dish-type">
+            <option value="">Any</option>
+            <option value="main">Main</option>
+            <option value="side">Side</option>
+          </select>
+        </label>
+        <label>
+          Limit <span class="app-hint">(URLs per source)</span>
+          <input type="number" id="limit" value="10" min="1" max="25" />
+        </label>
+      </div>
+
+      <label>
+        Restrict to one site <span class="app-hint">(optional, e.g. seriouseats.com)</span>
+        <input type="text" id="site" placeholder="seriouseats.com" />
+      </label>
+
+      <label class="checkbox">
+        <input type="checkbox" id="web" />
+        Add a targeted web search ahead of the favorites crawl
+        <span class="app-hint">(~$0.01/search; ignored when a site is set)</span>
+      </label>
+
+      <div class="app-actions">
+        <button type="submit" class="app-button" id="discover-button">Discover</button>
+      </div>
+    </form>
+
+    <div id="feedback"></div>
+    <div id="results" class="app-results"></div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { ApiError, discover, loadSettings, type RankedCandidate } from '../../scripts/api';
+
+  const gate = document.getElementById('gate')!;
+  const tool = document.getElementById('tool')!;
+  if (loadSettings()) {
+    gate.hidden = true;
+    tool.hidden = false;
+  }
+
+  const form = document.getElementById('discover-form') as HTMLFormElement;
+  const ingredientsInput = document.getElementById('ingredients') as HTMLInputElement;
+  const proteinsInput = document.getElementById('proteins') as HTMLInputElement;
+  const dishTypeSelect = document.getElementById('dish-type') as HTMLSelectElement;
+  const limitInput = document.getElementById('limit') as HTMLInputElement;
+  const siteInput = document.getElementById('site') as HTMLInputElement;
+  const webCheckbox = document.getElementById('web') as HTMLInputElement;
+  const button = document.getElementById('discover-button') as HTMLButtonElement;
+  const feedback = document.getElementById('feedback')!;
+  const results = document.getElementById('results')!;
+
+  const splitList = (value: string): string[] =>
+    value
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const pct = (n: number): string => `${Math.round(n * 100)}%`;
+
+  function renderCandidate(r: RankedCandidate): string {
+    const c = r.candidate;
+    const metaParts = [
+      c.sourceHost,
+      c.author,
+      `${pct(r.coverage)} coverage`,
+      `${c.ingredients.length} ingredients`,
+    ];
+    if (r.proteinsDetected.length > 0) metaParts.push(`protein: ${r.proteinsDetected.join(', ')}`);
+    if (r.dishTypeMatch !== 'unknown') metaParts.push(`dish: ${r.dishTypeMatch}`);
+    return `<li>
+      <a href="${c.url}" target="_blank" rel="noopener noreferrer">${c.title}</a>
+      <p class="meta">${metaParts.filter(Boolean).join(' · ')}</p>
+      ${r.matchedIngredients.length > 0 ? `<p class="matched">Matched: ${r.matchedIngredients.join(', ')}</p>` : ''}
+      ${c.description ? `<p class="summary">${c.description}</p>` : ''}
+    </li>`;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    feedback.innerHTML = '';
+    results.innerHTML = '';
+
+    const ingredients = splitList(ingredientsInput.value);
+    if (ingredients.length === 0) {
+      feedback.innerHTML = '<p class="app-error">Enter at least one ingredient.</p>';
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'Discovering…';
+    try {
+      const res = await discover({
+        ingredients,
+        proteins: proteinsInput.value ? splitList(proteinsInput.value) : undefined,
+        dishType: dishTypeSelect.value === 'main' || dishTypeSelect.value === 'side'
+          ? dishTypeSelect.value
+          : undefined,
+        site: siteInput.value.trim() || undefined,
+        web: webCheckbox.checked,
+        limit: Number(limitInput.value) || undefined,
+      });
+
+      const metaLine = `<p class="meta">${res.kept.length} ranked · ${res.urlsVisited} URL(s) visited · ${res.extracted} recipe(s) extracted${res.usedWeb ? ' · web search used' : ''}${res.dropped.length > 0 ? ` · ${res.dropped.length} dropped` : ''}</p>`;
+
+      results.innerHTML =
+        res.kept.length === 0
+          ? `${metaLine}<p>No matches. Try fewer or broader ingredients, or enable web search.</p>`
+          : `${metaLine}<ul class="index">${res.kept.map(renderCandidate).join('')}</ul>`;
+    } catch (err) {
+      feedback.innerHTML = `<p class="app-error">${
+        err instanceof ApiError ? err.message : 'Something went wrong running discovery.'
+      }</p>`;
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Discover';
+    }
+  });
+</script>

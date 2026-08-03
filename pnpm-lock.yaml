@@ -78,6 +78,12 @@ importers:
       '@healthy-cooking/shared':
         specifier: workspace:*
         version: link:../packages/shared
+      discovery:
+        specifier: workspace:*
+        version: link:../discovery
+      planner:
+        specifier: workspace:*
+        version: link:../planner
       tracker:
         specifier: workspace:*
         version: link:../tracker

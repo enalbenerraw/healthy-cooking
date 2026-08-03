@@ -1,0 +1,166 @@
+---
+// Log a meal from a browser: dictate (mobile keyboard mic) or type, review
+// the parsed rows, then commit. Mirrors the CLI's [y/n] review step (no
+// inline edit in v1 — same limitation as the iOS Shortcut; re-type to fix a
+// misparse). Static (prerendered); all work happens client-side against the
+// deployed API.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/app.css';
+---
+
+<BaseLayout title="Log a meal · Blane Warrene's Healthy Cooking">
+  <h1>Log a meal</h1>
+  <p class="app-lead">
+    Type what you ate (or tap the mic on your keyboard to dictate), review the
+    parsed nutrition, then log it.
+  </p>
+
+  <div class="app-notice" id="gate">
+    No API connection saved yet. <a href="/app">Set one up →</a>
+  </div>
+
+  <div class="app-card" id="tool" hidden>
+    <form class="app-form" id="prepare-form">
+      <label>
+        What did you eat?
+        <textarea
+          id="transcript"
+          placeholder="two eggs and a banana, or 'I had my lentil bowl and an apple'"
+          required
+        ></textarea>
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" id="test-toggle" />
+        Log to the test sheet
+        <span class="app-hint">(for trying this out without touching the real log)</span>
+      </label>
+      <div class="app-actions">
+        <button type="submit" class="app-button" id="prepare-button">Prepare</button>
+      </div>
+    </form>
+
+    <div id="feedback"></div>
+
+    <div id="result" hidden>
+      <h2>Review</h2>
+      <p id="summary"></p>
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>kcal</th>
+            <th>Protein</th>
+          </tr>
+        </thead>
+        <tbody id="rows-body"></tbody>
+      </table>
+      <div class="app-actions">
+        <button type="button" class="app-button" id="commit-button">Log it</button>
+        <button type="button" class="app-button secondary" id="discard-button">Discard</button>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import {
+    ApiError,
+    commitLog,
+    loadSettings,
+    prepareLog,
+    type ApiMealRow,
+  } from '../../scripts/api';
+
+  const gate = document.getElementById('gate')!;
+  const tool = document.getElementById('tool')!;
+  if (loadSettings()) {
+    gate.hidden = true;
+    tool.hidden = false;
+  }
+
+  const form = document.getElementById('prepare-form') as HTMLFormElement;
+  const transcriptInput = document.getElementById('transcript') as HTMLTextAreaElement;
+  const testToggle = document.getElementById('test-toggle') as HTMLInputElement;
+  const prepareButton = document.getElementById('prepare-button') as HTMLButtonElement;
+  const feedback = document.getElementById('feedback')!;
+  const result = document.getElementById('result')!;
+  const summaryEl = document.getElementById('summary')!;
+  const rowsBody = document.getElementById('rows-body')!;
+  const commitButton = document.getElementById('commit-button') as HTMLButtonElement;
+  const discardButton = document.getElementById('discard-button') as HTMLButtonElement;
+
+  let preparedRows: ApiMealRow[] = [];
+
+  function showError(message: string): void {
+    feedback.innerHTML = `<p class="app-error">${message}</p>`;
+  }
+
+  function showSuccess(message: string): void {
+    feedback.innerHTML = `<p class="app-success">${message}</p>`;
+  }
+
+  function renderRows(rows: ApiMealRow[]): void {
+    rowsBody.innerHTML = rows
+      .map((row) => {
+        const missed = row.kcal === null;
+        return `<tr class="${missed ? 'miss' : ''}">
+          <td>${row.item}${missed ? ' ⚠️' : ''}</td>
+          <td>${row.qty} ${row.unit}</td>
+          <td>${row.kcal ?? '—'}</td>
+          <td>${row.protein_g ?? '—'}</td>
+        </tr>`;
+      })
+      .join('');
+  }
+
+  function resetToForm(): void {
+    result.hidden = true;
+    form.hidden = false;
+    preparedRows = [];
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    feedback.innerHTML = '';
+    const transcript = transcriptInput.value.trim();
+    if (!transcript) return;
+
+    prepareButton.disabled = true;
+    prepareButton.textContent = 'Preparing…';
+    try {
+      const prepared = await prepareLog(transcript);
+      preparedRows = prepared.rows;
+      summaryEl.textContent = prepared.summary;
+      renderRows(prepared.rows);
+      result.hidden = false;
+      form.hidden = true;
+    } catch (err) {
+      showError(err instanceof ApiError ? err.message : 'Something went wrong preparing that.');
+    } finally {
+      prepareButton.disabled = false;
+      prepareButton.textContent = 'Prepare';
+    }
+  });
+
+  commitButton.addEventListener('click', async () => {
+    commitButton.disabled = true;
+    commitButton.textContent = 'Logging…';
+    try {
+      const res = await commitLog(preparedRows, testToggle.checked);
+      showSuccess(`✅ Logged ${res.rowsAppended} row(s) to ${res.target}.`);
+      transcriptInput.value = '';
+      resetToForm();
+    } catch (err) {
+      showError(err instanceof ApiError ? err.message : 'Something went wrong logging that.');
+    } finally {
+      commitButton.disabled = false;
+      commitButton.textContent = 'Log it';
+    }
+  });
+
+  discardButton.addEventListener('click', () => {
+    feedback.innerHTML = '';
+    resetToForm();
+  });
+</script>

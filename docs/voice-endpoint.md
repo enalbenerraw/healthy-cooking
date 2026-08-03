@@ -1,13 +1,30 @@
-# Voice-log endpoint (iPhone → Cloud Run → Sheet)
+# The healthy-cooking API (Cloud Run)
+
+A small HTTP service on Google Cloud Run that's a thin network skin over the
+tracker/discovery/planner callable cores — no logging, summarizing, or
+discovery logic lives in the endpoint itself. It backs two clients: the
+original iPhone voice-log Shortcut (below), and the site's `/app` pages
+(browser calls, CORS-gated — see "Widened API" below).
+
+Lives in the `endpoint/` workspace (`endpoint/src/server.ts`).
+
+**Live URL:** `https://voice-log-<project-number>.us-central1.run.app` (Cloud Run
+service `voice-log`, project `project-768f45c5-fd2e-46eb-8d3`, region
+`us-central1`). Redeploy with the same `gcloud run deploy voice-log --source .`
+command in "Deploy to Cloud Run" below — it carries forward the existing env
+vars/secrets/service-account config, so no flags need to change for a normal
+code update. `SHEETS_ID` and `SHEETS_ID_TEST` are both set as plain env vars
+on the service (the latter added when the API was widened past voice-only —
+see "Widened API" above), so `?test=true` / `"test": true` work against the
+live deployment, not just locally.
+
+## Voice logging (iPhone → Cloud Run → Sheet)
 
 Log a meal by voice from your phone when the laptop isn't open. An iOS Shortcut
-dictates a sentence, POSTs the transcript to a small HTTP service on Google
-Cloud Run, and the service reuses the tracker's callable cores
-(`prepareLog` + `appendRows`) to parse it, look up USDA nutrition, and append a
-row to the same Google Sheet the CLI writes to.
-
-It is a thin network skin over `tracker/` — no new logging logic. Lives in the
-`endpoint/` workspace (`endpoint/src/server.ts`).
+dictates a sentence, POSTs the transcript to the service, and the service
+reuses the tracker's callable cores (`prepareLog` + `appendRows`) to parse it,
+look up USDA nutrition, and append a row to the same Google Sheet the CLI
+writes to.
 
 ## How it works
 
@@ -33,13 +50,54 @@ cleanly.
 
 ### Routes
 
-| Method | Path       | Auth   | Body                          | Returns |
-|--------|------------|--------|-------------------------------|---------|
-| GET    | `/`        | none   | —                             | `{ ok, service }` (health check) |
-| POST   | `/prepare` | Bearer | `{ "transcript": "..." }`     | `{ rows, misses, summary }` |
-| POST   | `/commit`  | Bearer | `{ "rows": [...], "test"?: bool }` | `{ ok, rowsAppended, sheet, tab, target }` |
+| Method | Path        | Auth   | Body / query                             | Returns |
+|--------|-------------|--------|-------------------------------------------|---------|
+| GET    | `/`         | none   | —                                          | `{ ok, service }` (health check) |
+| POST   | `/prepare`  | Bearer | `{ "transcript": "..." }`                  | `{ rows, misses, summary }` |
+| POST   | `/commit`   | Bearer | `{ "rows": [...], "test"?: bool }`          | `{ ok, rowsAppended, sheet, tab, target }` |
+| GET    | `/today`    | Bearer | `?test=true` (optional)                    | `{ rows, text }` |
+| GET    | `/digest`   | Bearer | `?week=YYYY-Www&test=true` (both optional) | `{ digest, markdown }` |
+| POST   | `/discover` | Bearer | `DiscoverInput` (see `discovery/discover-core.ts`) | `DiscoverResult` |
 
-`null` nutrients (FDC misses) are surfaced in `summary`, never fabricated.
+`null` nutrients (FDC misses) are surfaced in `summary`/`text`, never fabricated.
+`/today` and `/digest` are read-only. `/discover` never writes to the inbox —
+saving a candidate is still a separate step (`pnpm discover:normalize`, or a
+future `/app` "save" action).
+
+## Widened API: /today, /digest, /discover
+
+These three routes exist so the site's `/app` pages (Phase 2 of the
+architecture) can read today's log, read a weekly digest, and run recipe
+discovery — the same three things the CLI and MCP tools already do — from a
+browser on any device, not just the CLI's machine.
+
+- **`GET /today`** — thin skin over `tracker/log-core`'s `summarizeDay`.
+- **`GET /digest`** — thin skin over `tracker/digest`'s `weeklyDigest` +
+  `planner/targets`'s `computeTargets(profile)`. `week` defaults to the
+  current ISO week (`YYYY-Www`); a malformed value 400s before touching the
+  Sheet.
+- **`POST /discover`** — thin skin over `discovery/discover-core`'s
+  `runDiscover`. Progress lines are dropped (the caller gets the final
+  `DiscoverResult` only); this is the same trade-off the dev-only
+  `/discover` Astro page already makes. A `web: true` search run can take
+  tens of seconds — the Cloud Run request timeout must stay comfortably
+  above that (default 300s is fine; don't lower it).
+
+### CORS
+
+Browser calls from the site's `/app` pages are cross-origin (the pages are
+served by Cloudflare, the API by Cloud Run), so the service reflects an
+allow-list of origins via `applyCors` in `server.ts`:
+
+```
+https://thedigitalwell.com
+http://localhost:4321   # pnpm dev
+```
+
+The iOS Shortcut and `curl` aren't browsers, so CORS never applies to them —
+only fetches made from inside a page are subject to it. Add an origin to
+`ALLOWED_ORIGINS` in `server.ts` before pointing a new client at the API from
+a browser context.
 
 ## Run it locally
 
@@ -166,10 +224,19 @@ Trigger it with "Hey Siri, log a meal."
 - The bearer token is the only gate (ingress is public). Use a long random one
   (`openssl rand -hex 32`) and treat it like a password; rotate by adding a new
   `log-endpoint-token` secret version and redeploying.
+- CORS (`ALLOWED_ORIGINS` in `server.ts`) restricts which *browser* origins can
+  call the API — it is not an auth mechanism, and doesn't apply to the iOS
+  Shortcut or `curl`. The bearer token is still the only real gate.
+- The `/app` pages store the token in the browser's `localStorage`, which is
+  an accepted v1 trade-off for a single-user tool (see the architecture
+  review). A stricter v2 replaces it with Cloudflare Access in front of both
+  `thedigitalwell.com/app/*` and the Cloud Run URL — no token in the browser
+  at all.
 - Body size is capped (256 KB) and `/commit` rejects rows missing `timestamp` /
   `meal_type` / `item`, so a malformed call can't write junk.
 - Cost is negligible: Cloud Run scales to zero; per-log cost is ~a fraction of a
-  cent (one Haiku parse + free FDC lookups).
+  cent (one Haiku parse + free FDC lookups). A `/discover` call with `web: true`
+  costs ~$0.01/search (Anthropic web search), same as the CLI's `--web` flag.
 
 ## Recipe-by-voice
 
@@ -185,4 +252,9 @@ them up.
 
 - **No edit step.** The phone flow is review-then-commit (yes/no), not the CLI's
   `[y/n/edit]`. Re-dictate to correct a misparse.
-```
+- **`/discover` has no save step.** It returns ranked candidates only; saving
+  one to the inbox is still `pnpm discover ... --save` or the MCP tool.
+- **No PWA manifest yet.** The `/app` pages (see `docs/app.md`) work in any
+  mobile/desktop browser but don't install to a home screen yet — that's
+  Phase 3 of the mobile/desktop architecture.
+

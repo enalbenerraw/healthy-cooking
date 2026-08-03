@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@healthy-cooking/shared": "workspace:*",
+    "discovery": "workspace:*",
+    "planner": "workspace:*",
     "tracker": "workspace:*"
   },
   "devDependencies": {

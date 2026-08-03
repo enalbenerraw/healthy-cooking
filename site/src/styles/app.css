@@ -1,0 +1,248 @@
+/* Shared primitives for the /app pages (log, today, discover, settings).
+   Global (not component-scoped) so the four pages share one set of classes
+   instead of duplicating the same rules four times. */
+
+.app-lead {
+  color: var(--color-muted);
+  margin: 0 0 1.5rem;
+}
+
+.app-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-tabs button {
+  padding: 0.5rem 0.9rem;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.app-tabs button[aria-selected='true'] {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
+.app-panel[hidden] {
+  display: none;
+}
+
+.app-card {
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.app-card + .app-card {
+  margin-top: 1.25rem;
+}
+
+.app-links {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-links a {
+  display: block;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  text-decoration: none;
+  color: var(--color-fg);
+}
+
+.app-links a:hover {
+  border-color: var(--color-accent);
+}
+
+.app-links strong {
+  display: block;
+  color: var(--color-accent);
+  font-size: 1.05rem;
+}
+
+.app-links span {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  margin-top: 0.15rem;
+}
+
+.app-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.app-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 500;
+}
+
+.app-form .row {
+  display: flex;
+  gap: 1.1rem;
+}
+
+.app-form .row label {
+  flex: 1;
+}
+
+.app-form input[type='text'],
+.app-form input[type='password'],
+.app-form input[type='number'],
+.app-form textarea,
+.app-form select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font: inherit;
+  background: var(--color-bg);
+}
+
+.app-form textarea {
+  resize: vertical;
+  min-height: 5rem;
+}
+
+.app-form .checkbox {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.app-form .checkbox input {
+  width: auto;
+}
+
+.app-hint {
+  color: var(--color-muted);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+.app-req {
+  color: var(--color-accent);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+.app-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.app-button {
+  padding: 0.55rem 1.4rem;
+  border: none;
+  border-radius: 6px;
+  background: var(--color-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.app-button:hover {
+  opacity: 0.92;
+}
+
+.app-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.app-button.secondary {
+  background: none;
+  border: 1px solid var(--color-border);
+  color: var(--color-fg);
+}
+
+.app-notice {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-muted);
+}
+
+.app-notice a {
+  font-weight: 500;
+}
+
+.app-error {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #fbeaea;
+  color: #a12a2a;
+  font-weight: 500;
+}
+
+.app-success {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #eaf4ea;
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+.app-status {
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.app-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  margin: 0.75rem 0;
+}
+
+.app-table th,
+.app-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-table th {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.app-table .miss {
+  color: #a12a2a;
+}
+
+.app-pre {
+  white-space: pre-wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 1rem;
+  margin: 0;
+}
+
+.app-results .matched {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}

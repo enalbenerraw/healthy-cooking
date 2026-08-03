@@ -1,0 +1,126 @@
+---
+// Read-only reporting: today's totals (GET /today) and a weekly digest
+// (GET /digest). Both render the same formatted text the CLI/MCP tools show
+// (formatDaySummary / formatDigestMarkdown) rather than re-implementing the
+// layout client-side. Static (prerendered); all work happens client-side.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/app.css';
+---
+
+<BaseLayout title="Today · Blane Warrene's Healthy Cooking">
+  <h1>Today &amp; this week</h1>
+  <p class="app-lead">Read-only totals from the log — nothing here writes anything.</p>
+
+  <div class="app-notice" id="gate">
+    No API connection saved yet. <a href="/app">Set one up →</a>
+  </div>
+
+  <div id="tool" hidden>
+    <div class="app-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-tab="today">Today</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="week">This week</button>
+    </div>
+
+    <section class="app-panel" id="panel-today">
+      <div class="app-actions">
+        <button type="button" class="app-button" id="today-refresh">Refresh</button>
+        <label class="checkbox app-hint">
+          <input type="checkbox" id="today-test" />
+          Read the test sheet
+        </label>
+      </div>
+      <div id="today-feedback"></div>
+      <pre class="app-pre" id="today-output">Loading…</pre>
+    </section>
+
+    <section class="app-panel" id="panel-week" hidden>
+      <form class="app-form" id="week-form">
+        <div class="row">
+          <label>
+            ISO week
+            <input type="text" id="week-input" placeholder="e.g. 2026-W24 (blank = current)" />
+          </label>
+        </div>
+        <label class="checkbox">
+          <input type="checkbox" id="week-test" />
+          Read the test sheet
+        </label>
+        <div class="app-actions">
+          <button type="submit" class="app-button">Load</button>
+        </div>
+      </form>
+      <div id="week-feedback"></div>
+      <pre class="app-pre" id="week-output" hidden></pre>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { ApiError, fetchDigest, fetchToday, loadSettings } from '../../scripts/api';
+
+  const gate = document.getElementById('gate')!;
+  const tool = document.getElementById('tool')!;
+  const connected = Boolean(loadSettings());
+  if (connected) {
+    gate.hidden = true;
+    tool.hidden = false;
+  }
+
+  const tabs = document.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+  const panelToday = document.getElementById('panel-today')!;
+  const panelWeek = document.getElementById('panel-week')!;
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      const showWeek = tab.dataset.tab === 'week';
+      panelToday.hidden = showWeek;
+      panelWeek.hidden = !showWeek;
+    });
+  });
+
+  const todayOutput = document.getElementById('today-output')!;
+  const todayFeedback = document.getElementById('today-feedback')!;
+  const todayTest = document.getElementById('today-test') as HTMLInputElement;
+  const todayRefresh = document.getElementById('today-refresh') as HTMLButtonElement;
+
+  async function loadToday(): Promise<void> {
+    todayFeedback.innerHTML = '';
+    todayOutput.textContent = 'Loading…';
+    try {
+      const { text } = await fetchToday(todayTest.checked);
+      todayOutput.textContent = text;
+    } catch (err) {
+      todayOutput.textContent = '';
+      todayFeedback.innerHTML = `<p class="app-error">${
+        err instanceof ApiError ? err.message : 'Could not load today.'
+      }</p>`;
+    }
+  }
+
+  todayRefresh.addEventListener('click', loadToday);
+  todayTest.addEventListener('change', loadToday);
+  if (connected) void loadToday();
+
+  const weekForm = document.getElementById('week-form') as HTMLFormElement;
+  const weekInput = document.getElementById('week-input') as HTMLInputElement;
+  const weekTest = document.getElementById('week-test') as HTMLInputElement;
+  const weekOutput = document.getElementById('week-output') as HTMLPreElement;
+  const weekFeedback = document.getElementById('week-feedback')!;
+
+  weekForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    weekFeedback.innerHTML = '';
+    weekOutput.hidden = false;
+    weekOutput.textContent = 'Loading…';
+    try {
+      const { markdown } = await fetchDigest(weekInput.value.trim() || undefined, weekTest.checked);
+      weekOutput.textContent = markdown;
+    } catch (err) {
+      weekOutput.hidden = true;
+      weekFeedback.innerHTML = `<p class="app-error">${
+        err instanceof ApiError ? err.message : 'Could not load that week.'
+      }</p>`;
+    }
+  });
+</script>

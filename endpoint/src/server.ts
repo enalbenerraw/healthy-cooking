@@ -1,13 +1,17 @@
-// HTTP endpoint for logging a meal by voice from an iPhone (or anywhere).
+// HTTP API behind thedigitalwell.com's /app pages (and the original iPhone
+// voice-log Shortcut). A thin network skin over the tracker/planner/discovery
+// callable cores — no logging, summarizing, or discovery logic lives here.
 //
-// It is a thin network skin over the tracker's callable cores: POST a dictated
-// transcript to /prepare → it parses + looks up nutrition and returns the rows
-// (no write); review them on the phone, then POST them to /commit → it writes
-// to the Google Sheet. The prepare/commit split is what lets the phone own the
-// "review before write" step the CLI does with [y/n/edit].
+// Logging is two-step: POST a dictated transcript to /prepare → it parses +
+// looks up nutrition and returns the rows (no write); review them on the
+// client, then POST them to /commit → it writes to the Google Sheet. The
+// prepare/commit split is what lets the client own the "review before write"
+// step the CLI does with [y/n/edit]. Discovery is the same shape: POST
+// /discover runs the ranking pipeline and returns candidates (no write).
+// /today and /digest are plain read-only summaries.
 //
 // Designed to run on Google Cloud Run: it reads secrets from the environment
-// (Secret Manager → env), and the Sheets write uses the runtime service
+// (Secret Manager → env), and the Sheets write/read uses the runtime service
 // account's own identity via ADC (no key file) — the tracker's sheets.ts
 // already supports that path. See docs/voice-endpoint.md.
 
@@ -15,8 +19,20 @@ import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { MealRow } from '@healthy-cooking/shared';
-import { prepareLog, type PreparedLog } from 'tracker/log-core';
-import { appendRows } from 'tracker/sheets';
+import { runDiscover, type DiscoverInput, type DiscoverResult } from 'discovery/discover-core';
+import { isoWeekStamp } from 'tracker/backup';
+import { prepareLog, summarizeDay, type PreparedLog } from 'tracker/log-core';
+import { appendRows, readRows } from 'tracker/sheets';
+import { formatDigestMarkdown, weeklyDigest, type WeeklyDigest } from 'tracker/digest';
+import { computeTargets } from 'planner/targets';
+import { profile } from 'planner/targets.config';
+
+/** Origins allowed to call this API from a browser (the site's /app pages).
+ * The iOS Shortcut and curl aren't browsers, so they're unaffected by CORS. */
+const ALLOWED_ORIGINS = new Set([
+  'https://thedigitalwell.com',
+  'http://localhost:4321', // pnpm dev
+]);
 
 /** Reject bodies larger than this (defends the parse + Sheets write). */
 const MAX_BODY_BYTES = 256 * 1024;
@@ -28,6 +44,9 @@ export interface ServerDeps {
     rows: MealRow[],
     test: boolean,
   ) => Promise<{ rowsAppended: number; spreadsheetId: string; tab: string }>;
+  today: (test: boolean) => Promise<{ rows: MealRow[]; text: string }>;
+  digest: (weekStamp: string, test: boolean) => Promise<{ digest: WeeklyDigest; markdown: string }>;
+  discover: (input: DiscoverInput) => Promise<DiscoverResult>;
 }
 
 const defaultDeps: ServerDeps = {
@@ -37,6 +56,17 @@ const defaultDeps: ServerDeps = {
   // unvalidated slug falls back to a plain FDC lookup. Same path as the CLI.
   prepare: (transcript) => prepareLog({ kind: 'text', transcript }),
   commit: (rows, test) => appendRows(rows, { test }),
+  today: (test) => summarizeDay({ test }),
+  digest: async (weekStamp, test) => {
+    const rows = await readRows({ test });
+    const targets = computeTargets(profile).targets;
+    const digest = weeklyDigest(rows, weekStamp, targets);
+    return { digest, markdown: formatDigestMarkdown(digest) };
+  },
+  // discover runs the same favorites/web-search + extraction pipeline the CLI
+  // and MCP tool use; progress lines are dropped (the client waits for the
+  // final ranked result, same as the dev-only /discover form does today).
+  discover: (input) => runDiscover(input),
 };
 
 export interface HandlerResult {
@@ -103,6 +133,46 @@ export async function handleCommit(body: unknown, deps: ServerDeps): Promise<Han
   };
 }
 
+/** GET /today — read back today's local-day totals. Never writes. */
+export async function handleToday(
+  query: { test?: string },
+  deps: ServerDeps,
+): Promise<HandlerResult> {
+  const { rows, text } = await deps.today(query.test === 'true');
+  return { status: 200, body: { rows, text } };
+}
+
+/** GET /digest — a read-only weekly digest (defaults to the current ISO week). */
+export async function handleDigest(
+  query: { week?: string; test?: string },
+  deps: ServerDeps,
+): Promise<HandlerResult> {
+  const weekStamp = query.week ?? isoWeekStamp(new Date());
+  if (!/^\d{4}-W\d{2}$/.test(weekStamp)) {
+    return { status: 400, body: { error: 'week must be YYYY-Www, e.g. 2026-W24.' } };
+  }
+  const { digest, markdown } = await deps.digest(weekStamp, query.test === 'true');
+  return { status: 200, body: { digest, markdown } };
+}
+
+/** POST /discover — rank recipe candidates from favorite sites (and optionally
+ * a targeted web search) by ingredient coverage. Never writes to the inbox. */
+export async function handleDiscover(body: unknown, deps: ServerDeps): Promise<HandlerResult> {
+  const b = (body ?? {}) as Partial<DiscoverInput>;
+  if (!Array.isArray(b.ingredients) || b.ingredients.length === 0) {
+    return {
+      status: 400,
+      body: {
+        error:
+          'Body must be JSON { "ingredients": ["...", ...], "site"?, "web"?, "limit"?, ' +
+          '"dishType"?, "proteins"?, "minScore"? }',
+      },
+    };
+  }
+  const result = await deps.discover(b as DiscoverInput);
+  return { status: 200, body: result };
+}
+
 /** Constant-time Bearer-token check. A wrong length is rejected without a
  * timing-revealing compare. */
 export function authorized(req: IncomingMessage, token: string): boolean {
@@ -148,11 +218,13 @@ function readJson(req: IncomingMessage): Promise<unknown> {
 
 async function route(req: IncomingMessage, res: ServerResponse, deps: ServerDeps, token: string): Promise<void> {
   const method = req.method ?? 'GET';
-  const url = (req.url ?? '/').split('?')[0];
+  const [urlPath, rawQuery = ''] = (req.url ?? '/').split('?');
+  const url = urlPath;
+  const query = Object.fromEntries(new URLSearchParams(rawQuery));
 
   // Health check (Cloud Run startup/liveness) — unauthenticated.
   if (method === 'GET' && (url === '/' || url === '/health')) {
-    return send(res, 200, { ok: true, service: 'voice-log' });
+    return send(res, 200, { ok: true, service: 'healthy-cooking-api' });
   }
 
   if (!authorized(req, token)) {
@@ -160,10 +232,12 @@ async function route(req: IncomingMessage, res: ServerResponse, deps: ServerDeps
   }
 
   let body: unknown;
-  try {
-    body = await readJson(req);
-  } catch (err) {
-    return send(res, 400, { error: err instanceof Error ? err.message : 'Invalid request body' });
+  if (method === 'POST') {
+    try {
+      body = await readJson(req);
+    } catch (err) {
+      return send(res, 400, { error: err instanceof Error ? err.message : 'Invalid request body' });
+    }
   }
 
   try {
@@ -172,6 +246,15 @@ async function route(req: IncomingMessage, res: ServerResponse, deps: ServerDeps
     }
     if (method === 'POST' && url === '/commit') {
       return send(res, ...resultArgs(await handleCommit(body, deps)));
+    }
+    if (method === 'GET' && url === '/today') {
+      return send(res, ...resultArgs(await handleToday(query, deps)));
+    }
+    if (method === 'GET' && url === '/digest') {
+      return send(res, ...resultArgs(await handleDigest(query, deps)));
+    }
+    if (method === 'POST' && url === '/discover') {
+      return send(res, ...resultArgs(await handleDiscover(body, deps)));
     }
     return send(res, 404, { error: `No route for ${method} ${url}` });
   } catch (err) {
@@ -184,9 +267,28 @@ function resultArgs(r: HandlerResult): [number, unknown] {
   return [r.status, r.body];
 }
 
+/** Reflect an allowed browser Origin so the site's /app pages can call this API
+ * cross-origin; other callers (the iOS Shortcut, curl) ignore CORS entirely. */
+export function applyCors(req: IncomingMessage, res: ServerResponse): void {
+  const origin = req.headers.origin;
+  if (typeof origin === 'string' && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+}
+
 /** Build the HTTP server. `token` and `deps` are injectable for tests. */
 export function createApp(token: string, deps: ServerDeps = defaultDeps) {
   return createServer((req, res) => {
+    applyCors(req, res);
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
     route(req, res, deps, token).catch((err: unknown) => {
       send(res, 500, { error: err instanceof Error ? err.message : 'Internal error' });
     });
