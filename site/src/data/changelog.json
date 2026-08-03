@@ -5,6 +5,10 @@
       "date": "2026-08-03",
       "entries": [
         {
+          "hash": "543a00b",
+          "subject": "Add Paprika bulk-import tool and import 84 recipes from it"
+        },
+        {
           "hash": "99a7f7b",
           "subject": "Add mobile/desktop app shell: widened Cloud Run API + /app browser pages"
         }
