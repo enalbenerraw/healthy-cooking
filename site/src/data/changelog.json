@@ -2,6 +2,15 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-08-03",
+      "entries": [
+        {
+          "hash": "99a7f7b",
+          "subject": "Add mobile/desktop app shell: widened Cloud Run API + /app browser pages"
+        }
+      ]
+    },
+    {
       "date": "2026-07-23",
       "entries": [
         {
