@@ -5,6 +5,10 @@
       "date": "2026-08-03",
       "entries": [
         {
+          "hash": "2bf7c53",
+          "subject": "Add preview summaries to the 9 published original recipes"
+        },
+        {
           "hash": "90f73ee",
           "subject": "Publish 9 imported original recipes"
         },
