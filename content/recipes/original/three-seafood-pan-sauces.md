@@ -2,7 +2,7 @@
 title: "Three Seafood Pan Sauces"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-08-03
 tags: []
 summary: ""

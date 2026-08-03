@@ -2,7 +2,7 @@
 title: "Egg Salad, NYC deli style"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-08-03
 tags: []
 summary: ""

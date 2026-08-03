@@ -2,7 +2,7 @@
 title: "Blane’s Overnight Oats"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-08-03
 tags: []
 summary: ""

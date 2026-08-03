@@ -2,7 +2,7 @@
 title: "Same-Day Mixed-Flour Bread with Poolish"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-08-03
 tags: []
 summary: ""
