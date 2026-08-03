@@ -5,6 +5,10 @@
       "date": "2026-08-03",
       "entries": [
         {
+          "hash": "90f73ee",
+          "subject": "Publish 9 imported original recipes"
+        },
+        {
           "hash": "543a00b",
           "subject": "Add Paprika bulk-import tool and import 84 recipes from it"
         },
