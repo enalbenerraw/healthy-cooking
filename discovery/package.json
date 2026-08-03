@@ -11,12 +11,14 @@
     "normalize": "tsx src/cli.ts --normalize",
     "draft": "tsx src/cli.ts --draft",
     "check-provenance": "tsx src/cli.ts --check-provenance",
+    "import-paprika": "tsx src/cli.ts --import-paprika",
     "check": "tsc --noEmit",
-    "test": "tsx --test src/discover-core.test.ts src/draft.test.ts src/extract.test.ts src/inbox.test.ts src/normalize.test.ts src/prose.test.ts src/provenance.test.ts src/rank.test.ts src/scrape.test.ts src/sources/favorites.test.ts src/sources/chain.test.ts src/sources/websearch.test.ts"
+    "test": "tsx --test src/discover-core.test.ts src/draft.test.ts src/extract.test.ts src/import-paprika.test.ts src/inbox.test.ts src/normalize.test.ts src/paprika.test.ts src/prose.test.ts src/provenance.test.ts src/rank.test.ts src/scrape.test.ts src/sources/favorites.test.ts src/sources/chain.test.ts src/sources/websearch.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",
     "@healthy-cooking/shared": "workspace:*",
+    "adm-zip": "^0.6.0",
     "dotenv": "^16.4.0",
     "linkedom": "^0.18.0",
     "robots-parser": "^3.0.1",
@@ -24,6 +26,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@types/adm-zip": "^0.5.8",
     "@types/node": "^22.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"

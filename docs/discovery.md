@@ -290,10 +290,74 @@ The fetcher ([`fetch.ts`](../discovery/src/fetch.ts)) is polite by default:
 ## Secrets
 
 - **`pnpm discover`** — none. Pure crawl + parse.
-- **`pnpm discover:normalize`**, **`pnpm recipe:draft`**, and
-  **`pnpm discover:check-provenance`** — require `ANTHROPIC_API_KEY` (env
-  var or Keychain `healthy-cooking/anthropic`); they call Claude Haiku. See
-  the secrets notes in [CLAUDE.md](../CLAUDE.md).
+- **`pnpm discover:normalize`**, **`pnpm recipe:draft`**,
+  **`pnpm discover:check-provenance`**, and **`pnpm import:paprika`** —
+  require `ANTHROPIC_API_KEY` (env var or Keychain
+  `healthy-cooking/anthropic`); they call Claude Haiku. See the secrets
+  notes in [CLAUDE.md](../CLAUDE.md).
+
+## Importing from Paprika
+
+`pnpm import:paprika <export.paprikarecipes> [--dry-run] [--yes] [--limit <n>]`
+bulk-imports a Paprika 3 library export straight into `content/recipes/`,
+reusing the same Claude Haiku ingredient-normalizer that backs
+`pnpm discover:normalize` — one call per recipe converts its prose
+ingredient lines into the structured `{name, qty, unit, grams}` rows the
+tracker needs, plus a `meal_type` guess.
+
+Export from Paprika 3 (Mac) as **Paprika Recipe Format**
+(`.paprikarecipes`) — a zip of gzip-compressed JSON, one file per recipe.
+The HTML export isn't supported; it'd mean scraping formatted markup
+instead of reading structured fields.
+
+Each recipe is classified by whether Paprika recorded a source URL:
+
+- **Has a source URL** → imported as `found` in
+  `content/recipes/found/<slug>.md`: a `source` block (author/url, license
+  left blank for you to fill in), structured ingredients, and a body seeded
+  with your Paprika notes if you had any (otherwise a placeholder). The
+  source's directions are **never** carried over — same no-reproduction
+  rule as `discover:normalize`'s `found` path; the page links out for the
+  method instead.
+- **No source URL** → imported as `original` in
+  `content/recipes/original/<slug>.md`: since there's no one else's IP to
+  respect, Paprika's own directions and notes are carried straight into the
+  body's `## Method` / `## Notes` sections.
+
+A recipe with no ingredient lines at all is skipped (nothing for the
+tracker to log, and the site schema requires at least one ingredient) and
+listed in the summary with a reason — nothing is silently dropped. Slugs
+are deduped against the whole library (`original`/`adapted`/`found`
+together, since a slug must be unique across all three for
+`pnpm log:recipe <slug>` to resolve it).
+
+Everything lands `published: false` — importing 86 recipes doesn't publish
+86 pages; review and flip `published: true` by hand per the standing
+"never auto-publish" rule.
+
+Flow:
+
+1. Parses the export and normalizes every recipe's ingredients (progress
+   printed to stderr — with dozens of recipes this takes a few minutes,
+   one Haiku call per recipe).
+2. Prints a one-line-per-recipe summary (subtype, meal type, ingredient/skip
+   counts) plus anything that failed to normalize or had no ingredients.
+3. Asks a single "write N files?" confirmation (not one per recipe) — `-y`/
+   `--yes` skips it for a trusted rerun.
+4. `--dry-run` stops after the summary; nothing is ever written.
+5. `--limit <n>` caps how many recipes are processed — use it to sanity-check
+   a handful before committing to a full library import.
+
+Paprika-saved photos are **not** imported (most are copies of the source
+site's own photo — the same copyright concern the no-reproduction rule
+exists for); recipes keep whatever `image` the `found`/`adapted` convention
+already supports (none, by default, from this path).
+
+Reclassify individual imports afterward if the `found` vs `original`
+default guessed wrong for a specific recipe (e.g. you know you meaningfully
+reworked a clipped recipe — change `subtype` to `adapted` and move the file
+to `content/recipes/adapted/`), or fill in a blank `summary`/write-up
+before publishing.
 
 ## Provenance check
 

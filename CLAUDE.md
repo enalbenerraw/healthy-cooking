@@ -142,6 +142,15 @@ as the CLI's `--today`/digest output rather than re-implementing the layout;
 See `docs/app.md`.
 Remaining: **Phase 3** — a PWA manifest so the site installs to a phone's
 home screen; per-user favorite-sites remains open separately.
+**Paprika bulk import is live** ✅ — `pnpm import:paprika <export.paprikarecipes>`
+(`discovery/src/paprika.ts` + `discovery/src/import-paprika.ts`) reuses
+`normalizeProse` (the same Haiku ingredient-normalizer behind
+`discover:normalize`) to bulk-import a Paprika 3 library export: recipes
+with a source URL land in `content/recipes/found/` (no reproduced
+directions, same no-reproduction rule); recipes with none land in
+`content/recipes/original/` (Paprika's own directions/notes carried into
+the body). Everything writes `published: false`. See `docs/discovery.md`
+("Importing from Paprika").
 
 ## Working with the site
 

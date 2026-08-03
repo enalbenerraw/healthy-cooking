@@ -9,12 +9,14 @@ import { saveToInbox } from './inbox.js';
 import { listInbox, normalizeInbox } from './normalize.js';
 import { draftRecipe } from './draft.js';
 import { formatRunResult, runProvenanceCheck } from './provenance.js';
+import { runImportPaprika } from './import-paprika.js';
 
 const HELP = `Usage: pnpm discover "<ingredients>" [options]
        pnpm discover:normalize <slug> [--yes]
        pnpm discover:normalize           # list available inbox slugs
        pnpm recipe:draft <slug> [--yes]  # draft a body for a frontmatter-only original recipe
        pnpm discover:check-provenance [slug...] [--all]
+       pnpm import:paprika <export.paprikarecipes> [--dry-run] [--yes] [--limit <n>]
 
 Two-stage flow:
   1. Discover: walks favorite sites (sitemap or recipe index), extracts
@@ -80,6 +82,21 @@ Provenance options:
   --all               With --check-provenance: check every published
                       adapted/found recipe, ignoring the diff-based scope.
 
+Import options:
+  --import-paprika <path>  Import a Paprika 3 .paprikarecipes export. Each
+                      recipe's ingredients are normalized (Claude Haiku, same
+                      engine as --normalize) into structured rows + a
+                      meal_type. Recipes with a source URL land in
+                      content/recipes/found/ (credit + link, no reproduced
+                      method); recipes with none land in
+                      content/recipes/original/ (method carried into the
+                      body). Everything is written published: false. Prints
+                      a summary and asks one confirmation before writing.
+  --dry-run           With --import-paprika: parse + normalize + print the
+                      summary, never write files.
+  --limit <n>         With --import-paprika: only process the first n
+                      recipes (useful to sanity-check before a full import).
+
 Common:
   --help              Show this message.
 
@@ -90,6 +107,7 @@ Examples:
   pnpm discover:normalize garlicky-gochujang-tomato-bucatini
   pnpm discover:normalize             # list inbox
   pnpm discover:check-provenance garlicky-gochujang-tomato-bucatini
+  pnpm import:paprika ~/Downloads/export.paprikarecipes --dry-run
 `;
 
 const DEFAULT_LIMIT = 10;
@@ -109,6 +127,8 @@ async function main(): Promise<void> {
       normalize: { type: 'boolean' },
       draft: { type: 'boolean' },
       'check-provenance': { type: 'boolean' },
+      'import-paprika': { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
       all: { type: 'boolean' },
       yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
@@ -141,6 +161,22 @@ async function main(): Promise<void> {
 
   if (values['check-provenance']) {
     process.exitCode = await runCheckProvenance(positionals, { all: values.all ?? false });
+    return;
+  }
+
+  if (values['import-paprika']) {
+    const path = positionals[0];
+    if (!path) {
+      console.error('Usage: pnpm import:paprika <export.paprikarecipes> [--dry-run] [--yes] [--limit <n>]');
+      process.exitCode = 1;
+      return;
+    }
+    const limit = values.limit ? parseInt(values.limit, 10) : undefined;
+    if (limit !== undefined && (!Number.isFinite(limit) || limit <= 0)) {
+      console.error(`Invalid --limit: ${values.limit}`);
+      process.exit(2);
+    }
+    await runImportPaprika(path, { dryRun: values['dry-run'] ?? false, yes: values.yes ?? false, limit });
     return;
   }
 
