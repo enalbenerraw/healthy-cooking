@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-08-03
 tags: []
-summary: ""
+summary: "A pressure-cooker chowder — potatoes, corn, and either cod or chicken simmered in vegetable broth, then finished with heavy cream for a creamy, weeknight-friendly one-pot dinner."
 meal_type: dinner
 recipe_yield: "8"
 category: "Main Dishes"

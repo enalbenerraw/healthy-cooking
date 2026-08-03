@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-08-03
 tags: []
-summary: ""
+summary: "A quick weeknight soup built on frozen wontons, chicken stock, bok choy, and instant ramen noodles — ready in about 20 minutes and serves a crowd."
 meal_type: dinner
 recipe_yield: "6 to 8"
 category: "Main Dishes"

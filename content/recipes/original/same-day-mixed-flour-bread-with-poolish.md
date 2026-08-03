@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-08-03
 tags: []
-summary: ""
+summary: "A same-day sandwich loaf: a quick same-day poolish jump-starts flavor, then folds into a final dough of all-purpose and whole wheat flour, salt, and optional olive oil and honey. No overnight rise required."
 meal_type: snack
 recipe_yield: "10"
 category: "Baking"

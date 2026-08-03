@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-08-03
 tags: []
-summary: ""
+summary: "Classic deli-style egg salad — hard-boiled eggs folded with mayonnaise, Dijon mustard, celery, green onion, and a diced dill gherkin. Best made ahead and chilled for at least a couple of hours."
 meal_type: lunch
 recipe_yield: "6"
 category: "Main Dishes"

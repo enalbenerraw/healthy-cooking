@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-08-03
 tags: []
-summary: ""
+summary: "A canning-safe salsa built for water bath preserving — tomatoes, bell peppers, hot peppers, and cilantro brightened with lemon or lime juice, plus a make-ahead spice mix. Yields about six pints."
 meal_type: snack
 recipe_yield: "Six pints"
 category: "Canning"

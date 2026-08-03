@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-08-03
 tags: []
-summary: ""
+summary: "Three quick pan sauces for seared salmon — a lemon-Dijon tarragon cream, a bright orange-parsley crème fraîche, and a dairy-free Mediterranean citrus-herb version — each ready in a couple of minutes after the fish comes out of the pan."
 meal_type: snack
 recipe_yield: "2"
 category: "Dressings and Sauces"
@@ -107,6 +107,14 @@ ingredients:
     unit: "clove"
     grams: 4
 ---
+
+<!-- CAVEAT (added during Paprika import review): this entry bundles 3
+separate pan sauces (lemon-Dijon tarragon, orange-parsley, Mediterranean)
+concatenated into one Paprika ingredient blob. The "Serves 2" and the
+per-serving grams above reflect one salmon portion, not one sauce — and the
+structured ingredients block has garlic/crème fraîche duplicated across the
+three sauces. Split into separate recipe files before relying on this for
+logging. -->
 
 _Imported from Paprika._
 

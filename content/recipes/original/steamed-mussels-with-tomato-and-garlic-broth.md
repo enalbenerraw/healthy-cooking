@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-08-03
 tags: []
-summary: ""
+summary: "Mussels steamed in a garlic-and-tomato broth built from onion, canned tomatoes, thyme, and red pepper flakes, with an optional splash of white wine — serve with garlic toast for dipping."
 meal_type: dinner
 recipe_yield: "4 servings"
 category: "Main Dishes"

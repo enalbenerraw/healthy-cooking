@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-08-03
 tags: []
-summary: ""
+summary: "A single-serving jar of overnight oats with rolled oats, oat milk, peanut butter, honey, and Greek yogurt — mix it before bed and it's ready by morning, topped with banana or berries."
 meal_type: breakfast
 recipe_yield: "1"
 category: "Breakfast, Vegetarian "

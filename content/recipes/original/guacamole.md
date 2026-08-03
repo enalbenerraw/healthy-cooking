@@ -5,7 +5,7 @@ subtype: original
 published: true
 date: 2026-08-03
 tags: []
-summary: ""
+summary: "A classic guacamole — ripe avocados mashed with shallot, garlic, lime juice and zest, cilantro, and jalapeño for a little heat."
 meal_type: snack
 recipe_yield: "4-6"
 category: "Dressings and Sauces"
