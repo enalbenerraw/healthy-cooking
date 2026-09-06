@@ -2,6 +2,15 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-09-06",
+      "entries": [
+        {
+          "hash": "c8dc784",
+          "subject": "Add agent instructions, Codex config, and two content briefs"
+        }
+      ]
+    },
+    {
       "date": "2026-08-03",
       "entries": [
         {
