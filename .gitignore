@@ -36,3 +36,9 @@ tracker/.cache/
 
 # whisper.cpp (built locally; managed by scripts/setup-whisper.sh)
 vendor/whisper.cpp/
+
+# gstack (local tooling state)
+.gstack/
+
+# Exported cookbook PDF (regenerated; too large to track)
+Healthy Cooking Blane Warrene 2026.pdf
