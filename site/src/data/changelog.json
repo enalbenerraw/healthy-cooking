@@ -5,6 +5,10 @@
       "date": "2026-11-14",
       "entries": [
         {
+          "hash": "101a7fd",
+          "subject": "Wrap the header nav so phones do not scroll sideways"
+        },
+        {
           "hash": "f10f0f9",
           "subject": "Redesign home page slideshow: wider deck, per-slide height, card grid"
         },
