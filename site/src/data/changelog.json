@@ -5,6 +5,10 @@
       "date": "2026-11-14",
       "entries": [
         {
+          "hash": "f10f0f9",
+          "subject": "Redesign home page slideshow: wider deck, per-slide height, card grid"
+        },
+        {
           "hash": "51accfc",
           "subject": "Upgrade to Astro 7 and patch dependencies, clearing 136 audit flags"
         }
