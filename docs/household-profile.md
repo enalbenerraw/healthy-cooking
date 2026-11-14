@@ -35,6 +35,7 @@ wife shares chicken and seafood dinners. Lunches are solo (Blane only).
 - Fine with cheese as an ingredient
 - Nutritional yeast used as the healthier cheese alternative
 - Fine with feta, parmesan as accents
+- Exception: buttermilk is fine in baking and marinades (decided 2026-11-14)
 
 ### Spice ceiling
 
@@ -43,7 +44,7 @@ Jalapeños and banana peppers are the upper limit. Do not exceed.
 ### What to avoid
 
 - Hotter chiles (serrano, habanero, etc.)
-- Dairy milk in any form
+- Dairy milk in any form (buttermilk in baking and marinades is the exception)
 
 ## Standing pantry
 
