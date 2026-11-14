@@ -37,7 +37,7 @@ export const slides: Slide[] = [
   {
     id: 'title',
     kind: 'bullets',
-    eyebrow: 'EXECUTIVE SUMMARY · JULY 23, 2026 · OWNER: BLANE WARRENE',
+    eyebrow: 'EXECUTIVE SUMMARY · NOVEMBER 14, 2026 · OWNER: BLANE WARRENE',
     title: 'Healthy Cooking',
     intro:
       'A personal system for unified cooking knowledge, voice-driven meal logging, recipe discovery, menu planning, and selective publishing. Live at thedigitalwell.com, running under $0.10/month.',
@@ -89,7 +89,7 @@ export const slides: Slide[] = [
       },
       {
         lead: '💬 Conversational layer',
-        body: 'a local MCP server (nine tools) and an iPhone voice endpoint on Cloud Run, over the same callable cores. Working.',
+        body: 'a local MCP server (nine tools) and a Cloud Run API behind both the iPhone voice shortcut and the browser app at /app, over the same callable cores. Working.',
       },
       {
         lead: '🌐 Public site',
@@ -124,11 +124,11 @@ export const slides: Slide[] = [
       },
       {
         lead: '/endpoint',
-        body: 'node:http skin over the cores for the iPhone voice shortcut; deploys to Google Cloud Run (keyless Sheets write via the runtime service account).',
+        body: 'node:http API over the cores: voice logging plus /today, /digest, and /discover for the iPhone shortcut and the browser app at /app. Deploys to Google Cloud Run (keyless Sheets write via the runtime service account).',
       },
       {
         lead: '/site',
-        body: 'Astro static build, deployed on Cloudflare Workers.',
+        body: 'Astro 7 static build plus the /app browser client, deployed on Cloudflare Workers.',
       },
       {
         lead: '/packages/shared',
@@ -152,8 +152,8 @@ export const slides: Slide[] = [
         body: 'whisper.cpp runs entirely on Apple Silicon, fast, free, and private. Only the structured transcript is sent to Claude Haiku for parsing. Food data stays on-device until the user confirms and it is appended to Google Sheets.',
       },
       {
-        lead: 'Two surfaces, one core',
-        body: 'the macOS CLI and the iPhone voice endpoint (Cloud Run) both call the same I/O-free cores. The endpoint writes to Sheets keylessly via the runtime service account’s ADC.',
+        lead: 'Three surfaces, one core',
+        body: 'the macOS CLI, the iPhone voice shortcut, and the browser app at /app all call the same I/O-free cores. The Cloud Run API writes to Sheets keylessly via the runtime service account’s ADC.',
       },
     ],
   },
@@ -189,7 +189,7 @@ export const slides: Slide[] = [
     columns: ['#', 'Decision', 'Choice', 'Why'],
     rows: [
       ['1', 'Source of truth', 'Markdown in git', 'portable, greppable, AI-friendly; never trapped by a tool'],
-      ['2', 'Tracker surface', 'Local CLI on Mac', 'lowest friction to ship; runs where the work happens'],
+      ['2', 'Tracker surface', 'Local CLI on Mac, then phone and browser', 'CLI first for the lowest friction; the Cloud Run API later carried the same cores to the phone'],
       ['3', 'Speech-to-text', 'whisper.cpp local', 'free, private (food data stays on-device), fast on Apple Silicon'],
       ['4', 'Meal parsing', 'Claude Haiku + Zod', '~$0.001/parse; robust to natural phrasing'],
       ['5', 'Nutrition source', 'USDA FoodData Central', 'authoritative, free, well-documented; never fabricated'],
@@ -215,7 +215,9 @@ export const slides: Slide[] = [
           'Named recipe recognition and macro lookup by recipe name, both from real USDA nutrition.',
           'Recipe discovery CLI: eleven trusted sites, JSON-LD, microdata, and LLM prose extraction, optional ingredient-targeted web search, a relevance floor + auto-save for strong matches, and two-stage save → normalize.',
           'Menu planner: a week of meals against daily targets (2,400 kcal / 100 g protein and the rest), validated against USDA tolerances.',
-          'Conversational layer: a local MCP server with nine tools, plus an iPhone voice endpoint on Cloud Run.',
+          'Conversational layer: a local MCP server with nine tools, plus a Cloud Run API.',
+          'Browser app at /app: log a meal, see today’s totals, and run discovery from any phone or desktop, no install needed.',
+          'Paprika bulk import (84 recipes) and a provenance check that keeps adapted and found write-ups original.',
           'Weekly digest, found-recipe write-ups, Sheet backup + dashboard, a public changelog page, and a local discovery UI at /discover.',
           'All secrets resolve via env → Keychain → ADC; nothing on disk in plaintext.',
         ],
@@ -225,6 +227,7 @@ export const slides: Slide[] = [
         items: [
           'A public discovery interface (the UI runs locally only today).',
           'Per-user favorite-site lists.',
+          'An installable phone app (PWA manifest) so /app opens like a native app.',
         ],
       },
     ],
@@ -232,33 +235,33 @@ export const slides: Slide[] = [
   {
     id: 'latest-update',
     kind: 'bullets',
-    title: 'Latest Update: From a June 10 Snapshot to a Complete System',
+    title: 'Latest Update: July to November 2026',
     intro:
-      'In the weeks since the last snapshot, the project moved from "Phase 3 working" to a complete, daily-use system. The headline shipments:',
+      'Since the July snapshot, the work shifted from building new pieces to reach and upkeep. The headline changes:',
     items: [
       {
-        lead: '🌐 The site went live',
-        body: 'thedigitalwell.com, auto-deploying on every push via Cloudflare Workers. The welcome article and recipes have a real URL.',
+        lead: '📱 The app reached the phone',
+        body: 'the /app pages are browser clients of a widened Cloud Run API: log a meal, see today’s totals, and run discovery from any phone or desktop.',
       },
       {
-        lead: '🔍 Discovery shipped end-to-end',
-        body: 'the CLI now pulls candidate recipes, with an LLM prose fallback for free-writing cooks and an optional ingredient-targeted web search, always crediting the source.',
+        lead: '📥 84 recipes imported',
+        body: 'a Paprika bulk import with AI ingredient normalization. Originals land as drafts; found recipes credit and link the source.',
       },
       {
-        lead: '🎯 Discovery got choosier',
-        body: 'a relevance floor now hides weak matches by default instead of showing every candidate, and strong matches above a threshold save themselves without a manual pick step. Food Network rejoined the list via a browser-header fetch past its WAF, bringing the trusted-site count to eleven.',
+        lead: '🛡️ A provenance check',
+        body: 'before every push, published adapted and found write-ups are compared against their sources so nothing reads as a near-copy.',
       },
       {
-        lead: '💬 A conversational layer landed',
-        body: 'a local MCP server with nine tools (read + write, every write user-approved) and an iPhone voice endpoint on Cloud Run, both over the same callable cores.',
+        lead: '🎞️ This deck moved in-house',
+        body: 'a self-hosted slideshow replaced the Gamma embed, and in November it widened and began sizing each slide to its content.',
       },
       {
-        lead: '🗓️ Menu planning arrived',
-        body: 'a focus session generates a validated week of meals against daily targets, published to the site.',
+        lead: '🔒 Dependencies brought current',
+        body: 'Astro 7 and a full upgrade took the security audit from 136 findings to zero, and the Cloud Run API was redeployed on the patched code.',
       },
       {
-        lead: '📅 A private weekly digest',
-        body: 'end-of-week averages vs. targets and meal timing, kept for the owner, never published.',
+        lead: '🥫 A garden pantry menu',
+        body: 'the first winter week cooked around home-canned tomatoes, frozen garden peppers, and fall greens.',
       },
     ],
   },
@@ -295,8 +298,8 @@ export const slides: Slide[] = [
       ],
       [
         'Sheet has no native backup',
-        'Google versioning + weekly CSV export to the repo (shipped)',
-        'automated on a schedule',
+        'Google versioning + an on-demand CSV export to the repo (pnpm log:backup)',
+        'reinstate the weekly launchd schedule, which lapsed in June',
       ],
       [
         'LLM parse occasionally wrong',
@@ -318,16 +321,17 @@ export const slides: Slide[] = [
       {
         label: 'Cost to date',
         items: [
-          'Built incrementally across roughly six weeks of short sittings (late May–June 2026).',
+          'Built incrementally in short sittings from late May through November 2026, most of it between May and August.',
           '~$0.06–0.10/month at typical use. Breakdown: Anthropic Haiku ~$0.06/mo · USDA FDC $0 · Google Sheets API $0 · GitHub $0 · Cloudflare Workers $0 (free tier). Web search (~$0.01/search) and prose LLM extraction are opt-in, on-demand only.',
         ],
       },
       {
         label: 'Next steps, in priority order',
         items: [
+          'Put it back into daily use: logging and the weekly Sheet backup lapsed over the summer. The tools work; the habit and the schedule need restarting.',
+          'Installable phone app: a PWA manifest so /app opens from the home screen.',
           'Public discovery interface: move the local /discover UI behind a hosted Node backend so it works off the laptop.',
           'Per-user favorite sites: a step toward the system serving more than one cook.',
-          'Keep using it daily: surface real friction before adding more functionality.',
         ],
       },
     ],
@@ -357,6 +361,6 @@ export const slides: Slide[] = [
       },
     ],
     outro:
-      'The full voice → meal → Google Sheet path, recipe discovery, menu planning, and a conversational layer all work today. The core system is complete and in daily use; the remaining work is about reach, not foundations. Live at thedigitalwell.com.',
+      'The full voice → meal → Google Sheet path, recipe discovery, menu planning, and a conversational layer all work today. The core system is complete. Logging lapsed over the summer, so the next step is putting it back into daily use, not building more. Live at thedigitalwell.com.',
   },
 ];

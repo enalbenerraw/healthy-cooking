@@ -1,7 +1,7 @@
 ---
 title: "Week of November 16: Winter Pantry, Poblanos & Home-Canned Tomatoes"
 type: menu
-published: false
+published: true
 date: 2026-11-14
 week_start: 2026-11-16
 focus_ingredients: [home-canned tomatoes, poblano peppers, green peppers, spinach, white beans]
