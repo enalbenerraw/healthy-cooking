@@ -93,7 +93,7 @@ export const slides: Slide[] = [
       },
       {
         lead: '🌐 Public site',
-        body: 'Astro 5 static build filtering to published: true only. Same markdown files, no copy-paste. Live at thedigitalwell.com, auto-deploys on every push.',
+        body: 'Astro 7 static build filtering to published: true only. Same markdown files, no copy-paste. Live at thedigitalwell.com, auto-deploys on every push.',
       },
     ],
   },

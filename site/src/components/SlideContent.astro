@@ -8,6 +8,8 @@ interface Props {
 const { slide } = Astro.props;
 ---
 
+{/* A bullet slide with no items is the deck's cover. */}
+<div class:list={['slide-body', { cover: slide.kind === 'bullets' && slide.items.length === 0 }]}>
 {slide.eyebrow && <p class="eyebrow">{slide.eyebrow}</p>}
 <h2>{slide.title}</h2>
 {slide.intro && <p class="intro">{slide.intro}</p>}
@@ -17,7 +19,8 @@ const { slide } = Astro.props;
     <ul class="bullets">
       {slide.items.map((item) => (
         <li>
-          {item.lead && <strong>{item.lead}:</strong>} {item.body}
+          {item.lead && <strong class="lead">{item.lead}</strong>}
+          <span>{item.body}</span>
         </li>
       ))}
     </ul>
@@ -67,8 +70,27 @@ const { slide } = Astro.props;
 }
 
 {slide.outro && <p class="outro">{slide.outro}</p>}
+</div>
 
 <style>
+  .cover {
+    min-height: 19rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .cover h2 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    margin-bottom: 1rem;
+  }
+
+  .cover .intro {
+    max-width: 40rem;
+    font-size: 1.15rem;
+    line-height: 1.55;
+  }
+
   .eyebrow {
     margin: 0 0 0.75rem;
     font-size: 0.8rem;
@@ -80,30 +102,56 @@ const { slide } = Astro.props;
   h2 {
     margin: 0 0 0.75rem;
     color: var(--deck-title);
-    font-size: 1.4rem;
+    font-size: clamp(1.35rem, 2.6vw, 1.75rem);
   }
 
   .intro {
-    margin: 0 0 1rem;
+    margin: 0 0 1.25rem;
+    max-width: 52rem;
     color: var(--deck-text);
+    line-height: 1.55;
   }
 
+  /* Bullet items render as cards: one column on phones, a grid when wide. */
   .bullets {
     margin: 0;
-    padding-left: 1.25rem;
-  }
-
-  .bullets.plain {
-    padding-left: 1.1rem;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
   }
 
   .bullets li {
-    margin: 0 0 0.6rem;
+    margin: 0;
+    padding: 0.9rem 1rem;
     line-height: 1.5;
+    font-size: 0.95rem;
+    background: rgba(233, 243, 236, 0.07);
+    border: 1px solid rgba(233, 243, 236, 0.1);
+    border-radius: 10px;
   }
 
-  .bullets strong {
+  .bullets .lead {
+    display: block;
+    margin-bottom: 0.3rem;
     color: var(--deck-title);
+    font-size: 1rem;
+  }
+
+  /* The two-list slide keeps plain bulleted lists, not cards. */
+  .bullets.plain {
+    display: block;
+    padding-left: 1.1rem;
+    list-style: disc;
+  }
+
+  .bullets.plain li {
+    margin: 0 0 0.45rem;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
   }
 
   .table-wrap {

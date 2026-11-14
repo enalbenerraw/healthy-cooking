@@ -20,6 +20,7 @@ import SlideContent from './SlideContent.astro';
   </div>
 
   <div class="controls">
+    <span class="counter" aria-hidden="true"><span class="current">1</span> / {slides.length}</span>
     <button type="button" class="nav prev" aria-label="Previous slide">‹</button>
     <div class="dots" role="tablist" aria-label="Choose slide">
       {
@@ -52,24 +53,45 @@ import SlideContent from './SlideContent.astro';
 
     position: relative;
     width: 100%;
-    border-radius: 12px;
+    border-radius: 14px;
+    box-shadow: 0 12px 32px -18px rgba(31, 58, 43, 0.55);
     background: linear-gradient(135deg, var(--deck-grad-start), var(--deck-grad-end));
     color: var(--deck-text);
     font-family: var(--deck-font);
     overflow: hidden;
   }
 
+  /* On wide screens the deck breaks out of the 720px reading column so the
+     slides have room for a card grid; the rest of the page stays narrow. */
+  @media (min-width: 1100px) {
+    .slideshow {
+      width: 1040px;
+      margin-left: calc(50% - 520px);
+    }
+  }
+
+  /* The track takes the height of the active slide (set in the script), not
+     the tallest one, so short slides do not sit in a mostly empty box. */
   .slideshow-track {
     display: flex;
+    align-items: flex-start;
     overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    transition: height 0.3s ease;
     scroll-snap-type: x mandatory;
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
   }
 
+  .slideshow-track::-webkit-scrollbar {
+    display: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .slideshow-track {
       scroll-behavior: auto;
+      transition: none;
     }
   }
 
@@ -77,8 +99,13 @@ import SlideContent from './SlideContent.astro';
     flex: 0 0 100%;
     scroll-snap-align: start;
     box-sizing: border-box;
-    padding: 2rem 1.75rem 1.5rem;
-    min-height: 22rem;
+    padding: 2rem 1.5rem 1.75rem;
+  }
+
+  @media (min-width: 760px) {
+    .slide {
+      padding: 2.75rem 3rem 2.25rem;
+    }
   }
 
   .controls {
@@ -86,7 +113,34 @@ import SlideContent from './SlideContent.astro';
     align-items: center;
     justify-content: center;
     gap: 1rem;
-    padding: 0 1rem 1.25rem;
+    padding: 0.85rem 1.25rem;
+    border-top: 1px solid rgba(233, 243, 236, 0.12);
+    background: rgba(0, 0, 0, 0.08);
+  }
+
+  .counter {
+    margin-right: auto;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    color: var(--deck-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .counter .current {
+    color: var(--deck-title);
+  }
+
+  /* Balances the counter so the dots and arrows stay centered. */
+  .controls::after {
+    content: '';
+    margin-left: auto;
+    width: 3.5rem;
+  }
+
+  @media (max-width: 520px) {
+    .dots {
+      display: none;
+    }
   }
 
   .nav {
@@ -102,8 +156,13 @@ import SlideContent from './SlideContent.astro';
     cursor: pointer;
   }
 
-  .nav:hover {
+  .nav:hover:not(:disabled) {
     background: rgba(233, 243, 236, 0.12);
+  }
+
+  .nav:disabled {
+    opacity: 0.3;
+    cursor: default;
   }
 
   .dots {
@@ -147,14 +206,25 @@ import SlideContent from './SlideContent.astro';
     const nextBtn = root.querySelector<HTMLButtonElement>('.nav.next');
     if (!track || slideEls.length === 0) return;
 
+    const counter = root.querySelector<HTMLElement>('.counter .current');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let activeIndex = 0;
+    let activeIndex = -1;
+
+    const fitHeight = () => {
+      // Round up: offsetHeight rounds down and would clip a sub-pixel sliver.
+      track.style.height = `${Math.ceil(slideEls[Math.max(activeIndex, 0)].getBoundingClientRect().height)}px`;
+    };
 
     const setActive = (index: number) => {
+      if (index === activeIndex) return;
       activeIndex = index;
       dots.forEach((dot, i) => dot.setAttribute('aria-current', i === index ? 'true' : 'false'));
+      if (counter) counter.textContent = String(index + 1);
+      if (prevBtn) prevBtn.disabled = index === 0;
+      if (nextBtn) nextBtn.disabled = index === slideEls.length - 1;
       const title = slideEls[index]?.querySelector('h2')?.textContent ?? '';
       if (status) status.textContent = `Slide ${index + 1} of ${slideEls.length}: ${title}`;
+      fitHeight();
     };
 
     const goTo = (index: number) => {
@@ -176,16 +246,18 @@ import SlideContent from './SlideContent.astro';
       if (e.key === 'ArrowLeft') goTo(activeIndex - 1);
     });
 
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActive(slideEls.indexOf(entry.target as HTMLElement));
-          }
-        });
-      },
-      { root: track, threshold: 0.6 },
-    );
-    slideEls.forEach((slide) => io.observe(slide));
+    // The active slide comes from the scroll position rather than an
+    // IntersectionObserver: with the track sized to the current slide, a
+    // taller slide is never fully visible, so a visibility threshold would
+    // never fire for it.
+    let frame = 0;
+    track.addEventListener('scroll', () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        setActive(Math.round(track.scrollLeft / track.clientWidth)),
+      );
+    });
+    new ResizeObserver(fitHeight).observe(track);
+    setActive(0);
   });
 </script>
