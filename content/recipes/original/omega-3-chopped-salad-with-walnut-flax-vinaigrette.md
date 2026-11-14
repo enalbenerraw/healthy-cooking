@@ -2,7 +2,7 @@
 title: "Omega-3 Chopped Salad with Walnut-Flax Vinaigrette"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-11-14
 tags: [salad, omega-3, vegetarian]
 summary: "Arugula or kale with toasted pecans, almonds, hemp seeds, cucumber, and tomato, tossed in a creamy blended walnut-flax vinaigrette made without dairy."

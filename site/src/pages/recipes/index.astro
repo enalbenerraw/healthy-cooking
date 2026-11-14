@@ -20,9 +20,11 @@ const SECTIONS = [
 type SectionId = (typeof SECTIONS)[number]['id'];
 
 const sectionOf = (data: { meal_type: string; category?: string }): SectionId => {
-  if (data.meal_type !== 'snack') return data.meal_type as SectionId;
   const category = (data.category ?? '').toLowerCase();
+  // Baked goods sit together whatever meal they get eaten at (a sandwich loaf
+  // tagged "breakfast" still belongs on the baking shelf).
   if (/bak|bread/.test(category)) return 'baking';
+  if (data.meal_type !== 'snack') return data.meal_type as SectionId;
   if (/sauce|dressing|canning/.test(category)) return 'sauces';
   return 'snacks';
 };

@@ -2,7 +2,7 @@
 title: "Pecan & Chia Seed Muffins"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-11-14
 tags: [baking, high-protein, omega-3]
 summary: "Protein-forward muffins bound with a chia and oat-milk gel and Greek-style yogurt, each topped with three pecan halves that toast as they bake."

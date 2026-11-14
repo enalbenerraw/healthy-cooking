@@ -2,7 +2,7 @@
 title: "Seeded Multigrain Sandwich Loaf"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-11-14
 tags: [baking, bread, high-protein]
 summary: "A hearty sandwich loaf built on soaked bulgur, flaxseed, and hemp seeds, with yogurt keeping the crumb tender. Two rises and a 40-minute bake make 12 slices."

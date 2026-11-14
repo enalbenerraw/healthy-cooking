@@ -2,7 +2,7 @@
 title: "Warm Bulgur Power Bowl"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-11-14
 tags: [grain-bowl, high-protein]
 summary: "A fast grain bowl: bulgur cooked in stock, a lemon-tahini dressing, toasted almonds, hemp seeds, and your choice of grilled chicken, a poached egg, or chickpeas."

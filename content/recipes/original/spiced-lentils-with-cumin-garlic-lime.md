@@ -2,7 +2,7 @@
 title: "Spiced Lentils with Cumin, Garlic & Lime"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-11-14
 tags: [lentils, vegetarian, make-ahead]
 summary: "Lentils simmered over dry-toasted cumin, golden garlic, and lime zest, finished with lime juice. Six servings that hold four days in the fridge and taste better on day two."

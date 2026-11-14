@@ -2,7 +2,7 @@
 title: "Radicchio, Pear & Walnut Salad with Citrus Vinaigrette"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-11-14
 tags: [salad, vegetarian]
 summary: "A bitter-sweet winter salad: radicchio and butter lettuce dressed first in a fresh orange vinaigrette, then layered with pear, orange segments, toasted walnuts, and torn mozzarella."

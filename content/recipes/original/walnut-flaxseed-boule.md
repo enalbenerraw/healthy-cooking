@@ -2,7 +2,7 @@
 title: "Walnut & Flaxseed Boule"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-11-14
 tags: [baking, bread, omega-3]
 summary: "A rustic, high-hydration walnut boule made with oat milk and flaxseed, cold-fermented overnight and baked in a Dutch oven to a deep mahogany crust."
