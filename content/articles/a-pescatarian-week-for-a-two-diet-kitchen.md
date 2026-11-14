@@ -1,7 +1,7 @@
 ---
 title: "A Pescatarian Week for a House Where Only One of Us Eats Fish"
 type: article
-published: false
+published: true
 date: 2026-11-14
 tags: [meal-planning, pescatarian, seafood, meal-prep, split-plate]
 summary: I took a seven-day pescatarian prep plan, cut it to five days, and rebuilt it for a kitchen where one person eats fish and one doesn't. Here's what I kept, what I changed, and how to adapt one for your own house.
