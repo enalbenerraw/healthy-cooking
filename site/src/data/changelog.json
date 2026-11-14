@@ -5,6 +5,14 @@
       "date": "2026-11-14",
       "entries": [
         {
+          "hash": "ba86e6a",
+          "subject": "Fix per-serving grams in the soda bread and pizza dough imports"
+        },
+        {
+          "hash": "1c74b37",
+          "subject": "Add winter pantry menu draft for the week of November 16"
+        },
+        {
           "hash": "101a7fd",
           "subject": "Wrap the header nav so phones do not scroll sideways"
         },
