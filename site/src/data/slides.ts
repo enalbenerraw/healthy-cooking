@@ -298,8 +298,8 @@ export const slides: Slide[] = [
       ],
       [
         'Sheet has no native backup',
-        'Google versioning + an on-demand CSV export to the repo (pnpm log:backup)',
-        'reinstate the weekly launchd schedule, which lapsed in June',
+        'Google versioning + a weekly CSV export to the repo on a launchd schedule (reinstated November 2026)',
+        'move the schedule off the laptop if it ever needs to run with the Mac asleep',
       ],
       [
         'LLM parse occasionally wrong',
@@ -328,7 +328,7 @@ export const slides: Slide[] = [
       {
         label: 'Next steps, in priority order',
         items: [
-          'Put it back into daily use: logging and the weekly Sheet backup lapsed over the summer. The tools work; the habit and the schedule need restarting.',
+          'Put it back into daily use: logging lapsed over the summer. The tools work; the habit needs restarting.',
           'Installable phone app: a PWA manifest so /app opens from the home screen.',
           'Public discovery interface: move the local /discover UI behind a hosted Node backend so it works off the laptop.',
           'Per-user favorite sites: a step toward the system serving more than one cook.',
