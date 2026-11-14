@@ -22,7 +22,9 @@ pnpm log:backup
 # matching the CSV filename stamp.
 if [ -n "$(git status --porcelain -- data/log-backup/)" ]; then
   git add data/log-backup/
-  git commit -m "Back up food log Sheet ($(date '+%G-W%V'))"
+  # Unsigned on purpose: commits are SSH-signed globally, and a launchd job has
+  # no ssh-agent, so a signed commit would hang on a passphrase prompt.
+  git -c commit.gpgsign=false commit -m "Back up food log Sheet ($(date '+%G-W%V'))"
   echo "Committed snapshot (not pushed)."
 else
   echo "No change in data/log-backup/; nothing to commit."
