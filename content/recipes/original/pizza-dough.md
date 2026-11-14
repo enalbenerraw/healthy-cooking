@@ -33,7 +33,7 @@ ingredients:
   - name: "water"
     qty: 1.5
     unit: "oz"
-    grams: 44.36
+    grams: 42.5
   - name: "olive oil"
     qty: 0.125
     unit: "tbsp"
@@ -45,16 +45,16 @@ ingredients:
 ---
 
 A pizza dough with a quarter of the flour swapped for semolina, which gives a
-crisp bottom and a chewier crust. It uses only half a teaspoon of yeast, so it
-rises slowly; that slow rise is where the flavor comes from.
+crisp bottom and a chewier crust. It uses only half a teaspoon of yeast and rises
+overnight in the fridge; that slow rise is where the flavor comes from.
 
-**Makes about 950 g of dough: three 12-inch pizzas, or 8 servings. Active time: 20 min. Total time: 4 hours same-day, or 1 to 3 days cold-fermented.**
+**Makes about 935 g of dough: three 12-inch pizzas, or 8 servings. Active time: 20 min. Total time: an overnight rise, then bake the next day.**
 
 ## Ingredients
 
 - 15 oz (425 g) all-purpose or bread flour
 - 5 oz (142 g) semolina flour, plus more for dusting
-- 12 fl oz (355 g) lukewarm water
+- 12 oz (340 g) lukewarm water, weighed
 - 1 tbsp olive oil, plus a little for the bowl
 - 2 tsp salt
 - 1/2 tsp active dry yeast
@@ -67,15 +67,13 @@ rises slowly; that slow rise is where the flavor comes from.
 
 3. Knead on a lightly floured counter for 6 to 8 minutes, until smooth and springy (or 5 minutes with a stand mixer's dough hook).
 
-4. Put the dough in a lightly oiled bowl, cover, and choose a rise:
-   - **Same day:** leave at room temperature for 2 to 3 hours, until puffy and about doubled.
-   - **Cold ferment:** refrigerate for 1 to 3 days. The flavor deepens each day.
+4. Put the dough in a lightly oiled bowl, cover, and refrigerate overnight.
 
-5. Divide into three equal balls (about 315 g each). Cover and rest at room temperature for 1 hour, or 2 hours if they came from the fridge, until relaxed enough to stretch.
+5. Divide into three equal balls (about 310 g each). Cover and rest at room temperature for about 2 hours, until relaxed enough to stretch.
 
-6. Heat the oven as hot as it goes, 500 to 550°F (260 to 290°C), with a pizza stone or steel on the top-middle rack for 45 to 60 minutes.
+6. Heat the oven to 475°F (245°C) with a baking steel on the top-middle rack for 45 to 60 minutes.
 
-7. Dust a peel with semolina, stretch a ball to about 12 inches, top it, and bake 7 to 10 minutes until the crust is blistered and the cheese is bubbling.
+7. Dust a peel with semolina, stretch a ball to about 12 inches, top it, and bake on the steel for 8 to 12 minutes, until the crust is browned and the cheese is bubbling.
 
 ## Notes
 

@@ -63,7 +63,7 @@ handle the dough, the more tender it bakes.
 
 ## Method
 
-1. Heat the oven to 425°F (220°C). Line a baking sheet with parchment, or lightly flour a cast-iron skillet.
+1. Heat the oven to 425°F (220°C). Lightly flour a cast-iron skillet.
 
 2. In a large bowl, whisk together the flour, salt, sugar, and baking soda.
 
@@ -71,11 +71,11 @@ handle the dough, the more tender it bakes.
 
 4. Make a well in the dry ingredients and pour in the wet. Stir with a fork or wooden spoon just until a shaggy dough forms with no dry flour left. Do not knead. If it looks dry, add another tablespoon or two of buttermilk.
 
-5. Turn the dough onto a floured counter and, with floured hands, pat it into a round about 2 inches tall. Move it to the baking sheet or skillet and cut a deep cross across the top, about 1/2 inch deep.
+5. Turn the dough onto a floured counter and, with floured hands, pat it into a round about 2 inches tall. Move it to the skillet and cut a deep cross across the top, about 1/2 inch deep.
 
-6. Bake for 35 to 45 minutes, until deep golden and the bottom sounds hollow when tapped. A thermometer in the center should read 190 to 200°F (88 to 93°C).
+6. Bake for 35 to 45 minutes, until deep golden and a thermometer in the center reads 185°F (85°C).
 
-7. Cool on a rack for at least 30 minutes before slicing. Wrap it in a clean towel while it cools if you want a softer crust.
+7. Pull it from the oven and let it rest in the skillet for 15 minutes before slicing.
 
 ## Notes
 
