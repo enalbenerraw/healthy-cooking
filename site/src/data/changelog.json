@@ -5,6 +5,10 @@
       "date": "2026-11-14",
       "entries": [
         {
+          "hash": "4cd6e74",
+          "subject": "Update slides now that the weekly Sheet backup runs again"
+        },
+        {
           "hash": "de7e14f",
           "subject": "Skip signing on the unattended weekly backup commit"
         },
