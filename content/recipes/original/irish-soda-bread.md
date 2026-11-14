@@ -2,7 +2,7 @@
 title: "Irish Soda Bread"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-08-03
 tags: [baking, bread, quick-bread]
 summary: "A no-yeast, no-knead loaf: buttermilk and baking soda do the rising, so it goes from bowl to oven in about 10 minutes and comes out with a craggy crust and a soft, tight crumb."

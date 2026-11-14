@@ -2,7 +2,7 @@
 title: "Pizza Dough"
 type: recipe
 subtype: original
-published: false
+published: true
 date: 2026-08-03
 tags: [baking, pizza, dough]
 summary: "A semolina-flour pizza dough with just a half teaspoon of yeast, so it rises slowly for more flavor. Works as a same-day dough or a 1 to 3 day cold ferment."
