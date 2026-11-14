@@ -186,6 +186,13 @@ the body). Everything writes `published: false`. See `docs/discovery.md`
   (empty-body + original-only; `[y/n/edit]` review) — see
   `docs/recipe-logging.md`.
 - A bad frontmatter fails the build (Zod). That's intentional.
+- In `.astro` templates, never end a line with a word and start the next line
+  with an inline tag (`see\n<code>`). Astro 7's HTML compression drops that
+  line break without leaving a space, gluing the word to the tag. Keep the
+  word on the tag's line (`\n(see <code>`).
+- New dependency versions must clear pnpm's `minimumReleaseAge` (one day).
+  Never let `pnpm add` write `minimumReleaseAgeExclude` entries; pin the
+  newest version that clears the window instead.
 
 ## Working with the tracker
 

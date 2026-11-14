@@ -42,3 +42,6 @@ vendor/whisper.cpp/
 
 # Exported cookbook PDF (regenerated; too large to track)
 Healthy Cooking Blane Warrene 2026.pdf
+
+# Local wrangler dev state
+.wrangler/
