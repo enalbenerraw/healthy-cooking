@@ -5,6 +5,14 @@
       "date": "2026-11-14",
       "entries": [
         {
+          "hash": "de7e14f",
+          "subject": "Skip signing on the unattended weekly backup commit"
+        },
+        {
+          "hash": "baad245",
+          "subject": "Back up food log Sheet (2026-W46)"
+        },
+        {
           "hash": "e4ad908",
           "subject": "Publish Irish soda bread and pizza dough with social cards"
         },
