@@ -22,22 +22,26 @@ normalize_skipped:
   - prose: "2 tsp salt"
     reason: "Salt is a seasoning; minimal caloric contribution"
 ingredients:
-  - name: "flour"
-    qty: 20
+  - name: "all-purpose flour"
+    qty: 1.875
     unit: "oz"
-    grams: 142.86
+    grams: 53.15
+  - name: "semolina flour"
+    qty: 0.625
+    unit: "oz"
+    grams: 17.72
   - name: "water"
-    qty: 12
+    qty: 1.5
     unit: "oz"
-    grams: 355
+    grams: 44.36
   - name: "olive oil"
-    qty: 1
+    qty: 0.125
     unit: "tbsp"
-    grams: 1.75
-  - name: "yeast"
-    qty: 0.5
+    grams: 1.69
+  - name: "active dry yeast"
+    qty: 0.0625
     unit: "tsp"
-    grams: 0.31
+    grams: 0.19
 ---
 
 _Imported from Paprika._

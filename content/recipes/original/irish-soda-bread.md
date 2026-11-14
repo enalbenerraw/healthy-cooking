@@ -28,9 +28,9 @@ ingredients:
     unit: "g"
     grams: 63.75
   - name: "sugar"
-    qty: 1
+    qty: 0.125
     unit: "tbsp"
-    grams: 12.5
+    grams: 1.56
   - name: "buttermilk"
     qty: 0.21875
     unit: "cup"
@@ -38,7 +38,7 @@ ingredients:
   - name: "egg"
     qty: 0.125
     unit: "piece"
-    grams: 21.25
+    grams: 6.25
   - name: "butter"
     qty: 0.25
     unit: "tbsp"
