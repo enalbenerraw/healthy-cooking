@@ -5,6 +5,10 @@
       "date": "2026-11-14",
       "entries": [
         {
+          "hash": "9914d38",
+          "subject": "Rewrite README to match the live system: workspaces, guides, deploy"
+        },
+        {
           "hash": "27d6859",
           "subject": "Publish the pescatarian week article"
         },
