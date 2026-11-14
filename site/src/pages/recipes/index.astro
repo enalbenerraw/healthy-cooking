@@ -4,23 +4,201 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const entries = (
   await getCollection('recipes', (entry) => entry.data.published)
-).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+).sort((a, b) => a.data.title.localeCompare(b.data.title));
+
+// Sections a cook scans for. meal_type covers breakfast/lunch/dinner; "snack"
+// recipes split by category, since baking and sauces are different shelves.
+const SECTIONS = [
+  { id: 'breakfast', label: 'Breakfast' },
+  { id: 'lunch', label: 'Lunches & salads' },
+  { id: 'dinner', label: 'Dinners' },
+  { id: 'baking', label: 'Baking & breads' },
+  { id: 'sauces', label: 'Sauces, dressings & canning' },
+  { id: 'snacks', label: 'Snacks' },
+] as const;
+
+type SectionId = (typeof SECTIONS)[number]['id'];
+
+const sectionOf = (data: { meal_type: string; category?: string }): SectionId => {
+  if (data.meal_type !== 'snack') return data.meal_type as SectionId;
+  const category = (data.category ?? '').toLowerCase();
+  if (/bak|bread/.test(category)) return 'baking';
+  if (/sauce|dressing|canning/.test(category)) return 'sauces';
+  return 'snacks';
+};
+
+const grouped = SECTIONS.map((section) => ({
+  ...section,
+  items: entries.filter((entry) => sectionOf(entry.data) === section.id),
+})).filter((section) => section.items.length > 0);
 ---
 
 <BaseLayout title="Recipes · Blane Warrene's Healthy Cooking">
+  <div class="recipe-browser">
   <h1>Recipes</h1>
   {
     entries.length === 0 ? (
       <p>No recipes published yet.</p>
     ) : (
-      <ul class="index">
-        {entries.map((entry) => (
-          <li>
-            <a href={`/recipes/${entry.id}`}>{entry.data.title}</a>
-            <p class="summary">{entry.data.summary}</p>
-          </li>
+      <div>
+        <nav class="jump" aria-label="Recipe sections">
+          {grouped.map((section) => (
+            <a href={`#${section.id}`}>
+              {section.label} <span class="count">{section.items.length}</span>
+            </a>
+          ))}
+        </nav>
+
+        {grouped.map((section) => (
+          <section class="recipe-section" id={section.id}>
+            <h2>{section.label}</h2>
+            <ul class="recipe-grid">
+              {section.items.map((entry) => (
+                <li class="recipe-card">
+                  <a class="card-link" href={`/recipes/${entry.id}`}>
+                    <h3>{entry.data.title}</h3>
+                    {entry.data.summary && <p class="card-summary">{entry.data.summary}</p>}
+                  </a>
+                  {(entry.data.subtype !== 'original' || entry.data.tags.length > 0) && (
+                    <p class="card-meta">
+                      {entry.data.subtype !== 'original' && (
+                        <span class="badge">{entry.data.subtype}</span>
+                      )}
+                      {entry.data.tags.slice(0, 3).map((tag) => (
+                        <span class="tag">{tag}</span>
+                      ))}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     )
   }
+  </div>
 </BaseLayout>
+
+<style>
+  /* On wide screens the grid breaks out of the 720px reading column, matching
+     the home page slideshow, so the cards fit three across. */
+  @media (min-width: 1100px) {
+    .recipe-browser {
+      width: 1040px;
+      margin-left: calc(50% - 520px);
+    }
+  }
+
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1.5rem;
+  }
+
+  .jump a {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+
+  .jump a:hover {
+    border-color: var(--color-accent);
+  }
+
+  .jump .count {
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .recipe-section {
+    margin: 0 0 2.25rem;
+    scroll-margin-top: 1rem;
+  }
+
+  .recipe-section h2 {
+    margin: 0 0 0.85rem;
+    font-size: 1.25rem;
+  }
+
+  .recipe-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  }
+
+  .recipe-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem 1.1rem;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .recipe-card:hover {
+    border-color: var(--color-accent);
+    box-shadow: 0 6px 18px -12px rgba(45, 90, 45, 0.45);
+  }
+
+  .card-link {
+    color: inherit;
+    text-decoration: none;
+    flex: 1;
+  }
+
+  .card-link h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+    line-height: 1.3;
+    color: var(--color-accent);
+  }
+
+  .card-link:hover h3 {
+    text-decoration: underline;
+  }
+
+  .card-summary {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.75rem 0 0;
+  }
+
+  .badge,
+  .tag {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+  }
+
+  .badge {
+    background: var(--color-accent);
+    color: #fff;
+    text-transform: capitalize;
+  }
+
+  .tag {
+    background: #eef3ec;
+    color: var(--color-accent);
+  }
+</style>

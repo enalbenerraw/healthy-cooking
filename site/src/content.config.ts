@@ -59,6 +59,9 @@ const recipeSchema = z
     // recipe so the library stays loggable end-to-end: `pnpm log:recipe <slug>`
     // works for anything that ships. Grams represent a single serving.
     meal_type: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+    // Free-text shelf from the import (e.g. "Baking", "Canning"). The recipe
+    // index uses it to split snack-type recipes into baking vs sauces.
+    category: z.string().optional(),
     ingredients: z.array(ingredientSchema).min(1),
     // Optional presentation fields, used mainly by `found` write-ups: a photo
     // (URL or local path) of the dish you made, and your 1–5 rating. There is
