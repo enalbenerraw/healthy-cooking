@@ -5,6 +5,10 @@
       "date": "2026-11-28",
       "entries": [
         {
+          "hash": "b916e42",
+          "subject": "Add app icon and TestFlight upload settings for the iOS app"
+        },
+        {
           "hash": "8cbdf71",
           "subject": "Add Siri meal logging and Today widget to the iOS app"
         },
