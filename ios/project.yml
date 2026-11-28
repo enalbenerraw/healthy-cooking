@@ -8,6 +8,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
+    DEVELOPMENT_TEAM: JHM67A2Q8N
+    CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     MARKETING_VERSION: "0.1.0"
@@ -17,6 +19,18 @@ targets:
     type: application
     platform: iOS
     sources: [HealthyCooking]
+    dependencies:
+      - target: HealthyCookingWidget
+    entitlements:
+      path: HealthyCooking/HealthyCooking.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.thedigitalwell.HealthyCooking.shared
+    info:
+      path: HealthyCooking/Info.plist
+      properties:
+        # Read at runtime to build the shared Keychain access group.
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.thedigitalwell.HealthyCooking
@@ -26,6 +40,32 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  HealthyCookingWidget:
+    type: app-extension
+    platform: iOS
+    # Shares the API client, models, and Keychain store with the app.
+    sources:
+      - HealthyCookingWidget
+      - HealthyCooking/API
+      - HealthyCooking/Storage
+    entitlements:
+      path: HealthyCookingWidget/HealthyCookingWidget.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.thedigitalwell.HealthyCooking.shared
+    info:
+      path: HealthyCookingWidget/Info.plist
+      properties:
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        CFBundleDisplayName: Healthy Cooking
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.thedigitalwell.HealthyCooking.Widget
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
   HealthyCookingTests:
     type: bundle.unit-test
     platform: iOS

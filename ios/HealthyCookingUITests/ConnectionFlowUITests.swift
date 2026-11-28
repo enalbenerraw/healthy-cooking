@@ -64,8 +64,15 @@ final class ConnectionFlowUITests: XCTestCase {
         try testConnectThenShowToday()
         let app = XCUIApplication()
 
+        // The toggle sits below the day's items; with a real day logged it is
+        // off-screen, and the list doesn't create rows until they scroll in.
         let testToggle = app.switches["Test sheet"]
-        XCTAssertTrue(testToggle.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Calories"].firstMatch.waitForExistence(timeout: 10)
+            || app.navigationBars["Today"].waitForExistence(timeout: 10))
+        for _ in 0..<6 where !testToggle.exists || !testToggle.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(testToggle.waitForExistence(timeout: 5))
         // Tap the switch control itself (right edge), not the row's label.
         if testToggle.value as? String != "1" {
             testToggle.switches.firstMatch.tap()

@@ -28,17 +28,31 @@ enum KeychainError: LocalizedError {
     }
 }
 
-/// Reads and writes `ConnectionSettings` as one generic-password item.
+/// Reads and writes `ConnectionSettings` as one generic-password item in the
+/// Keychain group shared by the app and the widget (see the entitlements in
+/// project.yml), so the widget can call /today with the same token.
 struct ConnectionStore: Sendable {
     var service = "com.thedigitalwell.HealthyCooking"
     var account = "api-connection"
 
+    /// "<TeamID>.com.thedigitalwell.HealthyCooking.shared". The team prefix
+    /// comes from Info.plist (`AppIdentifierPrefix`, filled at build time).
+    static var sharedAccessGroup: String? {
+        guard let prefix = Bundle.main.object(forInfoDictionaryKey: "AppIdentifierPrefix") as? String,
+              !prefix.isEmpty else { return nil }
+        return prefix + "com.thedigitalwell.HealthyCooking.shared"
+    }
+
     private var baseQuery: [String: Any] {
-        [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
+        if let group = Self.sharedAccessGroup {
+            query[kSecAttrAccessGroup as String] = group
+        }
+        return query
     }
 
     func load() throws -> ConnectionSettings? {

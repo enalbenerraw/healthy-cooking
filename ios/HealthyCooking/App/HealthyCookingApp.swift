@@ -4,6 +4,13 @@ import SwiftUI
 struct HealthyCookingApp: App {
     @State private var connection = ConnectionModel()
 
+    init() {
+        // Tell Siri about the "Log a meal" phrases on every launch. Without
+        // this, a fresh install can answer "I can't log meals in Healthy
+        // Cooking" until the system indexes the app on its own.
+        HealthyCookingShortcuts.updateAppShortcutParameters()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

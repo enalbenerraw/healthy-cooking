@@ -43,6 +43,21 @@ run.
   targets, items grouped by meal, test-sheet toggle), and Log (type or
   dictate, review and adjust, log once; `/commit` is never retried).
 
+- `HealthyCooking/Intents/`: the "Log a meal in Healthy Cooking" Siri
+  command. `MealLogFlow` warms the API while Siri asks what you ate (a Cloud
+  Run cold start is about 11 s, warm about 2 s), reads back items and macros,
+  and commits once after you confirm. Siri always logs to the live sheet.
+- `HealthyCookingWidget/`: the Today widget (small, medium, and two Lock
+  Screen sizes). It reads the connection from the Keychain group shared
+  with the app (`<TeamID>.com.thedigitalwell.HealthyCooking.shared`), calls
+  `/today` every 30 minutes and just after midnight, and reloads whenever
+  the app or Siri logs a meal.
+
+Device builds need `-allowProvisioningUpdates` (team `JHM67A2Q8N`). This Mac
+also needs Apple's WWDR G3 intermediate in the login keychain; without it
+the certificates show as invalid and signing fails with
+`errSecInternalComponent`.
+
 The log UI test writes a banana row to `SHEETS_ID_TEST` on every run, and only
 after it confirms the test-sheet toggle is on. iOS shows "Save Password?"
 after the token is entered; the test answers "Not Now".

@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// Type or dictate (keyboard mic) a meal, review the parsed rows, adjust
 /// amounts, then log once. Changing *what* was eaten means editing the
@@ -138,6 +139,7 @@ struct LogView: View {
         error = nil
         do {
             _ = try await client.commit(rows: rows, test: useTestSheet)
+            WidgetCenter.shared.reloadAllTimelines()
             onLogged()
             dismiss()
         } catch {
@@ -179,6 +181,9 @@ struct RowEditView: View {
             Text("\(row.qty, format: .number) \(row.unit) · \(row.grams, format: .number.precision(.fractionLength(0))) g · \(row.proteinG ?? 0, format: .number.precision(.fractionLength(0))) g protein")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Text(row.nutritionSource)
+                .font(.caption)
+                .foregroundStyle(row.matchDiffersFromItem ? .orange : .secondary)
         }
         .padding(.vertical, 2)
     }

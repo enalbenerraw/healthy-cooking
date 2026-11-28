@@ -48,6 +48,32 @@ struct RowEdit: Identifiable, Hashable, Sendable {
     static func round1(_ value: Double) -> Double { (value * 10).rounded() / 10 }
 }
 
+extension MealRow {
+    /// Where the nutrition came from, so a wrong USDA match ("potato salad"
+    /// matched to "Salad dressing, coleslaw") is visible before logging.
+    var nutritionSource: String {
+        if let fdcDescription { return "USDA: \(fdcDescription)" }
+        if fdcId == nil && unit == "serving" { return "Your recipe" }
+        return "No USDA match"
+    }
+
+    /// True when some word of what was said is missing from the USDA
+    /// description, which is when the match is worth a double check. USDA
+    /// names are comma-inverted ("Chicken, broiler, breast"), so this compares
+    /// words, not the whole phrase, and ignores a plural in either direction
+    /// ("eggs" vs "Egg", "banana" vs "Bananas").
+    var matchDiffersFromItem: Bool {
+        guard let fdcDescription else { return false }
+        let stems = { (s: String) in
+            s.lowercased().split { !$0.isLetter }.map { word in
+                word.count > 3 && word.hasSuffix("s") ? String(word.dropLast()) : String(word)
+            }
+        }
+        let usda = Set(stems(fdcDescription))
+        return stems(item).contains { !usda.contains($0) }
+    }
+}
+
 /// The batch being reviewed before /commit.
 struct PreparedMeal: Sendable {
     var transcript: String
