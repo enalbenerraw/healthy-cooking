@@ -5,6 +5,10 @@
       "date": "2026-11-28",
       "entries": [
         {
+          "hash": "92edf42",
+          "subject": "Add meal logging to the iOS app with amount edits before commit"
+        },
+        {
           "hash": "3bc17c2",
           "subject": "Add iOS app skeleton with Keychain connection and Today screen"
         },
