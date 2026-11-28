@@ -18,10 +18,10 @@
 import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import type { MealRow } from '@healthy-cooking/shared';
+import type { DailyTargets, MealRow } from '@healthy-cooking/shared';
 import { runDiscover, type DiscoverInput, type DiscoverResult } from 'discovery/discover-core';
 import { isoWeekStamp } from 'tracker/backup';
-import { prepareLog, summarizeDay, type PreparedLog } from 'tracker/log-core';
+import { prepareLog, summarizeDay, type DaySummary, type PreparedLog } from 'tracker/log-core';
 import { appendRows, readRows } from 'tracker/sheets';
 import { formatDigestMarkdown, weeklyDigest, type WeeklyDigest } from 'tracker/digest';
 import { computeTargets } from 'planner/targets';
@@ -44,7 +44,7 @@ export interface ServerDeps {
     rows: MealRow[],
     test: boolean,
   ) => Promise<{ rowsAppended: number; spreadsheetId: string; tab: string }>;
-  today: (test: boolean) => Promise<{ rows: MealRow[]; text: string }>;
+  today: (test: boolean) => Promise<DaySummary & { targets: DailyTargets }>;
   digest: (weekStamp: string, test: boolean) => Promise<{ digest: WeeklyDigest; markdown: string }>;
   discover: (input: DiscoverInput) => Promise<DiscoverResult>;
 }
@@ -56,7 +56,9 @@ const defaultDeps: ServerDeps = {
   // unvalidated slug falls back to a plain FDC lookup. Same path as the CLI.
   prepare: (transcript) => prepareLog({ kind: 'text', transcript }),
   commit: (rows, test) => appendRows(rows, { test }),
-  today: (test) => summarizeDay({ test }),
+  // Targets ride along so phone clients (the iOS widget) compare against the
+  // same profile the digest uses instead of duplicating targets.config.ts.
+  today: async (test) => ({ ...(await summarizeDay({ test })), targets: computeTargets(profile).targets }),
   digest: async (weekStamp, test) => {
     const rows = await readRows({ test });
     const targets = computeTargets(profile).targets;
@@ -138,8 +140,7 @@ export async function handleToday(
   query: { test?: string },
   deps: ServerDeps,
 ): Promise<HandlerResult> {
-  const { rows, text } = await deps.today(query.test === 'true');
-  return { status: 200, body: { rows, text } };
+  return { status: 200, body: await deps.today(query.test === 'true') };
 }
 
 /** GET /digest — a read-only weekly digest (defaults to the current ISO week). */

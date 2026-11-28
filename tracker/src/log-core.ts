@@ -28,7 +28,7 @@ import {
   type RecipeRef,
 } from './recipe.js';
 import { readRows } from './sheets.js';
-import { formatDaySummary } from './summary.js';
+import { formatDaySummary, rowsForLocalDay, sumTotals, type DayTotals } from './summary.js';
 
 type LookupFn = (query: string) => Promise<FdcFood | null>;
 
@@ -175,6 +175,22 @@ export async function prepareLog(input: LogInput, deps: LogDeps = {}): Promise<P
   return { parsed, transcript, timestamp, rows, resolutions, misses, recipe: recipeHeader };
 }
 
+/** A local calendar day as YYYY-MM-DD (the same local day `rowsForLocalDay`
+ * selects, so the label always matches the rows). */
+function localDateStamp(d: Date): string {
+  const pad2 = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+export interface DaySummary {
+  /** The local day summarized, YYYY-MM-DD. */
+  date: string;
+  /** Only that day's rows, not the whole log. */
+  rows: MealRow[];
+  totals: DayTotals;
+  text: string;
+}
+
 /**
  * Read back a day's logged rows and format the totals summary. Read-only — no
  * recording, parsing, or writing. `ref` defaults to now (today's local day).
@@ -182,9 +198,9 @@ export async function prepareLog(input: LogInput, deps: LogDeps = {}): Promise<P
 export async function summarizeDay(
   opts: { test?: boolean; ref?: Date } = {},
   deps: { readRows?: typeof readRows } = {},
-): Promise<{ rows: MealRow[]; text: string }> {
+): Promise<DaySummary> {
   const read = deps.readRows ?? readRows;
   const ref = opts.ref ?? new Date();
-  const rows = await read({ test: opts.test });
-  return { rows, text: formatDaySummary(rows, ref) };
+  const rows = rowsForLocalDay(await read({ test: opts.test }), ref);
+  return { date: localDateStamp(ref), rows, totals: sumTotals(rows), text: formatDaySummary(rows, ref) };
 }

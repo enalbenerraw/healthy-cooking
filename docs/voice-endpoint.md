@@ -55,7 +55,7 @@ cleanly.
 | GET    | `/`         | none   | —                                          | `{ ok, service }` (health check) |
 | POST   | `/prepare`  | Bearer | `{ "transcript": "..." }`                  | `{ rows, misses, summary }` |
 | POST   | `/commit`   | Bearer | `{ "rows": [...], "test"?: bool }`          | `{ ok, rowsAppended, sheet, tab, target }` |
-| GET    | `/today`    | Bearer | `?test=true` (optional)                    | `{ rows, text }` |
+| GET    | `/today`    | Bearer | `?test=true` (optional)                    | `{ date, rows, totals, targets, text }` |
 | GET    | `/digest`   | Bearer | `?week=YYYY-Www&test=true` (both optional) | `{ digest, markdown }` |
 | POST   | `/discover` | Bearer | `DiscoverInput` (see `discovery/discover-core.ts`) | `DiscoverResult` |
 
@@ -71,7 +71,11 @@ architecture) can read today's log, read a weekly digest, and run recipe
 discovery — the same three things the CLI and MCP tools already do — from a
 browser on any device, not just the CLI's machine.
 
-- **`GET /today`** — thin skin over `tracker/log-core`'s `summarizeDay`.
+- **`GET /today`** — thin skin over `tracker/log-core`'s `summarizeDay`, plus
+  `computeTargets(profile).targets`. `rows` holds only the local day's rows
+  (not the whole log), `totals` is `sumTotals` over them, and `date` is that
+  day as `YYYY-MM-DD`. "Local" is the container's clock: the `Dockerfile` sets
+  `TZ=America/New_York`, so the day rolls over at local midnight, not UTC.
 - **`GET /digest`** — thin skin over `tracker/digest`'s `weeklyDigest` +
   `planner/targets`'s `computeTargets(profile)`. `week` defaults to the
   current ISO week (`YYYY-Www`); a malformed value 400s before touching the

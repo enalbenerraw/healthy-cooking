@@ -178,3 +178,33 @@ test('summarizeDay reads rows and formats a summary, passing the test flag', asy
   assert.equal(out.length, 1);
   assert.match(text, /330/); // the day's kcal total shows up in the summary
 });
+
+test('summarizeDay returns only the local day\'s rows, with totals and the date', async () => {
+  const base: MealRow = {
+    timestamp: '',
+    meal_type: 'lunch',
+    item: 'chicken',
+    qty: 1,
+    unit: 'breast',
+    grams: 200,
+    kcal: 330,
+    protein_g: 62,
+    carbs_g: 0,
+    fat_g: 7.2,
+    fiber_g: 0,
+    fdc_id: 42,
+    fdc_description: 'Chicken breast',
+    raw_transcript: 'chicken',
+  };
+  const rows: MealRow[] = [
+    { ...base, timestamp: new Date(2026, 5, 16, 12, 0, 0).toISOString(), item: 'yesterday' },
+    { ...base, timestamp: new Date(2026, 5, 17, 8, 0, 0).toISOString(), item: 'am' },
+    { ...base, timestamp: new Date(2026, 5, 17, 21, 30, 0).toISOString(), item: 'late', kcal: null },
+  ];
+  const day = await summarizeDay({ ref: new Date(2026, 5, 17, 23, 0, 0) }, { readRows: async () => rows });
+  assert.equal(day.date, '2026-06-17');
+  assert.deepEqual(day.rows.map((r) => r.item), ['am', 'late']);
+  assert.equal(day.totals.kcal, 330);
+  assert.equal(day.totals.protein_g, 124);
+  assert.equal(day.totals.missingNutrition, 1);
+});

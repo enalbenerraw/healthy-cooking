@@ -39,7 +39,12 @@ function row(over: Partial<MealRow> = {}): MealRow {
 
 test('today_summary returns the formatted summary from summarizeDay', async () => {
   const deps: ToolDeps = {
-    summarizeDay: async () => ({ rows: [], text: 'TODAY: 105 kcal' }),
+    summarizeDay: async () => ({
+      date: '2026-06-17',
+      rows: [],
+      totals: { kcal: 105, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, itemCount: 1, missingNutrition: 0 },
+      text: 'TODAY: 105 kcal',
+    }),
   };
   assert.equal(await todaySummaryText({}, deps), 'TODAY: 105 kcal');
 });
@@ -49,7 +54,12 @@ test('today_summary passes test=true through to the read', async () => {
   const deps: ToolDeps = {
     summarizeDay: async (opts) => {
       sawTest = opts?.test;
-      return { rows: [], text: 'ok' };
+      return {
+        date: '2026-06-17',
+        rows: [],
+        totals: { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, itemCount: 0, missingNutrition: 0 },
+        text: 'ok',
+      };
     },
   };
   await todaySummaryText({ test: true }, deps);

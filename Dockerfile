@@ -42,6 +42,11 @@ COPY endpoint endpoint
 #    the repo root (= /app here); just the recipes, to keep the image lean.
 COPY content/recipes content/recipes
 
+# "Today" is the local calendar day (tracker/src/summary.ts compares local
+# Y/M/D), so the container must run on the household's clock, not UTC. Node
+# bundles full ICU time zone data, so no tzdata package is needed.
+ENV TZ=America/New_York
+
 # Cloud Run injects PORT (default 8080); the server reads it.
 ENV PORT=8080
 EXPOSE 8080

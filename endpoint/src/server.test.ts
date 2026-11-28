@@ -47,10 +47,18 @@ function prepared(over: Partial<PreparedLog> = {}): PreparedLog {
   };
 }
 
+const day = (text: string, rows: MealRow[] = [row()]) => ({
+  date: '2026-06-17',
+  rows,
+  totals: { kcal: 105, protein_g: 1.3, carbs_g: 27, fat_g: 0.4, fiber_g: 3.1, itemCount: rows.length, missingNutrition: 0 },
+  text,
+  targets: { kcal: 2400, protein_g: 100, carbs_g: 320, fat_g: 80, fiber_g: 34 },
+});
+
 const fakeDeps = (over: Partial<ServerDeps> = {}): ServerDeps => ({
   prepare: async () => prepared(),
   commit: async (rows) => ({ rowsAppended: rows.length, spreadsheetId: 'sheet123', tab: 'Log' }),
-  today: async () => ({ rows: [row()], text: 'lunch: 105 kcal' }),
+  today: async () => day('lunch: 105 kcal'),
   digest: async (weekStamp) => ({
     digest: {
       weekStamp,
@@ -150,18 +158,22 @@ test('handleToday reads today\'s summary and honors test', async () => {
     fakeDeps({
       today: async (test) => {
         sawTest = test;
-        return { rows: [row()], text: 'lunch: 105 kcal' };
+        return day('lunch: 105 kcal');
       },
     }),
   );
   assert.equal(res.status, 200);
   assert.equal(sawTest, true);
-  assert.match((res.body as { text: string }).text, /105 kcal/);
+  const body = res.body as ReturnType<typeof day>;
+  assert.match(body.text, /105 kcal/);
+  assert.equal(body.date, '2026-06-17');
+  assert.equal(body.totals.kcal, 105);
+  assert.equal(body.targets.kcal, 2400);
 });
 
 test('handleToday defaults to the live sheet when test is omitted', async () => {
   let sawTest: boolean | undefined;
-  await handleToday({}, fakeDeps({ today: async (test) => ((sawTest = test), { rows: [], text: '' }) }));
+  await handleToday({}, fakeDeps({ today: async (test) => ((sawTest = test), day('', [])) }));
   assert.equal(sawTest, false);
 });
 
