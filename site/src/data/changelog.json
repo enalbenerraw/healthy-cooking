@@ -2,6 +2,28 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-11-28",
+      "entries": [
+        {
+          "hash": "3bc17c2",
+          "subject": "Add iOS app skeleton with Keychain connection and Today screen"
+        },
+        {
+          "hash": "938beb7",
+          "subject": "Fix /today to return the local day's rows, totals, and targets"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-22",
+      "entries": [
+        {
+          "hash": "ac1204a",
+          "subject": "Back up food log Sheet (2026-W47)"
+        }
+      ]
+    },
+    {
       "date": "2026-11-14",
       "entries": [
         {
