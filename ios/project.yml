@@ -31,6 +31,9 @@ targets:
       properties:
         # Read at runtime to build the shared Keychain access group.
         AppIdentifierPrefix: $(AppIdentifierPrefix)
+        # HTTPS only (no custom encryption): exempt, so TestFlight skips the
+        # export-compliance question on every upload.
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.thedigitalwell.HealthyCooking

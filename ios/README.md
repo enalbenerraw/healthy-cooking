@@ -53,6 +53,23 @@ run.
   `/today` every 30 minutes and just after midnight, and reloads whenever
   the app or Siri logs a meal.
 
+## TestFlight
+
+App Store Connect record: "Healthy Cooking Log" (SKU `healthy-cooking-ios`),
+with explicit App IDs `com.thedigitalwell.HealthyCooking` and
+`com.thedigitalwell.HealthyCooking.Widget`. Raise `CURRENT_PROJECT_VERSION` in
+`project.yml` before every upload (App Store Connect rejects a reused build
+number), then:
+
+```sh
+xcodegen generate
+xcodebuild -project HealthyCooking.xcodeproj -scheme HealthyCooking -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath build/HealthyCooking.xcarchive \
+  -allowProvisioningUpdates archive
+xcodebuild -exportArchive -archivePath build/HealthyCooking.xcarchive \
+  -exportOptionsPlist ExportOptions.plist -exportPath build/export -allowProvisioningUpdates
+```
+
 Device builds need `-allowProvisioningUpdates` (team `JHM67A2Q8N`). This Mac
 also needs Apple's WWDR G3 intermediate in the login keychain; without it
 the certificates show as invalid and signing fails with
