@@ -1,0 +1,56 @@
+# Source of truth for the Xcode project. The .xcodeproj is generated, not
+# committed: run `xcodegen generate` in ios/ after pulling or editing this file.
+name: HealthyCooking
+options:
+  bundleIdPrefix: com.thedigitalwell
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  HealthyCooking:
+    type: application
+    platform: iOS
+    sources: [HealthyCooking]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.thedigitalwell.HealthyCooking
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Healthy Cooking
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  HealthyCookingTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [HealthyCookingTests]
+    dependencies:
+      - target: HealthyCooking
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+  HealthyCookingUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [HealthyCookingUITests]
+    dependencies:
+      - target: HealthyCooking
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: HealthyCooking
+schemes:
+  HealthyCooking:
+    build:
+      targets:
+        HealthyCooking: all
+        HealthyCookingTests: [test]
+        HealthyCookingUITests: [test]
+    test:
+      targets: [HealthyCookingTests, HealthyCookingUITests]

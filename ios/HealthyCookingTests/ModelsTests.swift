@@ -1,0 +1,86 @@
+import Foundation
+import Testing
+@testable import HealthyCooking
+
+/// The app decodes the live API's JSON; these fixtures match the shapes in
+/// endpoint/src/server.ts so a contract change fails here first.
+struct ModelsTests {
+    static let todayJSON = Data("""
+    {
+      "date": "2026-11-28",
+      "rows": [
+        {
+          "timestamp": "2026-11-28T17:00:00.000Z",
+          "meal_type": "lunch",
+          "item": "chicken breast",
+          "qty": 1,
+          "unit": "breast",
+          "grams": 200,
+          "kcal": 330,
+          "protein_g": 62,
+          "carbs_g": 0,
+          "fat_g": 7.2,
+          "fiber_g": 0,
+          "fdc_id": 171477,
+          "fdc_description": "Chicken, broiler, breast",
+          "raw_transcript": "chicken for lunch"
+        },
+        {
+          "timestamp": "2026-11-28T17:00:00.000Z",
+          "meal_type": "lunch",
+          "item": "mystery sauce",
+          "qty": 2,
+          "unit": "tbsp",
+          "grams": 30,
+          "kcal": null,
+          "protein_g": null,
+          "carbs_g": null,
+          "fat_g": null,
+          "fiber_g": null,
+          "fdc_id": null,
+          "fdc_description": null,
+          "raw_transcript": "chicken for lunch"
+        }
+      ],
+      "totals": { "kcal": 330, "protein_g": 62, "carbs_g": 0, "fat_g": 7.2, "fiber_g": 0, "itemCount": 2, "missingNutrition": 1 },
+      "targets": { "kcal": 2400, "protein_g": 100, "carbs_g": 320, "fat_g": 80, "fiber_g": 34 },
+      "text": "📅 Sat, Nov 28, 2026"
+    }
+    """.utf8)
+
+    @Test func decodesTodayResponse() throws {
+        let today = try JSONCoding.decoder.decode(TodayResponse.self, from: Self.todayJSON)
+        #expect(today.date == "2026-11-28")
+        #expect(today.rows.count == 2)
+        #expect(today.rows[0].mealType == .lunch)
+        #expect(today.rows[0].proteinG == 62)
+        #expect(today.rows[0].fdcId == 171477)
+        #expect(today.rows[1].kcal == nil)
+        #expect(today.totals.itemCount == 2)
+        #expect(today.totals.missingNutrition == 1)
+        #expect(today.targets.kcal == 2400)
+    }
+
+    @Test func mealRowRoundTripsToSnakeCase() throws {
+        let today = try JSONCoding.decoder.decode(TodayResponse.self, from: Self.todayJSON)
+        let encoded = try JSONCoding.encoder.encode(today.rows[0])
+        let object = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        // /commit validates these exact keys (isMealRow in server.ts).
+        #expect(object["meal_type"] as? String == "lunch")
+        #expect(object["timestamp"] as? String == "2026-11-28T17:00:00.000Z")
+        #expect(object["protein_g"] as? Double == 62)
+        #expect(object["raw_transcript"] as? String == "chicken for lunch")
+    }
+
+    @Test func connectionRequiresHTTPSAndToken() {
+        #expect(ConnectionSettings(baseURLString: "https://x.run.app", token: "t").isComplete)
+        #expect(!ConnectionSettings(baseURLString: "http://x.run.app", token: "t").isComplete)
+        #expect(!ConnectionSettings(baseURLString: "https://x.run.app", token: "  ").isComplete)
+        #expect(!ConnectionSettings(baseURLString: "not a url", token: "t").isComplete)
+    }
+
+    @Test func headingFormatsCalendarDate() {
+        #expect(TodayView.heading(for: "2026-11-28").contains("28"))
+        #expect(TodayView.heading(for: "garbage") == "garbage")
+    }
+}
