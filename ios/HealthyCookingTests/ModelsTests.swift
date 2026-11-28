@@ -84,3 +84,81 @@ struct ModelsTests {
         #expect(TodayView.heading(for: "garbage") == "garbage")
     }
 }
+
+/// The amount-edit math: scale from the original prepared row, keep qty and
+/// grams together, keep nulls null, and match the tracker's rounding.
+struct RowEditTests {
+    static func fdcRow() -> MealRow {
+        MealRow(timestamp: "2026-11-28T17:00:00.000Z", mealType: .lunch, item: "chicken breast",
+                qty: 1, unit: "breast", grams: 200, kcal: 330, proteinG: 62, carbsG: 0, fatG: 7.2,
+                fiberG: nil, fdcId: 171477, fdcDescription: "Chicken, broiler, breast", rawTranscript: "chicken")
+    }
+
+    static func recipeRow() -> MealRow {
+        MealRow(timestamp: "2026-11-28T17:00:00.000Z", mealType: .dinner, item: "Lentil bowl",
+                qty: 1, unit: "serving", grams: 412.5, kcal: 523, proteinG: 24.3, carbsG: 70.1, fatG: 14.8,
+                fiberG: 18.2, fdcId: nil, fdcDescription: nil, rawTranscript: "my lentil bowl")
+    }
+
+    @Test func unchangedRowIsReturnedAsIs() {
+        #expect(RowEdit(original: Self.fdcRow()).row == Self.fdcRow())
+    }
+
+    @Test func gramsEditScalesNutrientsAndQty() {
+        var edit = RowEdit(original: Self.fdcRow())
+        edit.amount = 300
+        let r = edit.row
+        #expect(r.grams == 300)
+        #expect(r.qty == 1.5)
+        #expect(r.kcal == 495)
+        #expect(r.proteinG == 93)
+        #expect(r.fatG == 10.8)
+        #expect(r.fiberG == nil)
+        #expect(r.fdcId == 171477)
+    }
+
+    @Test func repeatedEditsDoNotCompoundRounding() {
+        var edit = RowEdit(original: Self.fdcRow())
+        edit.amount = 133
+        edit.amount = 77
+        edit.amount = 200
+        #expect(edit.row == Self.fdcRow())
+    }
+
+    @Test func recipeRowsScaleByServings() {
+        var edit = RowEdit(original: Self.recipeRow())
+        #expect(edit.isRecipe)
+        #expect(edit.amountUnit == "servings")
+        edit.amount = 1.5
+        let r = edit.row
+        #expect(r.qty == 1.5)
+        #expect(r.grams == 618.8)
+        #expect(r.kcal == 785) // whole kcal, like buildRecipeRow
+        #expect(r.proteinG == 36.5)
+    }
+
+    @Test func zeroGramRowIsNotEditable() {
+        var row = Self.fdcRow()
+        row.grams = 0
+        var edit = RowEdit(original: row)
+        #expect(!edit.isEditable)
+        edit.amount = 100
+        #expect(edit.factor == 1)
+    }
+
+    @Test func batchMealTypeOverridesEveryRow() throws {
+        let response = PrepareResponse(rows: [Self.fdcRow(), Self.recipeRow()], misses: [], summary: "")
+        var meal = PreparedMeal(transcript: "chicken and lentils", response: response)
+        #expect(meal.mealType == .lunch)
+        meal.mealType = .dinner
+        #expect(meal.rowsToCommit.allSatisfy { $0.mealType == .dinner })
+    }
+
+    @Test func commitBodyWritesExplicitNulls() throws {
+        let body = CommitRequest(rows: [Self.fdcRow()], test: true)
+        let json = try #require(String(data: try JSONCoding.encoder.encode(body), encoding: .utf8))
+        #expect(json.contains("\"fiber_g\":null"))
+        #expect(json.contains("\"test\":true"))
+        #expect(json.contains("\"meal_type\":\"lunch\""))
+    }
+}

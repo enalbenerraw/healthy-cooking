@@ -30,7 +30,28 @@ struct APIClient: Sendable {
         try await get(test ? "/today?test=true" : "/today")
     }
 
+    func prepare(transcript: String) async throws -> PrepareResponse {
+        try await post("/prepare", body: ["transcript": transcript])
+    }
+
+    /// Appends rows to the Sheet. Never retried: /commit isn't idempotent, so
+    /// a retry after a timeout could log the meal twice.
+    func commit(rows: [MealRow], test: Bool) async throws -> CommitResponse {
+        try await post("/commit", body: CommitRequest(rows: rows, test: test))
+    }
+
     // MARK: Plumbing
+
+    private func post<T: Decodable, Body: Encodable>(_ path: String, body: Body) async throws -> T {
+        var request = URLRequest(url: try url(path))
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(settings.token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONCoding.encoder.encode(body)
+        // Cold start + Haiku parse + serial FDC lookups can take a while.
+        request.timeoutInterval = 90
+        return try await send(request)
+    }
 
     private func get<T: Decodable>(_ path: String, authorized: Bool = true) async throws -> T {
         var request = URLRequest(url: try url(path))

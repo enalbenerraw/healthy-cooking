@@ -8,6 +8,7 @@ struct TodayView: View {
     @State private var loading = false
     @State private var useTestSheet = false
     @State private var showingConnection = false
+    @State private var showingLog = false
 
     var body: some View {
         List {
@@ -54,9 +55,19 @@ struct TodayView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Connection", systemImage: "gearshape") { showingConnection = true }
             }
+            ToolbarItem(placement: .bottomBar) {
+                Button("Log a meal", systemImage: "plus.circle.fill") { showingLog = true }
+                    .labelStyle(.titleAndIcon)
+                    .font(.headline)
+            }
         }
         .sheet(isPresented: $showingConnection) {
             NavigationStack { ConnectionView() }
+        }
+        .sheet(isPresented: $showingLog) {
+            NavigationStack {
+                LogView(useTestSheet: useTestSheet) { Task { await load() } }
+            }
         }
         .refreshable { await load() }
         .task(id: useTestSheet) { await load() }

@@ -36,5 +36,13 @@ run.
   (snake_case on the wire), `APIClient.swift` adds the bearer token.
 - `HealthyCooking/Storage/ConnectionStore.swift`: the API URL and token
   stored as one Keychain item.
-- `HealthyCooking/Views/`: Connection setup and the Today screen (totals vs
-  targets, items grouped by meal, test-sheet toggle).
+- `HealthyCooking/Logging/RowEdit.swift`: the amount-edit math. Edits always
+  scale from the row `/prepare` returned (grams for USDA rows, servings for
+  recipe rows), qty and grams move together, and missing nutrients stay null.
+- `HealthyCooking/Views/`: Connection setup, the Today screen (totals vs
+  targets, items grouped by meal, test-sheet toggle), and Log (type or
+  dictate, review and adjust, log once; `/commit` is never retried).
+
+The log UI test writes a banana row to `SHEETS_ID_TEST` on every run, and only
+after it confirms the test-sheet toggle is on. iOS shows "Save Password?"
+after the token is entered; the test answers "Not Now".

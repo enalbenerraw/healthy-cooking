@@ -23,6 +23,31 @@ struct MealRow: Codable, Hashable, Sendable {
     var fdcId: Int?
     var fdcDescription: String?
     var rawTranscript: String
+
+    private enum CodingKeys: String, CodingKey {
+        case timestamp, mealType, item, qty, unit, grams, kcal, proteinG, carbsG, fatG, fiberG
+        case fdcId, fdcDescription, rawTranscript
+    }
+
+    /// Writes missing nutrients as explicit `null` (synthesized Codable would
+    /// drop the key). The Sheet stores a miss as an empty cell, never a guess.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(timestamp, forKey: .timestamp)
+        try c.encode(mealType, forKey: .mealType)
+        try c.encode(item, forKey: .item)
+        try c.encode(qty, forKey: .qty)
+        try c.encode(unit, forKey: .unit)
+        try c.encode(grams, forKey: .grams)
+        try c.encode(kcal, forKey: .kcal)
+        try c.encode(proteinG, forKey: .proteinG)
+        try c.encode(carbsG, forKey: .carbsG)
+        try c.encode(fatG, forKey: .fatG)
+        try c.encode(fiberG, forKey: .fiberG)
+        try c.encode(fdcId, forKey: .fdcId)
+        try c.encode(fdcDescription, forKey: .fdcDescription)
+        try c.encode(rawTranscript, forKey: .rawTranscript)
+    }
 }
 
 struct DayTotals: Codable, Hashable, Sendable {
@@ -52,6 +77,25 @@ struct TodayResponse: Codable, Sendable {
     var totals: DayTotals
     var targets: DailyTargets
     var text: String
+}
+
+/// `POST /prepare`: parsed rows, no write.
+struct PrepareResponse: Codable, Sendable {
+    var rows: [MealRow]
+    var misses: [String]
+    var summary: String
+}
+
+struct CommitRequest: Encodable, Sendable {
+    var rows: [MealRow]
+    var test: Bool
+}
+
+/// `POST /commit`: rows appended to the Sheet.
+struct CommitResponse: Codable, Sendable {
+    var ok: Bool
+    var rowsAppended: Int
+    var target: String
 }
 
 struct HealthResponse: Codable, Sendable {
