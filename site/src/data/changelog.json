@@ -5,6 +5,10 @@
       "date": "2026-11-28",
       "entries": [
         {
+          "hash": "8cbdf71",
+          "subject": "Add Siri meal logging and Today widget to the iOS app"
+        },
+        {
           "hash": "92edf42",
           "subject": "Add meal logging to the iOS app with amount edits before commit"
         },
