@@ -5,6 +5,10 @@
       "date": "2026-11-29",
       "entries": [
         {
+          "hash": "1818079",
+          "subject": "Search USDA by POST so quoted retry queries stop failing with 400"
+        },
+        {
           "hash": "24b8e35",
           "subject": "Retry USDA misses with the exact name Haiku suggests"
         },
