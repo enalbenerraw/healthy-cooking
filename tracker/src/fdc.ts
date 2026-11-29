@@ -254,40 +254,28 @@ export async function chooseFood<
 async function searchFoods(apiKey: string, query: string): Promise<NonNullable<FdcSearchResponse['foods']>> {
   const url = new URL(`${BASE}/foods/search`);
   url.searchParams.set('api_key', apiKey);
-  url.searchParams.set('query', query);
-  url.searchParams.set('dataType', 'Foundation,SR Legacy');
-  // 25, not 10: USDA's relevance ranking often leaves the plain food
-  // ("Milk, whole", "Bread, whole-wheat") outside the first 10 results.
-  url.searchParams.set('pageSize', '25');
-
+  // POST, not GET: USDA's front end rejects about half of GET searches whose
+  // query contains a double quote (a bare nginx 400), which the exact-phrase
+  // retry below relies on. The same search as a JSON body has not failed.
   // Bounded like the selection call: a stalled USDA request otherwise waits on
   // Node's multi-minute socket defaults.
-  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      query,
+      dataType: ['Foundation', 'SR Legacy'],
+      // 25, not 10: USDA's relevance ranking often leaves the plain food
+      // ("Bread, whole-wheat") outside the first 10 results.
+      pageSize: 25,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!res.ok) {
     throw new Error(`FDC ${res.status}: ${await res.text()}`);
   }
   const data = (await res.json()) as FdcSearchResponse;
   return data.foods ?? [];
-}
-
-/**
- * The exact-phrase retry search. USDA rejects about one quoted search in five
- * with a bare nginx 400 that succeeds when repeated (unquoted searches haven't
- * shown it), so try twice. The retry only improves on a miss already decided,
- * so if both attempts fail, the miss stands: warn and return no results
- * rather than fail the whole meal.
- */
-async function retrySearch(apiKey: string, query: string, phrase: string) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await searchFoods(apiKey, phrase);
-    } catch (err: unknown) {
-      if (attempt < 2) continue;
-      const msg = err instanceof Error ? err.message.split('\n')[0] : String(err);
-      console.warn(`USDA retry search ${phrase} for "${query}" failed; logging a miss. ${msg}`);
-      return [];
-    }
-  }
 }
 
 export async function lookupFood(query: string): Promise<FdcFood | null> {
@@ -313,7 +301,7 @@ export async function lookupFood(query: string): Promise<FdcFood | null> {
   // "with whole milk", while "\"Milk, whole\"" returns the milk itself first.
   // The selector still judges the new results against what was said.
   if (top === null && decidedBy === 'selector' && usdaName) {
-    const retried = await retrySearch(apiKey, query, `"${usdaName.replaceAll('"', '')}"`);
+    const retried = await searchFoods(apiKey, `"${usdaName.replaceAll('"', '')}"`);
     if (retried.length > 0) {
       foods = retried;
       ({ food: top, decidedBy } = await chooseFood(query, retried));
