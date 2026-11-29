@@ -134,42 +134,53 @@ export async function prepareLog(input: LogInput, deps: LogDeps = {}): Promise<P
 
   // 2. Resolve each item to a row. Recipe references resolve to one composite
   //    row from computeRecipeNutrition; everything else is an FDC lookup.
-  const rows: MealRow[] = [];
-  const resolutions: ItemResolution[] = [];
-  const misses: string[] = [];
-
-  for (const item of parsed.items) {
+  //    Items resolve concurrently (each lookup is a USDA search plus a
+  //    selection call), then are assembled in the order they were said.
+  // A missing recipe records a resolution but no row of its own; the item
+  // then falls through to a plain FDC lookup, which adds the row.
+  type Resolved = { resolution: ItemResolution; row?: MealRow; miss?: string };
+  const resolveItem = async (item: (typeof parsed.items)[number]): Promise<Resolved[]> => {
+    const out: Resolved[] = [];
     if (item.recipe_slug) {
       let recipe: LoadedRecipe | undefined;
       try {
         recipe = await load(item.recipe_slug);
       } catch {
-        resolutions.push({ kind: 'recipe-missing', name: item.name, slug: item.recipe_slug });
+        out.push({ resolution: { kind: 'recipe-missing', name: item.name, slug: item.recipe_slug } });
       }
       if (recipe) {
         const nutrition = await computeRecipeNutrition(recipe, lookup);
         const servings = item.qty > 0 ? item.qty : 1;
-        resolutions.push({
-          kind: 'recipe',
-          name: item.name,
-          slug: recipe.slug,
-          servings,
-          kcal: Math.round(nutrition.kcal * servings),
-          misses: nutrition.misses,
+        out.push({
+          resolution: {
+            kind: 'recipe',
+            name: item.name,
+            slug: recipe.slug,
+            servings,
+            kcal: Math.round(nutrition.kcal * servings),
+            misses: nutrition.misses,
+          },
+          row: buildRecipeRow(recipe, nutrition, servings, parsed.meal_type, timestamp, transcript),
         });
-        rows.push(
-          buildRecipeRow(recipe, nutrition, servings, parsed.meal_type, timestamp, transcript),
-        );
-        continue;
+        return out;
       }
     }
-
     const food = await lookup(item.name);
-    resolutions.push(
-      food ? { kind: 'fdc', name: item.name, food } : { kind: 'fdc-miss', name: item.name },
-    );
-    if (!food) misses.push(item.name);
-    rows.push(buildRow(item, parsed.meal_type, food, timestamp, transcript));
+    out.push({
+      resolution: food ? { kind: 'fdc', name: item.name, food } : { kind: 'fdc-miss', name: item.name },
+      row: buildRow(item, parsed.meal_type, food, timestamp, transcript),
+      miss: food ? undefined : item.name,
+    });
+    return out;
+  };
+
+  const rows: MealRow[] = [];
+  const resolutions: ItemResolution[] = [];
+  const misses: string[] = [];
+  for (const resolved of (await Promise.all(parsed.items.map(resolveItem))).flat()) {
+    resolutions.push(resolved.resolution);
+    if (resolved.row) rows.push(resolved.row);
+    if (resolved.miss) misses.push(resolved.miss);
   }
 
   return { parsed, transcript, timestamp, rows, resolutions, misses, recipe: recipeHeader };

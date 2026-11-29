@@ -20,7 +20,8 @@ const MealSchema = z.object({
         name: z
           .string()
           .describe(
-            'Food item name in singular, common form (e.g. "egg", "whole wheat bread", "banana"). No brand names.',
+            'Food item name in singular, common form (e.g. "egg", "whole wheat bread", "banana"). No brand names. ' +
+              'Spell out shorthand as the full food name ("mayo" → "mayonnaise", "PB" → "peanut butter", "OJ" → "orange juice"): the name is searched literally in USDA FoodData Central.',
           ),
         qty: z
           .number()

@@ -43,8 +43,10 @@ export async function computeRecipeNutrition(
     misses: [],
   };
 
-  for (const item of recipe.ingredients) {
-    const food = await lookup(item.name);
+  // Ingredients are looked up concurrently, then summed in recipe order.
+  const foods = await Promise.all(recipe.ingredients.map((item) => lookup(item.name)));
+  for (const [i, item] of recipe.ingredients.entries()) {
+    const food = foods[i];
     if (!food) {
       total.misses.push(item.name);
       continue;

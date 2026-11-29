@@ -208,3 +208,33 @@ test('summarizeDay returns only the local day\'s rows, with totals and the date'
   assert.equal(day.totals.protein_g, 124);
   assert.equal(day.totals.missingNutrition, 1);
 });
+
+test('items are looked up concurrently but rows keep the order they were said', async () => {
+  const parsed: ParsedMeal = {
+    meal_type: 'breakfast',
+    items: [
+      { name: 'slow', qty: 1, unit: 'piece', grams: 100 },
+      { name: 'fast', qty: 1, unit: 'piece', grams: 100 },
+      { name: 'miss', qty: 1, unit: 'piece', grams: 100 },
+    ],
+  };
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const delays: Record<string, number> = { slow: 40, fast: 5, miss: 20 };
+  const prepared = await prepareLog(
+    { kind: 'text', transcript: 'slow, fast, miss' },
+    {
+      parse: async () => parsed,
+      listRecipes: async () => [],
+      lookup: async (q) => {
+        maxInFlight = Math.max(maxInFlight, ++inFlight);
+        await new Promise((r) => setTimeout(r, delays[q]));
+        inFlight--;
+        return q === 'miss' ? null : food(q, { kcal: 100 });
+      },
+    },
+  );
+  assert.equal(maxInFlight, 3);
+  assert.deepEqual(prepared.rows.map((r) => r.item), ['slow', 'fast', 'miss']);
+  assert.deepEqual(prepared.misses, ['miss']);
+});

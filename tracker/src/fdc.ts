@@ -1,8 +1,10 @@
 import type { FdcFood, FdcNutrients } from '@healthy-cooking/shared';
-import { loadCache, saveCache } from './cache.js';
+import { loadCache, setCacheEntry } from './cache.js';
 import { requireEnv } from './config.js';
+import { haikuSelect, type SelectFn } from './fdc-select.js';
 
 const BASE = 'https://api.nal.usda.gov/fdc/v1';
+const CACHE_NAME = 'fdc-v2';
 
 // USDA NDB (Nutrient Database) numbers — the keys we care about.
 const NUTRIENT_NUMBERS: Record<keyof FdcNutrients, string> = {
@@ -189,19 +191,72 @@ export function pickBestMatch<
   return (withEnergy ?? ranked[0]!).f;
 }
 
+/** Which step chose: the selector, or the word-overlap scorer after the
+ * selector failed. Only selector decisions are worth caching. */
+export interface FoodChoice<T> {
+  food: T | null;
+  decidedBy: 'selector' | 'fallback';
+}
+
 /**
- * Look up a food by free-text query. Returns the top match (Foundation +
- * SR Legacy preferred, since those are USDA's most reliable datasets), or
- * null if FDC has nothing. Cached by query to keep repeated lookups free.
+ * Choose the USDA entry for what was said. Claude Haiku picks from the search
+ * results (constrained to their ids), because USDA naming is too irregular
+ * for word overlap alone: "Potato salad, home-prepared" vs "Salad dressing,
+ * coleslaw", "Tomatoes, grape" vs "Cherries, sweet". `food` is null when no
+ * candidate is that food, so the row logs as a miss instead of borrowing a
+ * different food's calories. Candidates without energy are dropped first when
+ * any have it (see pickBestMatch). If the selector fails, the word-overlap
+ * scorer decides, so logging never stops on a selection outage.
+ */
+export async function chooseFood<
+  T extends {
+    fdcId: number;
+    description: string;
+    foodNutrients?: Array<{ nutrientNumber: string; value: number }>;
+  },
+>(query: string, foods: T[], select: SelectFn = haikuSelect): Promise<FoodChoice<T>> {
+  if (foods.length === 0) return { food: null, decidedBy: 'selector' };
+  const withEnergy = foods.filter((f) => extractNutrients(f.foodNutrients ?? []).kcal !== undefined);
+  const pool = withEnergy.length > 0 ? withEnergy : foods;
+  try {
+    const id = await select(
+      query,
+      pool.map((f) => ({ fdcId: f.fdcId, description: f.description })),
+    );
+    if (id === null) return { food: null, decidedBy: 'selector' };
+    const chosen = pool.find((f) => f.fdcId === id);
+    if (!chosen) throw new Error(`selector returned id ${id}, which is not a candidate`);
+    return { food: chosen, decidedBy: 'selector' };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn(`USDA match selection failed for "${query}"; using the word-overlap scorer. ${msg}`);
+    return { food: pickBestMatch(query, foods), decidedBy: 'fallback' };
+  }
+}
+
+/**
+ * Look up a food by free-text query. Returns the chosen match (Foundation +
+ * SR Legacy, USDA's most reliable datasets), or null if FDC has nothing or
+ * none of the results is that food.
+ *
+ * Cached by query, but only for answers that won't change on a retry: a
+ * selector pick, or FDC having no results. A fallback pick (selector outage)
+ * and a selector "none" are not cached, so a transient failure or a one-off
+ * "none" can't become permanent.
  *
  * Note: nutrients are per 100g unless otherwise specified by USDA. Scale to a
  * portion with `scale()` above (qty + unit → grams is the caller's job).
  */
 export async function lookupFood(query: string): Promise<FdcFood | null> {
   const apiKey = requireEnv('FDC_API_KEY');
+  // Required up front so a missing key fails loudly instead of quietly
+  // degrading every lookup to the word-overlap fallback.
+  requireEnv('ANTHROPIC_API_KEY');
   const cacheKey = query.toLowerCase().trim();
 
-  const cache = await loadCache<FdcFood | null>('fdc');
+  // v2: choices made by chooseFood. The v1 cache holds word-overlap picks
+  // (potato salad → coleslaw dressing) that must not be reused.
+  const cache = await loadCache<FdcFood | null>(CACHE_NAME);
   if (cacheKey in cache) {
     return cache[cacheKey];
   }
@@ -210,28 +265,29 @@ export async function lookupFood(query: string): Promise<FdcFood | null> {
   url.searchParams.set('api_key', apiKey);
   url.searchParams.set('query', query);
   url.searchParams.set('dataType', 'Foundation,SR Legacy');
-  url.searchParams.set('pageSize', '10');
+  // 25, not 10: USDA's relevance ranking often leaves the plain food
+  // ("Milk, whole", "Bread, whole-wheat") outside the first 10 results.
+  url.searchParams.set('pageSize', '25');
 
-  const res = await fetch(url);
+  // Bounded like the selection call: a stalled USDA request otherwise waits on
+  // Node's multi-minute socket defaults.
+  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
   if (!res.ok) {
     throw new Error(`FDC ${res.status}: ${await res.text()}`);
   }
   const data = (await res.json()) as FdcSearchResponse;
+  const foods = data.foods ?? [];
 
-  if (!data.foods || data.foods.length === 0) {
-    cache[cacheKey] = null;
-    await saveCache('fdc', cache);
-    return null;
-  }
-
-  const top = pickBestMatch(query, data.foods);
-  const result: FdcFood = {
-    fdc_id: top.fdcId,
-    description: top.description,
-    data_type: top.dataType,
-    nutrients: extractNutrients(top.foodNutrients ?? []),
-  };
-  cache[cacheKey] = result;
-  await saveCache('fdc', cache);
+  const { food: top, decidedBy } = await chooseFood(query, foods);
+  const result: FdcFood | null = top
+    ? {
+        fdc_id: top.fdcId,
+        description: top.description,
+        data_type: top.dataType,
+        nutrients: extractNutrients(top.foodNutrients ?? []),
+      }
+    : null;
+  const settled = foods.length === 0 || (decidedBy === 'selector' && result !== null);
+  if (settled) await setCacheEntry(CACHE_NAME, cacheKey, result);
   return result;
 }

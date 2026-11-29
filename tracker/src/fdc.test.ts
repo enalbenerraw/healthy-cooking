@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { extractNutrients, pickBestMatch } from './fdc.js';
+import { chooseFood, extractNutrients, pickBestMatch } from './fdc.js';
+import type { FoodCandidate } from './fdc-select.js';
 
 // Mirrors the FDC search-record shape pickBestMatch reads.
 const food = (
@@ -79,4 +80,52 @@ test('pickBestMatch falls back to the top score when nothing has calories', () =
   // A genuine miss must still surface (null kcal downstream), not be hidden.
   const foods = [food('Oil, olive, extra virgin', null), food('Oil, flaxseed', null)];
   assert.equal(pickBestMatch('olive oil', foods).description, 'Oil, olive, extra virgin');
+});
+
+// chooseFood: the selector decides; these pin the rules around it.
+const withId = (fdcId: number, description: string, energy: number | null) => ({
+  fdcId,
+  ...food(description, energy),
+});
+
+test('chooseFood returns the candidate the selector picks', async () => {
+  const foods = [withId(169056, 'Salad dressing, coleslaw', 404), withId(169269, 'Potato salad, home-prepared', 143)];
+  const choice = await chooseFood('potato salad', foods, async () => 169269);
+  assert.equal(choice.food?.description, 'Potato salad, home-prepared');
+  assert.equal(choice.decidedBy, 'selector');
+});
+
+test('chooseFood returns null when the selector says none is that food', async () => {
+  const foods = [withId(1999634, 'Tomato, roma', 18)];
+  assert.deepEqual(await chooseFood('tomato aspic', foods, async () => null), { food: null, decidedBy: 'selector' });
+});
+
+test('chooseFood offers only candidates with calories when any have them', async () => {
+  let offered: FoodCandidate[] = [];
+  const foods = [withId(1, 'Mayonnaise, Regular', null), withId(2, 'Mayonnaise dressing, no cholesterol', 688)];
+  await chooseFood('mayonnaise', foods, async (_q, c) => ((offered = c), 2));
+  assert.deepEqual(offered.map((c) => c.fdcId), [2]);
+});
+
+test('chooseFood falls back to the word-overlap scorer when the selector fails', async () => {
+  const foods = [withId(1, 'Bananas, raw', 89), withId(2, 'Banana powder', 346)];
+  const choice = await chooseFood('banana', foods, async () => {
+    throw new Error('overloaded');
+  });
+  assert.equal(choice.food?.description, 'Bananas, raw');
+  assert.equal(choice.decidedBy, 'fallback'); // lookupFood won't cache this
+});
+
+test('chooseFood falls back when the selector returns an id that is not a candidate', async () => {
+  const foods = [withId(1, 'Bananas, raw', 89)];
+  const choice = await chooseFood('banana', foods, async () => 999);
+  assert.equal(choice.food?.description, 'Bananas, raw');
+  assert.equal(choice.decidedBy, 'fallback');
+});
+
+test('chooseFood returns no food for an empty candidate list without calling the selector', async () => {
+  let called = false;
+  const choice = await chooseFood('anything', [], async () => ((called = true), 1));
+  assert.equal(choice.food, null);
+  assert.equal(called, false);
 });
