@@ -10,11 +10,22 @@ export interface FoodCandidate {
 }
 
 /**
- * Decide which USDA candidate is the food that was said. Returns one of the
- * candidates' ids, or null when none of them is that food. Injectable so the
+ * The selector's answer: one candidate's id, or null when none of them is
+ * that food. With null, `usdaName` is the name USDA most likely lists the
+ * food under ("Milk, whole" for "whole milk"), for one exact-phrase retry:
+ * USDA's relevance search buries some plain foods under dozens of products
+ * that merely contain the words.
+ */
+export interface Selection {
+  fdcId: number | null;
+  usdaName: string | null;
+}
+
+/**
+ * Decide which USDA candidate is the food that was said. Injectable so the
  * selection rules in fdc.ts can be tested without a network call.
  */
-export type SelectFn = (query: string, candidates: FoodCandidate[]) => Promise<number | null>;
+export type SelectFn = (query: string, candidates: FoodCandidate[]) => Promise<Selection>;
 
 const SYSTEM = `You match a food a person said they ate to one entry from a USDA FoodData Central search. The entry's calories will be logged as theirs.
 
@@ -24,7 +35,8 @@ Rules:
 - Among same-food candidates, prefer the plain, typical form over a specialty one (whole or regular over fat-free, reduced-fat, imitation, meatless, tofu-based, babyfood, dried, or powdered), unless the person said the specialty form.
 - A light, reduced-fat, fat-free, sugar-free, or diet version is NOT a close variant of the regular food: its calories differ too much. Pick one only if the person said that version; if those are the only same-food candidates, answer "none".
 - Answer "none" only when every candidate is a different food (for example, a dish USDA doesn't list, like "tomato aspic" with only fresh tomatoes offered). Different food means different calories, which is worse than logging a miss.
-- Answer only with an id from the list or "none".`;
+- Answer only with an id from the list or "none".
+- When you answer "none" for a food USDA plausibly lists, give usda_name: the exact name it would most likely appear under, in USDA's comma-inverted style ("whole milk" → "Milk, whole"; "brown rice" → "Rice, brown"). It is used as an exact phrase search, so keep it short: the food and its main qualifier only. Otherwise usda_name is null.`;
 
 let client: Anthropic | undefined;
 
@@ -42,6 +54,10 @@ export function selectionSchema(candidates: FoodCandidate[]) {
     fdc_id: z
       .enum(['none', ...ids])
       .describe('The id of the candidate that is the food that was said, or "none".'),
+    usda_name: z
+      .string()
+      .nullable()
+      .describe('Only when fdc_id is "none": the USDA name to search for instead, or null.'),
   });
 }
 
@@ -62,9 +78,10 @@ export const haikuSelect: SelectFn = async (query, candidates) => {
     },
     { timeout: 15_000, maxRetries: 1 },
   );
-  const pick = response.parsed_output?.fdc_id;
-  if (pick === undefined) {
+  const parsed = response.parsed_output;
+  if (!parsed) {
     throw new Error(`USDA match selection returned no choice (stop_reason=${response.stop_reason})`);
   }
-  return pick === 'none' ? null : Number(pick);
+  if (parsed.fdc_id !== 'none') return { fdcId: Number(parsed.fdc_id), usdaName: null };
+  return { fdcId: null, usdaName: parsed.usda_name?.trim() || null };
 };

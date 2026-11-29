@@ -196,6 +196,8 @@ export function pickBestMatch<
 export interface FoodChoice<T> {
   food: T | null;
   decidedBy: 'selector' | 'fallback';
+  /** With a selector "none": the USDA name to retry as an exact phrase. */
+  usdaName?: string;
 }
 
 /**
@@ -219,11 +221,13 @@ export async function chooseFood<
   const withEnergy = foods.filter((f) => extractNutrients(f.foodNutrients ?? []).kcal !== undefined);
   const pool = withEnergy.length > 0 ? withEnergy : foods;
   try {
-    const id = await select(
+    const { fdcId: id, usdaName } = await select(
       query,
       pool.map((f) => ({ fdcId: f.fdcId, description: f.description })),
     );
-    if (id === null) return { food: null, decidedBy: 'selector' };
+    if (id === null) {
+      return usdaName ? { food: null, decidedBy: 'selector', usdaName } : { food: null, decidedBy: 'selector' };
+    }
     const chosen = pool.find((f) => f.fdcId === id);
     if (!chosen) throw new Error(`selector returned id ${id}, which is not a candidate`);
     return { food: chosen, decidedBy: 'selector' };
@@ -247,20 +251,7 @@ export async function chooseFood<
  * Note: nutrients are per 100g unless otherwise specified by USDA. Scale to a
  * portion with `scale()` above (qty + unit → grams is the caller's job).
  */
-export async function lookupFood(query: string): Promise<FdcFood | null> {
-  const apiKey = requireEnv('FDC_API_KEY');
-  // Required up front so a missing key fails loudly instead of quietly
-  // degrading every lookup to the word-overlap fallback.
-  requireEnv('ANTHROPIC_API_KEY');
-  const cacheKey = query.toLowerCase().trim();
-
-  // v2: choices made by chooseFood. The v1 cache holds word-overlap picks
-  // (potato salad → coleslaw dressing) that must not be reused.
-  const cache = await loadCache<FdcFood | null>(CACHE_NAME);
-  if (cacheKey in cache) {
-    return cache[cacheKey];
-  }
-
+async function searchFoods(apiKey: string, query: string): Promise<NonNullable<FdcSearchResponse['foods']>> {
   const url = new URL(`${BASE}/foods/search`);
   url.searchParams.set('api_key', apiKey);
   url.searchParams.set('query', query);
@@ -276,9 +267,59 @@ export async function lookupFood(query: string): Promise<FdcFood | null> {
     throw new Error(`FDC ${res.status}: ${await res.text()}`);
   }
   const data = (await res.json()) as FdcSearchResponse;
-  const foods = data.foods ?? [];
+  return data.foods ?? [];
+}
 
-  const { food: top, decidedBy } = await chooseFood(query, foods);
+/**
+ * The exact-phrase retry search. USDA rejects about one quoted search in five
+ * with a bare nginx 400 that succeeds when repeated (unquoted searches haven't
+ * shown it), so try twice. The retry only improves on a miss already decided,
+ * so if both attempts fail, the miss stands: warn and return no results
+ * rather than fail the whole meal.
+ */
+async function retrySearch(apiKey: string, query: string, phrase: string) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await searchFoods(apiKey, phrase);
+    } catch (err: unknown) {
+      if (attempt < 2) continue;
+      const msg = err instanceof Error ? err.message.split('\n')[0] : String(err);
+      console.warn(`USDA retry search ${phrase} for "${query}" failed; logging a miss. ${msg}`);
+      return [];
+    }
+  }
+}
+
+export async function lookupFood(query: string): Promise<FdcFood | null> {
+  const apiKey = requireEnv('FDC_API_KEY');
+  // Required up front so a missing key fails loudly instead of quietly
+  // degrading every lookup to the word-overlap fallback.
+  requireEnv('ANTHROPIC_API_KEY');
+  const cacheKey = query.toLowerCase().trim();
+
+  // v2: choices made by chooseFood. The v1 cache holds word-overlap picks
+  // (potato salad → coleslaw dressing) that must not be reused.
+  const cache = await loadCache<FdcFood | null>(CACHE_NAME);
+  if (cacheKey in cache) {
+    return cache[cacheKey];
+  }
+
+  let foods = await searchFoods(apiKey, query);
+  let { food: top, decidedBy, usdaName } = await chooseFood(query, foods);
+
+  // One retry when the selector says none of the results is the food but
+  // names what USDA calls it. The quoted phrase reaches entries the relevance
+  // search buries: "whole milk" returns 25 cheeses, yogurts, and baby cereals
+  // "with whole milk", while "\"Milk, whole\"" returns the milk itself first.
+  // The selector still judges the new results against what was said.
+  if (top === null && decidedBy === 'selector' && usdaName) {
+    const retried = await retrySearch(apiKey, query, `"${usdaName.replaceAll('"', '')}"`);
+    if (retried.length > 0) {
+      foods = retried;
+      ({ food: top, decidedBy } = await chooseFood(query, retried));
+    }
+  }
+
   const result: FdcFood | null = top
     ? {
         fdc_id: top.fdcId,

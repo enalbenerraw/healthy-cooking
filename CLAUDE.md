@@ -286,7 +286,12 @@ the body). Everything writes `published: false`. See `docs/discovery.md`
   `pickBestMatch` decides. Only settled answers are cached (`fdc-v2`): a
   fallback pick or a "none" is retried next time. Word overlap alone picked
   "Salad dressing, coleslaw" for potato salad; don't reinstate it as the
-  primary path. Meal items and recipe ingredients are looked up concurrently;
+  primary path. With "none", Haiku also names what USDA likely calls the food
+  ("Milk, whole"), and `lookupFood` retries once with that quoted phrase,
+  because the relevance search buries some plain foods ("whole milk" returns
+  25 cheeses and yogurts). USDA rejects about one quoted search in five with a
+  bare 400, so the retry search is tried twice and then the miss stands.
+  Meal items and recipe ingredients are looked up concurrently;
   cache writes go through `setCacheEntry` (queued, atomic).
 
 ## Repo layout (planned — see PROJECT.md §5 for the full tree)
