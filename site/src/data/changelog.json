@@ -2,6 +2,15 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-11-29",
+      "entries": [
+        {
+          "hash": "4a978bb",
+          "subject": "Choose USDA matches with Claude Haiku instead of word overlap"
+        }
+      ]
+    },
+    {
       "date": "2026-11-28",
       "entries": [
         {
