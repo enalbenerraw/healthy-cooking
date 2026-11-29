@@ -5,6 +5,10 @@
       "date": "2026-11-29",
       "entries": [
         {
+          "hash": "24b8e35",
+          "subject": "Retry USDA misses with the exact name Haiku suggests"
+        },
+        {
           "hash": "4a978bb",
           "subject": "Choose USDA matches with Claude Haiku instead of word overlap"
         }
