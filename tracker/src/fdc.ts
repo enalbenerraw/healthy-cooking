@@ -296,12 +296,18 @@ export async function lookupFood(query: string): Promise<FdcFood | null> {
   let { food: top, decidedBy, usdaName } = await chooseFood(query, foods);
 
   // One retry when the selector says none of the results is the food but
-  // names what USDA calls it. The quoted phrase reaches entries the relevance
-  // search buries: "whole milk" returns 25 cheeses, yogurts, and baby cereals
-  // "with whole milk", while "\"Milk, whole\"" returns the milk itself first.
+  // names what USDA calls it. The relevance search buries some plain foods:
+  // "whole milk" returns 25 cheeses, yogurts, and baby cereals "with whole
+  // milk", while "\"Milk, whole\"" returns the milk itself first.
   // The selector still judges the new results against what was said.
   if (top === null && decidedBy === 'selector' && usdaName) {
-    const retried = await searchFoods(apiKey, `"${usdaName.replaceAll('"', '')}"`);
+    // Both forms, in parallel: the quoted phrase finds contiguous names
+    // ("Milk, whole"), plain words find names split by qualifiers ("Cereals,
+    // oats, regular and quick, ..., cooked with water"). Phrase hits first.
+    const name = usdaName.replaceAll('"', '');
+    const [phrase, words] = await Promise.all([searchFoods(apiKey, `"${name}"`), searchFoods(apiKey, name)]);
+    const seen = new Set<number>();
+    const retried = [...phrase, ...words].filter((f) => !seen.has(f.fdcId) && seen.add(f.fdcId));
     if (retried.length > 0) {
       foods = retried;
       ({ food: top, decidedBy } = await chooseFood(query, retried));

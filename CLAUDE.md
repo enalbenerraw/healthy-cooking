@@ -287,10 +287,15 @@ the body). Everything writes `published: false`. See `docs/discovery.md`
   fallback pick or a "none" is retried next time. Word overlap alone picked
   "Salad dressing, coleslaw" for potato salad; don't reinstate it as the
   primary path. With "none", Haiku also names what USDA likely calls the food
-  ("Milk, whole"), and `lookupFood` retries once with that quoted phrase,
+  ("Milk, whole"), and `lookupFood` retries once with that name, as a quoted
+  phrase and as plain words in parallel,
   because the relevance search buries some plain foods ("whole milk" returns
   25 cheeses and yogurts). Searches are POSTs with a JSON body: as GETs, USDA
   rejects about half of quoted queries with a bare nginx 400.
+  Cooked vs raw: the meal parser names grains, pasta, oats, legumes, meat,
+  and fish as eaten ("cooked brown rice"), and the selector treats raw/dry
+  and cooked entries as different foods. A name with no state (a recipe
+  ingredient) gets the raw/dry entry, which matches recipe amounts.
   Meal items and recipe ingredients are looked up concurrently;
   cache writes go through `setCacheEntry` (queued, atomic).
 

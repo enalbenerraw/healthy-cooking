@@ -21,7 +21,8 @@ const MealSchema = z.object({
           .string()
           .describe(
             'Food item name in singular, common form (e.g. "egg", "whole wheat bread", "banana"). No brand names. ' +
-              'Spell out shorthand as the full food name ("mayo" → "mayonnaise", "PB" → "peanut butter", "OJ" → "orange juice"): the name is searched literally in USDA FoodData Central.',
+              'Spell out shorthand as the full food name ("mayo" → "mayonnaise", "PB" → "peanut butter", "OJ" → "orange juice"): the name is searched literally in USDA FoodData Central. ' +
+              'Name grains, rice, pasta, oats, beans, lentils, meat, poultry, and fish in the state they were eaten, because USDA lists raw and cooked separately and their calories per gram differ up to 3x: "brown rice" → "cooked brown rice", "oatmeal" → "cooked oatmeal", "salmon" → "cooked salmon". Keep a method or form the speaker said ("grilled chicken breast", "canned black beans", "smoked salmon").',
           ),
         qty: z
           .number()
@@ -65,6 +66,7 @@ const SYSTEM = `You parse a user's spoken meal description into structured food 
 
 Rules:
 - Split compound descriptions into component items only when the speaker described them ("scrambled eggs with cheese" → egg + cheese). For named dishes ("my lentil bowl", "Caesar salad") return one item with the dish name.
+- Name grains, rice, pasta (spaghetti, penne, noodles), oats, beans, lentils, meat, poultry, and fish in the state they were eaten, which is cooked unless the speaker said otherwise: "spaghetti" → "cooked spaghetti", "oatmeal" → "cooked oatmeal". USDA lists raw and dry entries separately, at up to 3x the calories per gram. Keep a method or form that was said ("grilled chicken breast", "canned black beans").
 - Use common cooking units. Prefer "slice" for bread/cheese/deli meats, "piece" for countable items (eggs, apples), "cup" or "tbsp" for measured volumes.
 - If a count isn't stated, use 1.
 - Treat indefinite articles ("a", "an") as quantity 1.
