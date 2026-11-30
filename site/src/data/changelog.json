@@ -2,8 +2,21 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-11-30",
+      "entries": [
+        {
+          "hash": "2a95c48",
+          "subject": "Match cooked USDA entries for grains, pasta, legumes, and meat"
+        }
+      ]
+    },
+    {
       "date": "2026-11-29",
       "entries": [
+        {
+          "hash": "33476ca",
+          "subject": "Back up food log Sheet (2026-W48)"
+        },
         {
           "hash": "1818079",
           "subject": "Search USDA by POST so quoted retry queries stop failing with 400"
