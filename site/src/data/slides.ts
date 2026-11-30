@@ -37,10 +37,10 @@ export const slides: Slide[] = [
   {
     id: 'title',
     kind: 'bullets',
-    eyebrow: 'EXECUTIVE SUMMARY · NOVEMBER 14, 2026 · OWNER: BLANE WARRENE',
+    eyebrow: 'EXECUTIVE SUMMARY · NOVEMBER 30, 2026 · OWNER: BLANE WARRENE',
     title: 'Healthy Cooking',
     intro:
-      'A personal system for unified cooking knowledge, voice-driven meal logging, recipe discovery, menu planning, and selective publishing. Live at thedigitalwell.com, running under $0.10/month.',
+      'A personal system for unified cooking knowledge, voice-driven meal logging, recipe discovery, menu planning, and selective publishing. Live at thedigitalwell.com and as a native iPhone app in TestFlight, running under $0.10/month.',
     items: [],
   },
   {
@@ -89,7 +89,7 @@ export const slides: Slide[] = [
       },
       {
         lead: '💬 Conversational layer',
-        body: 'a local MCP server (nine tools) and a Cloud Run API behind both the iPhone voice shortcut and the browser app at /app, over the same callable cores. Working.',
+        body: 'a local MCP server (nine tools) and a Cloud Run API behind the native iPhone app (Siri and widgets), the voice shortcut, and the browser app at /app, all over the same callable cores. Working.',
       },
       {
         lead: '🌐 Public site',
@@ -124,7 +124,11 @@ export const slides: Slide[] = [
       },
       {
         lead: '/endpoint',
-        body: 'node:http API over the cores: voice logging plus /today, /digest, and /discover for the iPhone shortcut and the browser app at /app. Deploys to Google Cloud Run (keyless Sheets write via the runtime service account).',
+        body: 'node:http API over the cores: voice logging plus /today, /digest, and /discover for the iPhone app, the voice shortcut, and the browser app at /app. Deploys to Google Cloud Run (keyless Sheets write via the runtime service account).',
+      },
+      {
+        lead: '/ios',
+        body: 'native SwiftUI app (iOS 26) over the same API: Today and Log screens, a "Log a meal in Healthy Cooking" Siri command, and home and Lock Screen widgets. Generated with XcodeGen; distributed through TestFlight.',
       },
       {
         lead: '/site',
@@ -145,15 +149,15 @@ export const slides: Slide[] = [
     items: [
       {
         lead: 'Pipeline',
-        body: 'Record → Transcribe (local) → Parse (Claude Haiku) → Confirm → Append to Google Sheets.',
+        body: 'Record → Transcribe (local) → Parse (Claude Haiku) → Match each food to USDA (Haiku picks from USDA results, or none) → Confirm → Append to Google Sheets.',
       },
       {
         lead: 'Speech never leaves the device',
         body: 'whisper.cpp runs entirely on Apple Silicon, fast, free, and private. Only the structured transcript is sent to Claude Haiku for parsing. Food data stays on-device until the user confirms and it is appended to Google Sheets.',
       },
       {
-        lead: 'Three surfaces, one core',
-        body: 'the macOS CLI, the iPhone voice shortcut, and the browser app at /app all call the same I/O-free cores. The Cloud Run API writes to Sheets keylessly via the runtime service account’s ADC.',
+        lead: 'Four surfaces, one core',
+        body: 'the macOS CLI, the native iPhone app (including Siri), the voice shortcut, and the browser app at /app all call the same I/O-free cores. The Cloud Run API writes to Sheets keylessly via the runtime service account’s ADC.',
       },
     ],
   },
@@ -178,7 +182,7 @@ export const slides: Slide[] = [
       },
       {
         lead: 'Nothing in git or CI',
-        body: 'no secrets in .env, no secrets in CI. Credentials resolve via env → Keychain → ADC at runtime. Cloud Run secrets live in Secret Manager.',
+        body: 'no secrets in .env, no secrets in CI. Credentials resolve via env → Keychain → ADC at runtime. Cloud Run secrets live in Secret Manager; the iPhone app keeps its API token in the iOS Keychain, shared only with its own widget.',
       },
     ],
   },
@@ -199,6 +203,8 @@ export const slides: Slide[] = [
       ['9', 'Deploy target', 'Cloudflare Workers Static Assets', 'auto-deploys on push to main; static, cheap, fast'],
       ['10', 'Conversational layer', 'local stdio MCP server, host-approval-gated writes', 'reuses the cores; the user approves every write'],
       ['11', 'Repo visibility', 'Private GitHub', '"capture freely, publish selectively" posture'],
+      ['12', 'iPhone client', 'Native SwiftUI via TestFlight', 'Siri, widgets, and the Keychain need a native app; a PWA cannot reach them'],
+      ['13', 'USDA match selection', 'Claude Haiku picks from USDA results, or "none"', 'word overlap logged potato salad as coleslaw dressing; Haiku chooses USDA data and cannot invent it'],
     ],
   },
   {
@@ -220,6 +226,8 @@ export const slides: Slide[] = [
           'Paprika bulk import (84 recipes) and a provenance check that keeps adapted and found write-ups original.',
           'Weekly digest, found-recipe write-ups, Sheet backup + dashboard, a public changelog page, and a local discovery UI at /discover.',
           'All secrets resolve via env → Keychain → ADC; nothing on disk in plaintext.',
+          'Native iPhone app in TestFlight: Today and Log screens, a Siri command, and home and Lock Screen widgets.',
+          'USDA matching by Claude Haiku: picks the same food from USDA results or logs an honest miss, retries by USDA’s own name, and matches cooked entries for grains, pasta, legumes, and meat.',
         ],
       },
       {
@@ -227,7 +235,7 @@ export const slides: Slide[] = [
         items: [
           'A public discovery interface (the UI runs locally only today).',
           'Per-user favorite-site lists.',
-          'An installable phone app (PWA manifest) so /app opens like a native app.',
+          'App Store release: accounts, a private log per person, a privacy policy, and data export and deletion.',
         ],
       },
     ],
@@ -240,8 +248,12 @@ export const slides: Slide[] = [
       'Since the July snapshot, the work shifted from building new pieces to reach and upkeep. The headline changes:',
     items: [
       {
-        lead: '📱 The app reached the phone',
-        body: 'the /app pages are browser clients of a widened Cloud Run API: log a meal, see today’s totals, and run discovery from any phone or desktop.',
+        lead: '📱 A native iPhone app',
+        body: 'a SwiftUI app in TestFlight: say “Log a meal in Healthy Cooking,” hear the items and macros, confirm, done. Widgets show the day on the home and Lock Screens. Daily logging is back.',
+      },
+      {
+        lead: '🎯 Honest nutrition matches',
+        body: 'Claude Haiku now picks each food’s USDA entry. Potato salad stopped logging as coleslaw dressing (424 vs 150 kcal), whole milk stopped missing, and a cup of cooked rice dropped from 581 to 194 kcal.',
       },
       {
         lead: '📥 84 recipes imported',
@@ -252,16 +264,8 @@ export const slides: Slide[] = [
         body: 'before every push, published adapted and found write-ups are compared against their sources so nothing reads as a near-copy.',
       },
       {
-        lead: '🎞️ This deck moved in-house',
-        body: 'a self-hosted slideshow replaced the Gamma embed, and in November it widened and began sizing each slide to its content.',
-      },
-      {
         lead: '🔒 Dependencies brought current',
         body: 'Astro 7 and a full upgrade took the security audit from 136 findings to zero, and the Cloud Run API was redeployed on the patched code.',
-      },
-      {
-        lead: '🥫 A garden pantry menu',
-        body: 'the first winter week cooked around home-canned tomatoes, frozen garden peppers, and fall greens.',
       },
     ],
   },
@@ -272,9 +276,9 @@ export const slides: Slide[] = [
     columns: ['Risk', 'Mitigation Today', 'At Scale'],
     rows: [
       [
-        'USDA FDC lookup misses on uncommon items',
-        'row written with null nutrients, never fabricated',
-        'synonym map; manual-entry workflow',
+        'USDA FDC lookup misses or wrong matches',
+        'Haiku picks from USDA results or answers none; one retry by USDA’s own name; a miss logs empty, never borrowed; the review screen shows each match',
+        'manual-entry workflow for foods USDA does not list',
       ],
       [
         'Composite meals ("my lentil bowl")',
@@ -308,8 +312,8 @@ export const slides: Slide[] = [
       ],
       [
         'Single-user threat model',
-        'Keychain + ADC sufficient',
-        'per-user identity if the system grows beyond personal use',
+        'Keychain + ADC sufficient; TestFlight has one tester',
+        'accounts, per-user log storage, a privacy policy, and data deletion before an App Store release',
       ],
     ],
   },
@@ -321,17 +325,17 @@ export const slides: Slide[] = [
       {
         label: 'Cost to date',
         items: [
-          'Built incrementally in short sittings from late May through November 2026, most of it between May and August.',
+          'Built incrementally in short sittings from late May through November 2026, most of it between May and August; the iPhone app in November.',
           '~$0.06–0.10/month at typical use. Breakdown: Anthropic Haiku ~$0.06/mo · USDA FDC $0 · Google Sheets API $0 · GitHub $0 · Cloudflare Workers $0 (free tier). Web search (~$0.01/search) and prose LLM extraction are opt-in, on-demand only.',
         ],
       },
       {
         label: 'Next steps, in priority order',
         items: [
-          'Put it back into daily use: logging lapsed over the summer. The tools work; the habit needs restarting.',
-          'Installable phone app: a PWA manifest so /app opens from the home screen.',
-          'Public discovery interface: move the local /discover UI behind a hosted Node backend so it works off the laptop.',
-          'Per-user favorite sites: a step toward the system serving more than one cook.',
+          'Test: a month of daily logging through the iPhone app and Siri, with no rows fixed by hand.',
+          'Refine: fix what daily use surfaces first (a dish sometimes logs alongside its parts; earlier rows may carry raw-rice calories).',
+          'Make it multi-user: accounts, a private log per person, a privacy policy, and data export and deletion.',
+          'Release: submit to the App Store once the first three hold.',
         ],
       },
     ],
@@ -361,6 +365,6 @@ export const slides: Slide[] = [
       },
     ],
     outro:
-      'The full voice → meal → Google Sheet path, recipe discovery, menu planning, and a conversational layer all work today. The core system is complete. Logging lapsed over the summer, so the next step is putting it back into daily use, not building more. Live at thedigitalwell.com.',
+      'The full voice → meal → Google Sheet path, recipe discovery, menu planning, a conversational layer, and a native iPhone app all work today. Daily logging is back. Next: test it for a month, refine what that surfaces, and prepare an App Store release. Live at thedigitalwell.com.',
   },
 ];
