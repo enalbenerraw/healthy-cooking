@@ -22,7 +22,7 @@ The UI test (`HealthyCookingUITests`) enters the connection against the live
 API and is skipped unless both of these are exported before `xcodebuild`:
 
 ```sh
-export TEST_RUNNER_HC_API_URL=https://voice-log-<project-number>.us-central1.run.app
+export TEST_RUNNER_HC_API_URL=$(gcloud run services describe voice-log --region us-central1 --format='value(status.url)')
 export TEST_RUNNER_HC_API_TOKEN=$(gcloud secrets versions access latest --secret=log-endpoint-token)
 ```
 
