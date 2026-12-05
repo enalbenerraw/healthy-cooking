@@ -36,32 +36,32 @@ ingredients_prose:
   - "Fresh cilantro, salsa and sour cream, for garnish (optional)"
 normalize_skipped:
   - prose: "Large pinch of fine sea salt"
-    reason: "Seasoning (salt)"
+    reason: "seasoning"
   - prose: "Small pinch of granulated sugar"
-    reason: "Seasoning (sugar)"
+    reason: "seasoning"
   - prose: "1/2 tablespoon chili powder"
-    reason: "Seasoning (chili powder)"
+    reason: "seasoning"
   - prose: "1/2 teaspoon dried oregano"
-    reason: "Seasoning (dried oregano)"
+    reason: "seasoning"
   - prose: "1/2 teaspoon ground cumin"
-    reason: "Seasoning (cumin)"
+    reason: "seasoning"
   - prose: "Fine sea salt"
-    reason: "Seasoning (salt)"
+    reason: "seasoning"
   - prose: "Fresh cilantro, salsa and sour cream, for garnish (optional)"
-    reason: "Garnish (cilantro, salsa, sour cream optional)"
+    reason: "garnish for serving"
 ingredients:
   - name: "lime"
     qty: 0.25
     unit: "piece"
-    grams: 29
+    grams: 14.5
   - name: "red onion"
-    qty: 0.125
+    qty: 0.25
     unit: "piece"
-    grams: 20
+    grams: 17.5
   - name: "jalapeño"
     qty: 0.25
     unit: "piece"
-    grams: 8
+    grams: 6.5
   - name: "olive oil"
     qty: 0.5
     unit: "tbsp"
@@ -69,11 +69,11 @@ ingredients:
   - name: "onion"
     qty: 0.25
     unit: "piece"
-    grams: 58
+    grams: 37.5
   - name: "bell pepper"
-    qty: 2
-    unit: "tbsp"
-    grams: 20
+    qty: 0.13
+    unit: "cup"
+    grams: 18.8
   - name: "garlic"
     qty: 0.5
     unit: "clove"
@@ -81,7 +81,7 @@ ingredients:
   - name: "jalapeño"
     qty: 0.25
     unit: "piece"
-    grams: 8
+    grams: 6.5
   - name: "tomato paste"
     qty: 0.25
     unit: "tbsp"
@@ -89,15 +89,15 @@ ingredients:
   - name: "black beans"
     qty: 0.5
     unit: "can"
-    grams: 165
+    grams: 82.5
   - name: "corn tortillas"
-    qty: 1
+    qty: 0.25
     unit: "piece"
-    grams: 52
+    grams: 13
   - name: "avocado"
     qty: 0.25
     unit: "piece"
-    grams: 60
+    grams: 37.5
 ---
 
 A recipe from cooking.nytimes.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

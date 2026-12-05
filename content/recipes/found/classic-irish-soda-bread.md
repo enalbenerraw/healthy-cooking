@@ -25,7 +25,7 @@ ingredients_prose:
   - "1 ½ cups buttermilk"
 normalize_skipped:
   - prose: "2 tablespoons granulated sugar"
-    reason: "seasoning/flavoring in minimal quantity"
+    reason: "seasoning/flavoring, minimal calories"
   - prose: "1 ½ teaspoons baking soda"
     reason: "leavening agent"
   - prose: "1 ½ teaspoons cream of tartar"
@@ -34,21 +34,21 @@ normalize_skipped:
     reason: "seasoning"
 ingredients:
   - name: "all-purpose flour"
-    qty: 3
+    qty: 0.25
     unit: "cup"
-    grams: 425
+    grams: 35.4
   - name: "cake flour"
-    qty: 1
+    qty: 0.08
     unit: "cup"
-    grams: 113
+    grams: 9.4
   - name: "unsalted butter"
-    qty: 3
+    qty: 0.25
     unit: "tbsp"
-    grams: 42
+    grams: 3.5
   - name: "buttermilk"
-    qty: 1.5
+    qty: 0.13
     unit: "cup"
-    grams: 341
+    grams: 28.8
 ---
 
 A recipe from americastestkitchen.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

@@ -102,7 +102,7 @@ const RowProposal = z.object({
   qty: z
     .number()
     .positive()
-    .describe('Numeric quantity for one serving. Use 1 when not stated.'),
+    .describe('Numeric quantity for the WHOLE recipe, as written in the line. Use 1 when not stated.'),
   unit: z
     .string()
     .min(1)
@@ -111,7 +111,7 @@ const RowProposal = z.object({
     .number()
     .positive()
     .describe(
-      'Total grams in ONE serving for this ingredient (= recipe total ÷ recipe_yield). ' +
+      'Grams of this ingredient in the WHOLE recipe, as written in the line (do not divide). ' +
         'Use common averages when the source gives volumes: 1 cup lentils dry ≈ 200g, ' +
         '1 cup beans canned drained ≈ 165g, 1 cup leafy greens ≈ 30g, 1 tbsp olive oil ≈ 14g, ' +
         '1 tsp ≈ 5g, 1 clove garlic ≈ 4g, 1 chicken thigh bone-in ≈ 225g, ' +
@@ -134,6 +134,16 @@ const SkipProposal = z.object({
 const NormalizedLine = z.discriminatedUnion('kind', [RowProposal, SkipProposal]);
 
 const NormalizationSchema = z.object({
+  servings: z
+    .number()
+    .positive()
+    .describe(
+      'How many servings the whole recipe makes, from the Yield. For a range ' +
+        '("6 to 8") use the first number. Breads and loaves: slices, 12 per loaf. ' +
+        'Cakes, bars, muffins, scones, cookies: pieces. Sauces, dressings, salsas, ' +
+        'and preserves: 2-tablespoon servings (a cup is 8). With no yield, ' +
+        'estimate from the amounts.',
+    ),
   meal_type: z
     .enum(['breakfast', 'lunch', 'dinner', 'snack'])
     .describe(
@@ -157,7 +167,7 @@ const SYSTEM_PROMPT = `You normalize prose recipe ingredient lines into structur
 Rules:
 - Output one entry per input line, in the same order, with the same count.
 - Each entry is either kind:"row" (with name/qty/unit/grams) or kind:"skip" (with reason).
-- grams must be per ONE SERVING — divide the source's total amounts by recipe_yield.
+- qty and grams are for the WHOLE recipe, exactly as the line says. Never divide by the yield: report servings separately and the app divides.
 - Skip pure seasonings, garnishes, and "for serving"/"to taste" lines.
 - For "row" entries, name should be the generic whole-food USDA search term, not the dressed-up source phrasing.
 - Pick meal_type from category/cuisine/title; default to "dinner" when the recipe has substantial protein + sides.`;
@@ -217,7 +227,28 @@ export async function normalizeProse(input: NormalizeInput): Promise<Normalizati
       `AI returned ${out.lines.length} lines for ${input.prose.length} inputs. Aborting.`,
     );
   }
-  return out;
+  return toPerServing(out);
+}
+
+/**
+ * Divide whole-recipe rows by the recipe's servings. Done here, not by the
+ * model: asked to divide, Haiku often returned whole-batch amounts (a 1,548 g
+ * "serving" of rye bread) or divided some lines and not others.
+ */
+export function toPerServing(batch: Normalization): Normalization {
+  const n = batch.servings;
+  return {
+    ...batch,
+    lines: batch.lines.map((line) =>
+      line.kind === 'row'
+        ? {
+            ...line,
+            qty: Math.round((line.qty / n) * 100) / 100,
+            grams: Math.round((line.grams / n) * 10) / 10,
+          }
+        : line,
+    ),
+  };
 }
 
 export async function proposeNormalization(inbox: InboxRecipe): Promise<Normalization> {

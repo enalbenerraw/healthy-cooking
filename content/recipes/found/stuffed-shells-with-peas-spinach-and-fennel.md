@@ -44,80 +44,82 @@ normalize_skipped:
   - prose: "Sauce"
     reason: "Section header"
   - prose: "½ teaspoon red pepper flakes"
-    reason: "Seasoning (red pepper flakes)"
+    reason: "Seasoning"
   - prose: "3 tablespoons chopped fresh basil"
-    reason: "Seasoning (fresh basil)"
+    reason: "Garnish/to taste"
   - prose: "¾ teaspoon table salt"
-    reason: "Seasoning (salt)"
+    reason: "Seasoning"
   - prose: "¼ teaspoon sugar"
-    reason: "Seasoning (sugar)"
+    reason: "Seasoning"
   - prose: "FIlling"
     reason: "Section header"
   - prose: "2¼ teaspoons table salt, divided"
-    reason: "Seasoning (salt)"
-  - prose: "2 teaspoons grated lemon zest"
-    reason: "Seasoning (lemon zest)"
+    reason: "Seasoning"
   - prose: "¼ teaspoon pepper"
-    reason: "Seasoning (pepper)"
+    reason: "Seasoning"
   - prose: "3 tablespoons chopped fresh basil"
-    reason: "Seasoning (fresh basil)"
+    reason: "Garnish/to taste"
   - prose: "Shells"
     reason: "Section header"
   - prose: "Table salt for cooking pasta"
-    reason: "Seasoning (salt for cooking)"
+    reason: "Seasoning for cooking"
 ingredients:
   - name: "olive oil"
-    qty: 0.25
+    qty: 0.04
     unit: "cup"
-    grams: 3.5
+    grams: 10
   - name: "garlic"
-    qty: 0.25
+    qty: 0.33
     unit: "clove"
-    grams: 1
-  - name: "tomatoes, crushed canned"
-    qty: 7
+    grams: 1.3
+  - name: "crushed tomatoes"
+    qty: 4.67
     unit: "oz"
-    grams: 198
-  - name: "tomato passata"
-    qty: 0.125
+    grams: 132.3
+  - name: "passata"
+    qty: 0.17
     unit: "cup"
-    grams: 31
+    grams: 40
   - name: "olive oil"
-    qty: 0.125
+    qty: 0.17
     unit: "tbsp"
-    grams: 1.75
-  - name: "fennel"
-    qty: 0.125
+    grams: 2.3
+  - name: "fennel bulb"
+    qty: 0.17
     unit: "piece"
-    grams: 60
+    grams: 41.7
   - name: "shallot"
-    qty: 0.125
+    qty: 0.17
     unit: "piece"
-    grams: 20
+    grams: 10
   - name: "garlic"
-    qty: 0.25
+    qty: 0.33
     unit: "clove"
-    grams: 1
-  - name: "peas, frozen"
-    qty: 0.125
-    unit: "cup"
-    grams: 41
+    grams: 1.3
+  - name: "frozen peas"
+    qty: 0.17
+    unit: "piece"
+    grams: 75.7
   - name: "Taleggio cheese"
-    qty: 1
+    qty: 1.33
     unit: "oz"
-    grams: 28
-  - name: "spinach, chopped frozen"
-    qty: 0.125
-    unit: "cup"
-    grams: 32
-  - name: "pasta shells, jumbo"
-    qty: 1.5
+    grams: 37.8
+  - name: "lemon zest"
+    qty: 0.33
+    unit: "tsp"
+    grams: 0.7
+  - name: "frozen chopped spinach"
+    qty: 0.17
+    unit: "piece"
+    grams: 46.7
+  - name: "jumbo pasta shells"
+    qty: 2
     unit: "oz"
-    grams: 43
+    grams: 56.7
   - name: "Parmesan cheese"
-    qty: 0.5
-    unit: "tbsp"
-    grams: 8
+    qty: 0.04
+    unit: "cup"
+    grams: 4.2
 ---
 
 A recipe from americastestkitchen.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

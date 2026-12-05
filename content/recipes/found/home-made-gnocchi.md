@@ -33,46 +33,44 @@ normalize_skipped:
   - prose: "1 thyme sprig, leaves only"
     reason: "herb seasoning"
   - prose: "Sea salt and freshly ground white pepper"
-    reason: "seasoning (salt and pepper)"
+    reason: "seasoning"
   - prose: "Grated Parmesan cheese, to serve"
     reason: "garnish for serving"
   - prose: "FOR THE SAUCE:"
     reason: "section header"
+  - prose: "Olive oil, for frying"
+    reason: "cooking fat"
   - prose: "Freshly ground black pepper"
-    reason: "seasoning (black pepper)"
+    reason: "seasoning"
   - prose: "1 thyme sprig, leaves only"
     reason: "herb seasoning"
   - prose: "Zest of 1 lemon"
-    reason: "garnish (lemon zest)"
+    reason: "garnish"
 ingredients:
   - name: "potato"
-    qty: 2
+    qty: 0.5
     unit: "piece"
-    grams: 300
+    grams: 100
   - name: "ricotta cheese"
-    qty: 50
+    qty: 12.5
     unit: "g"
     grams: 12.5
   - name: "plain flour"
-    qty: 90
+    qty: 22.5
     unit: "g"
     grams: 22.5
   - name: "egg"
-    qty: 1
+    qty: 0.25
     unit: "piece"
-    grams: 42.5
-  - name: "olive oil"
-    qty: 1
-    unit: "tbsp"
-    grams: 3.5
+    grams: 12.5
   - name: "peas"
-    qty: 150
+    qty: 37.5
     unit: "g"
     grams: 37.5
   - name: "butter"
-    qty: 1
+    qty: 0.25
     unit: "tbsp"
-    grams: 7.5
+    grams: 3.5
 ---
 
 A recipe from gordonramsay.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

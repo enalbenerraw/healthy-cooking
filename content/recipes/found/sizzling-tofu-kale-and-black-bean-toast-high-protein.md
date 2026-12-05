@@ -28,12 +28,10 @@ ingredients_prose:
   - "Salt and pepper to taste"
   - "Drizzle of vegan mayonnaise and sriracha optional"
 normalize_skipped:
-  - prose: "1 tbsp soy sauce use tamari if gluten-free"
-    reason: "Soy sauce is a seasoning/condiment applied to taste"
   - prose: "Salt and pepper to taste"
-    reason: "Salt and pepper to taste"
+    reason: "Salt and pepper to taste - seasoning"
   - prose: "Drizzle of vegan mayonnaise and sriracha optional"
-    reason: "Vegan mayonnaise and sriracha are optional condiments"
+    reason: "Vegan mayonnaise and sriracha optional - optional garnish/condiment"
 ingredients:
   - name: "garlic"
     qty: 1
@@ -46,31 +44,35 @@ ingredients:
   - name: "black beans"
     qty: 0.25
     unit: "can"
-    grams: 41.25
+    grams: 41
   - name: "kale"
     qty: 1
-    unit: "cup"
+    unit: "piece"
     grams: 30
   - name: "cherry tomatoes"
     qty: 1
-    unit: "cup"
-    grams: 150
+    unit: "piece"
+    grams: 30
   - name: "mixed seeds"
     qty: 1
-    unit: "cup"
-    grams: 140
+    unit: "piece"
+    grams: 20
+  - name: "soy sauce"
+    qty: 1
+    unit: "tbsp"
+    grams: 15
   - name: "nutritional yeast"
     qty: 2
     unit: "tbsp"
     grams: 16
-  - name: "bread"
+  - name: "wholemeal bread"
     qty: 2
     unit: "slice"
     grams: 80
   - name: "avocado"
     qty: 0.25
     unit: "piece"
-    grams: 37.5
+    grams: 38
 ---
 
 A recipe from plantbasednews.org. _Write a few lines here about why you make it, any tweaks, and how it turned out._

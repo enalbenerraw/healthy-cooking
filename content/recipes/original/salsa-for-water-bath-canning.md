@@ -32,64 +32,68 @@ ingredients_prose:
   - "Your prepared spice mixture (from the recipe above)"
 normalize_skipped:
   - prose: "Recommended Spice Mixture for Canning Salsa"
-    reason: "Title/header for spice mixture section"
+    reason: "Section heading for spice mixture"
   - prose: "This spice blend is inspired by the flavor profiles of popular commercial salsa mixes and is designed to complement your fresh tomatoes, peppers, and cilantro. This recipe will provide enough seasoning for a batch of approximately 6-7 pints of salsa."
-    reason: "Descriptive text about the spice blend"
+    reason: "Descriptive text, not an ingredient"
   - prose: "Ingredients for the Spice Mix:"
-    reason: "Section header"
+    reason: "Section heading for ingredients"
   - prose: "2 tablespoons canning and pickling salt"
-    reason: "Canning salt, a seasoning ingredient"
-  - prose: "1 tablespoon ground cumin"
-    reason: "Ground cumin, a seasoning ingredient"
-  - prose: "1 tablespoon dried oregano"
-    reason: "Dried oregano, a seasoning ingredient"
+    reason: "Canning salt is a seasoning/preservative"
   - prose: "2 teaspoons black pepper"
-    reason: "Black pepper, a seasoning ingredient"
+    reason: "Black pepper is a seasoning"
   - prose: "1 teaspoon granulated sugar (optional, to balance the acidity)"
-    reason: "Granulated sugar, optional seasoning to taste"
+    reason: "Granular sugar in optional minimal amount for flavor balance"
   - prose: "**"
     reason: "Separator line"
   - prose: "Ingredients:**"
-    reason: "Section header"
+    reason: "Section heading"
   - prose: "Your prepared spice mixture (from the recipe above)"
-    reason: "Reference to prepared spice mixture already listed above"
+    reason: "Reference to spice mixture already listed above"
 ingredients:
   - name: "dried minced onion"
-    qty: 3
+    qty: 0.13
     unit: "tbsp"
-    grams: 9
+    grams: 1
   - name: "dried minced garlic"
-    qty: 2
+    qty: 0.08
     unit: "tbsp"
-    grams: 6
+    grams: 0.8
   - name: "red pepper flakes"
-    qty: 1
+    qty: 0.04
     unit: "tbsp"
-    grams: 6
+    grams: 0.3
+  - name: "ground cumin"
+    qty: 0.04
+    unit: "tbsp"
+    grams: 0.3
+  - name: "dried oregano"
+    qty: 0.04
+    unit: "tbsp"
+    grams: 0.1
   - name: "tomatoes"
-    qty: 7
+    qty: 0.29
     unit: "cup"
-    grams: 1050
+    grams: 43.8
   - name: "bell peppers"
-    qty: 2.5
+    qty: 0.1
     unit: "cup"
-    grams: 375
+    grams: 15.6
   - name: "onions"
-    qty: 1.25
+    qty: 0.05
     unit: "cup"
-    grams: 187
-  - name: "hot peppers"
-    qty: 0.75
+    grams: 7.8
+  - name: "jalapeño peppers"
+    qty: 0.03
     unit: "cup"
-    grams: 112
-  - name: "fresh cilantro"
-    qty: 0.5
+    grams: 4.7
+  - name: "cilantro"
+    qty: 0.02
     unit: "cup"
-    grams: 12
+    grams: 0.6
   - name: "lemon juice"
-    qty: 0.125
+    qty: 0.03
     unit: "cup"
-    grams: 30
+    grams: 7.4
 ---
 
 _Imported from Paprika._

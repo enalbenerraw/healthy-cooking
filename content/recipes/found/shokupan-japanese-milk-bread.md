@@ -36,41 +36,41 @@ normalize_skipped:
     reason: "Seasoning"
 ingredients:
   - name: "whole milk"
-    qty: 0.5
+    qty: 0.03
     unit: "cup"
-    grams: 122
+    grams: 7.6
   - name: "bread flour"
-    qty: 0.5
+    qty: 0.03
     unit: "cup"
-    grams: 60
+    grams: 3.8
   - name: "bread flour"
-    qty: 0.375
+    qty: 0.38
     unit: "cup"
     grams: 45
   - name: "nonfat milk powder"
-    qty: 0.33
+    qty: 0.02
     unit: "cup"
-    grams: 33
+    grams: 2
   - name: "sugar"
-    qty: 0.33
+    qty: 0.02
     unit: "cup"
-    grams: 67
+    grams: 4.2
   - name: "active dry yeast"
     qty: 0.14
-    unit: "oz"
-    grams: 4
+    unit: "tsp"
+    grams: 0.4
   - name: "whole milk"
-    qty: 0.33
+    qty: 0.08
     unit: "cup"
-    grams: 83
+    grams: 20.3
   - name: "unsalted butter"
-    qty: 1.06
-    unit: "oz"
-    grams: 30
+    qty: 0.63
+    unit: "tbsp"
+    grams: 8.9
   - name: "egg white"
     qty: 0.06
     unit: "piece"
-    grams: 6
+    grams: 1.9
 ---
 
 A recipe from marthastewart.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

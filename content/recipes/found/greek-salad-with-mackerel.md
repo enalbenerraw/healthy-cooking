@@ -33,62 +33,62 @@ ingredients_prose:
   - "1 tsp dried herbs, such as oregano or thyme (double amount if fresh)"
 normalize_skipped:
   - prose: "2-3 pepperoncini, optional"
-    reason: "optional ingredient"
+    reason: "optional garnish"
   - prose: "DRESSING"
     reason: "section header"
   - prose: "1 garlic clove, minced"
-    reason: "seasoning/flavoring"
+    reason: "seasoning"
   - prose: "1 tsp dried herbs, such as oregano or thyme (double amount if fresh)"
-    reason: "seasoning/flavoring"
+    reason: "seasoning"
 ingredients:
   - name: "mackerel"
-    qty: 1
+    qty: 0.5
     unit: "can"
-    grams: 85
+    grams: 50
   - name: "romaine lettuce"
-    qty: 1
+    qty: 0.5
     unit: "piece"
     grams: 150
   - name: "red onion"
-    qty: 0.5
+    qty: 0.25
     unit: "piece"
     grams: 25
   - name: "cucumber"
-    qty: 1
-    unit: "piece"
-    grams: 100
-  - name: "tomato"
-    qty: 1
-    unit: "piece"
-    grams: 150
-  - name: "bell pepper"
-    qty: 1
+    qty: 0.5
     unit: "piece"
     grams: 75
+  - name: "tomato"
+    qty: 0.5
+    unit: "piece"
+    grams: 75
+  - name: "bell pepper"
+    qty: 0.5
+    unit: "piece"
+    grams: 37.5
   - name: "kalamata olives"
-    qty: 0.75
+    qty: 0.38
     unit: "cup"
-    grams: 105
+    grams: 75
   - name: "feta cheese"
-    qty: 0.75
+    qty: 0.38
     unit: "cup"
-    grams: 170
+    grams: 85
   - name: "extra virgin olive oil"
-    qty: 5
+    qty: 2.5
     unit: "tbsp"
-    grams: 70
+    grams: 35
   - name: "mackerel oil"
-    qty: 1
+    qty: 0.5
     unit: "tbsp"
-    grams: 14
+    grams: 7
   - name: "lemon juice"
-    qty: 1.5
+    qty: 0.75
     unit: "tbsp"
-    grams: 23
+    grams: 11
   - name: "red wine vinegar"
-    qty: 1
+    qty: 0.5
     unit: "tbsp"
-    grams: 15
+    grams: 7.5
 ---
 
 A recipe from kingoscar.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

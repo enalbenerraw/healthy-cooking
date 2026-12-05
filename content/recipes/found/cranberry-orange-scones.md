@@ -27,45 +27,51 @@ ingredients_prose:
   - "½ cup plus 2 tablespoons confectioners’ sugar"
   - "4 teaspoons freshly squeezed orange juice"
 normalize_skipped:
-  - prose: "2 tablespoons baking powder"
-    reason: "Baking powder is a leavening agent, not a food ingredient for logging"
   - prose: "2 teaspoons kosher salt"
-    reason: "Salt is a seasoning"
-  - prose: "2 teaspoons grated orange zest (2 oranges)"
-    reason: "Orange zest is a garnish/flavoring in minimal quantity"
-  - prose: "1 egg beaten with 2 tablespoons water, for egg wash"
-    reason: "Egg wash is used for coating only and minimal caloric contribution per serving"
+    reason: "seasoning (salt)"
   - prose: "4 teaspoons freshly squeezed orange juice"
-    reason: "Orange juice in glaze is minimal quantity flavoring"
+    reason: "minimal-calorie flavoring (citrus juice)"
 ingredients:
   - name: "all-purpose flour"
-    qty: 4.25
+    qty: 0.3
     unit: "cup"
-    grams: 531
+    grams: 37.9
   - name: "sugar"
-    qty: 0.25
+    qty: 0.02
     unit: "cup"
-    grams: 50
-  - name: "unsalted butter"
-    qty: 1.5
-    unit: "oz"
-    grams: 42.9
-  - name: "eggs"
-    qty: 0.267
+    grams: 3.6
+  - name: "baking powder"
+    qty: 0.14
+    unit: "tbsp"
+    grams: 1.8
+  - name: "orange"
+    qty: 0.14
     unit: "piece"
-    grams: 50
+    grams: 28.6
+  - name: "unsalted butter"
+    qty: 0.05
+    unit: "piece"
+    grams: 24.3
+  - name: "eggs"
+    qty: 0.29
+    unit: "piece"
+    grams: 17.1
   - name: "heavy cream"
-    qty: 0.067
+    qty: 0.07
     unit: "cup"
-    grams: 16
+    grams: 17.1
   - name: "dried cranberries"
-    qty: 0.071
+    qty: 0.07
     unit: "cup"
-    grams: 15
-  - name: "confectioners' sugar"
-    qty: 0.036
+    grams: 10.7
+  - name: "eggs"
+    qty: 0.07
+    unit: "piece"
+    grams: 4.3
+  - name: "confectioners sugar"
+    qty: 0.04
     unit: "cup"
-    grams: 8.4
+    grams: 4.3
 ---
 
 A recipe from barefootcontessa.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

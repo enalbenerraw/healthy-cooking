@@ -26,25 +26,25 @@ normalize_skipped:
     reason: "salt is a seasoning"
 ingredients:
   - name: "water"
-    qty: 1
+    qty: 0.08
     unit: "cup"
-    grams: 240
+    grams: 20
   - name: "granulated sugar"
-    qty: 1
+    qty: 0.08
     unit: "tbsp"
-    grams: 12.5
+    grams: 1
   - name: "active dry yeast"
-    qty: 1
-    unit: "packet"
-    grams: 3.5
+    qty: 0.08
+    unit: "piece"
+    grams: 0.6
   - name: "all-purpose flour"
-    qty: 3
+    qty: 0.25
     unit: "cup"
-    grams: 360
+    grams: 30
   - name: "unsalted butter"
-    qty: 2
+    qty: 0.17
     unit: "tbsp"
-    grams: 28
+    grams: 2.3
 ---
 
 A recipe from preppykitchen.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

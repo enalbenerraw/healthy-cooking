@@ -27,40 +27,40 @@ ingredients_prose:
   - "½ cup chopped walnuts or pecans"
 normalize_skipped:
   - prose: "1 teaspoon baking soda"
-    reason: "baking soda is a leavening agent, not a food component to log"
+    reason: "Baking soda is a leavening agent seasoning"
   - prose: "1 teaspoon kosher salt"
-    reason: "kosher salt is a seasoning, not logged"
+    reason: "Kosher salt is a seasoning"
   - prose: "1 teaspoon pure vanilla extract"
-    reason: "vanilla extract is a flavoring, not a significant nutritional component"
+    reason: "Vanilla extract is a minimal-calorie flavoring"
 ingredients:
   - name: "butter"
-    qty: 0.5
+    qty: 0.06
     unit: "cup"
-    grams: 56.25
+    grams: 14.1
   - name: "sugar"
-    qty: 1
+    qty: 0.13
     unit: "cup"
-    grams: 200
+    grams: 25
   - name: "eggs"
-    qty: 2
+    qty: 0.25
     unit: "piece"
-    grams: 100
+    grams: 12.5
   - name: "all-purpose flour"
-    qty: 1.5
+    qty: 0.19
     unit: "cup"
-    grams: 187.5
+    grams: 23.5
   - name: "bananas"
-    qty: 1
+    qty: 0.13
     unit: "cup"
-    grams: 225
+    grams: 28.1
   - name: "sour cream"
-    qty: 0.5
+    qty: 0.06
     unit: "cup"
-    grams: 122.5
+    grams: 15
   - name: "walnuts"
-    qty: 0.5
+    qty: 0.06
     unit: "cup"
-    grams: 62.5
+    grams: 7.5
 ---
 
 A recipe from marthastewart.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

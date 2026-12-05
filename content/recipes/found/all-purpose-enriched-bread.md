@@ -25,36 +25,36 @@ ingredients_prose:
   - "1/2 cup/113 grams unsalted butter (1 stick), cut into 1/2-inch pieces, chilled, plus more, at room temperature, for pans"
 normalize_skipped:
   - prose: "10 grams kosher salt (2 3/4 teaspoons Diamond Crystal or 1 1/2 teaspoons Morton)"
-    reason: "salt is a seasoning"
+    reason: "seasoning (salt)"
 ingredients:
   - name: "whole milk"
-    qty: 1
+    qty: 0.04
     unit: "cup"
-    grams: 120
+    grams: 10
   - name: "all-purpose flour"
-    qty: 3.875
+    qty: 0.18
     unit: "cup"
-    grams: 272.5
+    grams: 22.5
   - name: "eggs"
-    qty: 2.5
+    qty: 0.21
     unit: "piece"
-    grams: 125
+    grams: 10.4
   - name: "vegetable oil"
-    qty: 1
+    qty: 0.08
     unit: "tbsp"
-    grams: 7
+    grams: 1.2
   - name: "granulated sugar"
-    qty: 0.25
+    qty: 0.01
     unit: "cup"
-    grams: 25
+    grams: 2.1
   - name: "active dry yeast"
-    qty: 1
+    qty: 0.08
     unit: "tsp"
-    grams: 3
+    grams: 0.3
   - name: "unsalted butter"
-    qty: 0.25
+    qty: 0.02
     unit: "cup"
-    grams: 56.5
+    grams: 4.7
 ---
 
 A recipe from cooking.nytimes.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

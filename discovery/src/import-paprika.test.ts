@@ -20,6 +20,7 @@ function recipe(overrides: Partial<ParsedPaprikaRecipe> = {}): ParsedPaprikaReci
 
 function fakeNormalize(prop: Partial<Normalization> = {}): Normalization {
   return {
+    servings: 1,
     meal_type: 'dinner',
     lines: [
       { kind: 'row', name: 'salmon', qty: 1, unit: 'lb', grams: 450 },

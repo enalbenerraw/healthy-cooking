@@ -31,53 +31,55 @@ ingredients_prose:
   - "3 ounces Cotija cheese"
   - "3 ounces tortilla chips (about 4 cups or 30 chips)"
 normalize_skipped:
-  - prose: "1 small garlic clove"
-    reason: "Garlic clove is a minimal-calorie seasoning ingredient"
   - prose: "1 3/4 teaspoons kosher salt, divided"
-    reason: "Kosher salt is a seasoning"
+    reason: "Seasoning - salt"
   - prose: "1/2 teaspoon ground cumin"
-    reason: "Ground cumin is a seasoning"
+    reason: "Seasoning - ground cumin"
 ingredients:
   - name: "cilantro"
     qty: 0.2
     unit: "cup"
-    grams: 6
+    grams: 3
   - name: "jalapeño"
     qty: 0.2
     unit: "piece"
-    grams: 18
+    grams: 5.2
   - name: "lime"
     qty: 0.2
     unit: "piece"
-    grams: 29
+    grams: 11.6
   - name: "Greek yogurt"
     qty: 0.2
     unit: "cup"
-    grams: 46
+    grams: 45.4
   - name: "vegetable oil"
     qty: 0.2
     unit: "tbsp"
     grams: 2.8
+  - name: "garlic"
+    qty: 0.2
+    unit: "clove"
+    grams: 0.8
   - name: "black beans"
     qty: 0.2
     unit: "can"
-    grams: 82
+    grams: 48
   - name: "pinto beans"
     qty: 0.2
     unit: "can"
-    grams: 82
+    grams: 48
   - name: "red bell pepper"
     qty: 0.2
     unit: "piece"
-    grams: 92
-  - name: "Roma tomato"
+    grams: 36.4
+  - name: "tomato"
     qty: 0.2
     unit: "piece"
-    grams: 37
+    grams: 24.6
   - name: "romaine lettuce"
     qty: 0.2
-    unit: "cup"
-    grams: 60
+    unit: "piece"
+    grams: 90.8
   - name: "Cotija cheese"
     qty: 0.6
     unit: "oz"

@@ -32,29 +32,31 @@ normalize_skipped:
     reason: "Section header, not an ingredient"
   - prose: "Dough"
     reason: "Section header, not an ingredient"
-  - prose: "2 teaspoons instant or rapid-rise yeast"
-    reason: "Seasoning (yeast is a leavening agent, not a caloric ingredient for logging)"
   - prose: "2 tablespoons sugar"
     reason: "Seasoning/flavoring"
   - prose: "1½ teaspoons table salt"
-    reason: "Seasoning (salt)"
+    reason: "Seasoning"
 ingredients:
   - name: "bread flour"
-    qty: 0.3
-    unit: "cup"
-    grams: 88
+    qty: 0.01
+    unit: "g"
+    grams: 9.8
   - name: "milk"
-    qty: 1.25
+    qty: 0.1
     unit: "cup"
-    grams: 305
+    grams: 25.4
   - name: "bread flour"
-    qty: 2.67
-    unit: "cup"
-    grams: 314
+    qty: 34.67
+    unit: "g"
+    grams: 34.7
+  - name: "instant yeast"
+    qty: 0.17
+    unit: "tsp"
+    grams: 0.5
   - name: "unsalted butter"
-    qty: 2
+    qty: 0.17
     unit: "tbsp"
-    grams: 28
+    grams: 2.3
 ---
 
 A recipe from americastestkitchen.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

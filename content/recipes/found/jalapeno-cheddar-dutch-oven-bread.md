@@ -29,44 +29,44 @@ ingredients_prose:
   - "10 round slices of jalapeno (or more, to taste)"
 normalize_skipped:
   - prose: "TO A MEDIUM MIXING BOWL"
-    reason: "Instruction line, not an ingredient"
+    reason: "Equipment instruction, not an ingredient"
   - prose: "1 1/2 tsp kosher salt"
     reason: "Seasoning (salt)"
   - prose: "TO A LARGE MIXING BOWL"
-    reason: "Instruction line, not an ingredient"
+    reason: "Equipment instruction, not an ingredient"
   - prose: "(using a non-reactive glass bowl is best)"
-    reason: "Instruction note, not an ingredient"
+    reason: "Equipment note, not an ingredient"
   - prose: "FOR THE TOPPING:"
     reason: "Section header, not an ingredient"
 ingredients:
   - name: "bread flour"
-    qty: 3.5
+    qty: 0.44
     unit: "cup"
-    grams: 437.5
+    grams: 43.8
   - name: "cheddar cheese"
-    qty: 2
+    qty: 0.25
     unit: "cup"
-    grams: 250
+    grams: 28.8
   - name: "jalapeno"
-    qty: 1
+    qty: 0.13
     unit: "piece"
-    grams: 26.25
+    grams: 3.3
   - name: "water"
-    qty: 2
+    qty: 0.25
     unit: "cup"
-    grams: 473.75
+    grams: 59.1
   - name: "instant yeast"
-    qty: 2.25
+    qty: 0.28
     unit: "tsp"
-    grams: 7.03
+    grams: 0.9
   - name: "cheddar cheese"
-    qty: 0.4375
+    qty: 0.05
     unit: "cup"
-    grams: 54.69
+    grams: 5.8
   - name: "jalapeno"
     qty: 1.25
     unit: "slice"
-    grams: 2.34
+    grams: 3.8
 ---
 
 A recipe from thechunkychef.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

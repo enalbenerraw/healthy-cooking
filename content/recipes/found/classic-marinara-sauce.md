@@ -23,24 +23,24 @@ ingredients_prose:
   - "1 large fresh basil sprig, or 1/4 teaspoon dried oregano, more to taste"
 normalize_skipped:
   - prose: "Small dried whole chile, or pinch crushed red pepper flakes"
-    reason: "Seasoning (dried chile or red pepper flakes)"
+    reason: "seasoning (chile/red pepper flakes)"
   - prose: "1 teaspoon kosher salt"
-    reason: "Seasoning (kosher salt)"
+    reason: "seasoning (salt)"
   - prose: "1 large fresh basil sprig, or 1/4 teaspoon dried oregano, more to taste"
-    reason: "Garnish/seasoning (fresh basil sprig or dried oregano, to taste)"
+    reason: "seasoning and garnish (basil/oregano to taste)"
 ingredients:
-  - name: "tomatoes canned"
-    qty: 1
+  - name: "tomatoes whole"
+    qty: 0.06
     unit: "can"
-    grams: 400
+    grams: 49.7
   - name: "olive oil"
-    qty: 0.571
-    unit: "tbsp"
-    grams: 8
+    qty: 0.02
+    unit: "cup"
+    grams: 3.5
   - name: "garlic"
-    qty: 2
+    qty: 0.44
     unit: "clove"
-    grams: 8
+    grams: 1.8
 ---
 
 A recipe from cooking.nytimes.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

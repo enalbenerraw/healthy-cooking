@@ -23,29 +23,27 @@ ingredients_prose:
   - "1 tsp Garlic Powder (OR) 2 garlic cloves, small dice"
   - "1 tsp Thyme"
 normalize_skipped:
-  - prose: "3 TBSP Water"
-    reason: "water is a cooking medium"
   - prose: "1 tsp Garlic Powder (OR) 2 garlic cloves, small dice"
-    reason: "garlic powder is a seasoning"
+    reason: "seasoning"
   - prose: "1 tsp Thyme"
-    reason: "thyme is a seasoning"
+    reason: "seasoning"
 ingredients:
   - name: "onion"
-    qty: 1
+    qty: 0.13
     unit: "piece"
-    grams: 150
+    grams: 18.8
   - name: "celery"
-    qty: 3.5
+    qty: 0.44
     unit: "piece"
-    grams: 70
+    grams: 43.8
   - name: "carrot"
-    qty: 1
+    qty: 0.13
     unit: "piece"
-    grams: 60
-  - name: "potato"
+    grams: 12.5
+  - name: "potatoes"
     qty: 0.25
-    unit: "piece"
-    grams: 113
+    unit: "oz"
+    grams: 113.4
   - name: "vegetable broth"
     qty: 0.5
     unit: "cup"
@@ -53,17 +51,21 @@ ingredients:
   - name: "corn"
     qty: 1.25
     unit: "oz"
-    grams: 35
+    grams: 35.4
   - name: "cod"
-    qty: 0.1875
-    unit: "piece"
-    grams: 94
-  - name: "cornstarch"
-    qty: 0.375
+    qty: 0.19
+    unit: "oz"
+    grams: 85
+  - name: "water"
+    qty: 0.38
     unit: "tbsp"
-    grams: 4.7
+    grams: 5.6
+  - name: "corn starch"
+    qty: 0.38
+    unit: "tbsp"
+    grams: 3
   - name: "heavy cream"
-    qty: 0.125
+    qty: 0.13
     unit: "cup"
     grams: 30
 ---

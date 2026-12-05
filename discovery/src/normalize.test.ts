@@ -6,6 +6,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { test } from 'node:test';
 import {
   type InboxRecipe,
+  toPerServing,
   type Normalization,
   readInbox,
   writeNormalized,
@@ -56,6 +57,7 @@ function inbox(overrides: Partial<InboxRecipe['frontmatter']> = {}): InboxRecipe
 
 function proposal(): Normalization {
   return {
+    servings: 4,
     meal_type: 'dinner',
     lines: [
       { kind: 'row', name: 'bucatini', qty: 4, unit: 'oz', grams: 113 },
@@ -214,4 +216,21 @@ test('readInbox parses a valid inbox file and surfaces structured frontmatter', 
   } finally {
     await rm(path, { force: true });
   }
+});
+
+test('toPerServing divides whole-recipe rows by servings and leaves skips alone', () => {
+  const batch: Normalization = {
+    servings: 6,
+    meal_type: 'lunch',
+    lines: [
+      { kind: 'row', name: 'eggs', qty: 10, unit: 'piece', grams: 500 },
+      { kind: 'row', name: 'mayonnaise', qty: 0.5, unit: 'cup', grams: 118 },
+      { kind: 'skip', reason: 'seasoning' },
+    ],
+  };
+  const per = toPerServing(batch);
+  assert.deepEqual(per.lines[0], { kind: 'row', name: 'eggs', qty: 1.67, unit: 'piece', grams: 83.3 });
+  assert.deepEqual(per.lines[1], { kind: 'row', name: 'mayonnaise', qty: 0.08, unit: 'cup', grams: 19.7 });
+  assert.deepEqual(per.lines[2], { kind: 'skip', reason: 'seasoning' });
+  assert.equal(per.servings, 6);
 });

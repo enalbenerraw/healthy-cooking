@@ -25,18 +25,18 @@ ingredients_prose:
   - "LEMON WEDGES, TO SERVE"
 normalize_skipped:
   - prose: "KOSHER SALT AND GROUND BLACK PEPPER"
-    reason: "seasoning to taste"
+    reason: "Seasoning (salt and pepper)"
   - prose: "LEMON WEDGES, TO SERVE"
-    reason: "garnish for serving"
+    reason: "Garnish for serving"
 ingredients:
   - name: "kaiser rolls"
-    qty: 1.5
-    unit: "oz"
-    grams: 42.5
+    qty: 0.25
+    unit: "piece"
+    grams: 113.5
   - name: "all-purpose flour"
     qty: 0.25
     unit: "cup"
-    grams: 31
+    grams: 31.3
   - name: "eggs"
     qty: 0.5
     unit: "piece"
@@ -44,15 +44,15 @@ ingredients:
   - name: "pork loin chops"
     qty: 1
     unit: "piece"
-    grams: 280
+    grams: 125
   - name: "neutral oil"
-    qty: 3.5
-    unit: "tbsp"
-    grams: 49
+    qty: 0.25
+    unit: "cup"
+    grams: 60
   - name: "ghee"
-    qty: 3.5
-    unit: "tbsp"
-    grams: 49
+    qty: 0.25
+    unit: "cup"
+    grams: 56.3
 ---
 
 A recipe from 177milkstreet.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

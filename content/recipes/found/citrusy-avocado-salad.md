@@ -29,13 +29,11 @@ ingredients_prose:
   - "1/2 cup extra-virgin olive oil"
 normalize_skipped:
   - prose: "Vinaigrette (see make-ahead recipe below)"
-    reason: "Duplicate reference to vinaigrette recipe below"
+    reason: "reference to separate recipe section"
   - prose: "Vinaigrette"
-    reason: "Duplicate reference to vinaigrette recipe"
-  - prose: "1 teaspoon sugar"
-    reason: "Seasoning (sugar in minimal quantity)"
+    reason: "duplicate reference to vinaigrette"
   - prose: "Salt and black pepper, to taste"
-    reason: "Seasoning (salt and pepper to taste)"
+    reason: "seasoning to taste"
 ingredients:
   - name: "arugula"
     qty: 3
@@ -44,31 +42,35 @@ ingredients:
   - name: "avocado"
     qty: 0.5
     unit: "piece"
-    grams: 120
-  - name: "orange"
+    grams: 75
+  - name: "oranges"
     qty: 1
     unit: "piece"
-    grams: 130
+    grams: 155
   - name: "red onion"
-    qty: 0.125
+    qty: 0.13
     unit: "piece"
-    grams: 20
+    grams: 12.5
   - name: "bacon"
     qty: 1.5
     unit: "slice"
-    grams: 21
+    grams: 37.5
   - name: "red wine vinegar"
-    qty: 0.125
+    qty: 0.13
     unit: "cup"
     grams: 30
   - name: "Dijon mustard"
     qty: 0.5
     unit: "tbsp"
     grams: 7.5
-  - name: "olive oil"
+  - name: "sugar"
+    qty: 0.5
+    unit: "tsp"
+    grams: 2.5
+  - name: "extra virgin olive oil"
     qty: 0.25
     unit: "cup"
-    grams: 57
+    grams: 54.5
 ---
 
 A recipe from californiaavocado.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

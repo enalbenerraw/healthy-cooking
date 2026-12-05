@@ -33,50 +33,50 @@ normalize_skipped:
   - prose: "¼ TEASPOON TABLE SALT"
     reason: "salt seasoning"
   - prose: "¼ TEASPOON GROUND CINNAMON"
-    reason: "cinnamon seasoning"
+    reason: "ground cinnamon seasoning"
   - prose: "¼ TEASPOON TABLE SALT"
     reason: "salt seasoning"
   - prose: "POWDERED SUGAR"
-    reason: "powdered sugar for serving/dusting"
+    reason: "powdered sugar garnish for serving"
   - prose: "LIGHTLY SWEETENED WHIPPED CREAM"
-    reason: "whipped cream optional accompaniment"
+    reason: "whipped cream for serving"
 ingredients:
   - name: "all-purpose flour"
-    qty: 217
+    qty: 36.17
     unit: "g"
-    grams: 27.1
+    grams: 36.2
   - name: "neutral oil"
-    qty: 1
+    qty: 0.17
     unit: "tbsp"
-    grams: 1.75
+    grams: 2.3
   - name: "egg yolk"
-    qty: 1
+    qty: 0.17
     unit: "piece"
-    grams: 18.7
+    grams: 3
   - name: "water"
-    qty: 0.5
+    qty: 0.08
     unit: "cup"
-    grams: 118
+    grams: 20
   - name: "white sugar"
-    qty: 80
+    qty: 13.33
     unit: "g"
-    grams: 10
+    grams: 13.3
   - name: "walnuts"
-    qty: 55
+    qty: 9.17
     unit: "g"
-    grams: 6.875
+    grams: 9.2
   - name: "breadcrumbs"
-    qty: 32
+    qty: 5.33
     unit: "g"
-    grams: 4
+    grams: 5.3
   - name: "salted butter"
-    qty: 102
+    qty: 16.5
     unit: "g"
-    grams: 12.75
-  - name: "granny smith apple"
-    qty: 2.5
+    grams: 16.5
+  - name: "granny smith apples"
+    qty: 0.42
     unit: "piece"
-    grams: 275
+    grams: 104.2
 ---
 
 A recipe from 177milkstreet.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

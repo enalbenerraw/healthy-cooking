@@ -28,31 +28,23 @@ ingredients:
   - name: "cremini mushrooms"
     qty: 2
     unit: "oz"
-    grams: 56.5
-  - name: "scallions"
-    qty: 1
-    unit: "piece"
-    grams: 15
+    grams: 56.8
   - name: "vegetable broth"
     qty: 1
     unit: "cup"
     grams: 240
   - name: "soba noodles"
-    qty: 2.2
+    qty: 1.1
     unit: "oz"
-    grams: 62
+    grams: 31.3
   - name: "spinach"
     qty: 0.5
     unit: "cup"
     grams: 15
-  - name: "tamari"
-    qty: 0.25
-    unit: "tbsp"
-    grams: 4
   - name: "wakame"
     qty: 0.5
     unit: "tbsp"
-    grams: 2
+    grams: 2.5
 ingredients_prose:
   - "1 tablespoon vegetable oil"
   - "6 oz shiitake mushrooms, sliced"
@@ -70,18 +62,22 @@ ingredients_prose:
   - "¼ teaspoon red pepper flakes or sriracha (optional)"
   - "¼ cup chopped cilantro, for garnish (optional)"
 normalize_skipped:
+  - prose: "4 scallions, white and green parts separated and thinly sliced"
+    reason: "Scallions are seasoning/flavoring"
   - prose: "1 garlic clove, minced"
-    reason: "Minimal seasoning/flavoring"
+    reason: "Garlic is a seasoning"
   - prose: "1 tablespoon peeled and minced fresh ginger"
-    reason: "Minimal seasoning/flavoring"
+    reason: "Ginger is a seasoning"
   - prose: "Juice of ½ to 1 lime, to taste"
-    reason: "Seasoning and flavoring to taste"
+    reason: "Lime juice is a seasoning, to taste"
+  - prose: "1 tablespoon tamari"
+    reason: "Tamari is a seasoning"
   - prose: "Drizzle of sesame oil"
-    reason: "Minimal oil garnish to taste"
+    reason: "Sesame oil is a seasoning drizzle"
   - prose: "¼ teaspoon red pepper flakes or sriracha (optional)"
-    reason: "Minimal seasoning to taste"
+    reason: "Red pepper flakes are a seasoning"
   - prose: "¼ cup chopped cilantro, for garnish (optional)"
-    reason: "Garnish for serving"
+    reason: "Cilantro is a garnish"
 ---
 
 This is my go-to when I want something warm and quick without much effort.

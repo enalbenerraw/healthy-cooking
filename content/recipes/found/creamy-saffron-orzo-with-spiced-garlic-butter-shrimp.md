@@ -32,58 +32,60 @@ ingredients_prose:
   - "Lemon wedges"
 normalize_skipped:
   - prose: "1½ teaspoons table salt, divided"
-    reason: "salt for cooking and seasoning, skipped"
-  - prose: "1 tablespoon pul biber or ground dried Aleppo pepper"
-    reason: "pul biber/Aleppo pepper is seasoning, skipped"
+    reason: "salt is a seasoning"
   - prose: "3 tablespoons chopped fresh mint"
-    reason: "fresh mint garnish, to taste"
+    reason: "fresh mint is a garnish"
   - prose: "Lemon wedges"
-    reason: "lemon wedges for serving"
+    reason: "lemon wedges are for serving"
 ingredients:
   - name: "unsalted butter"
-    qty: 6
+    qty: 1.2
     unit: "tbsp"
-    grams: 84
+    grams: 17
   - name: "shallot"
-    qty: 0.1875
+    qty: 0.2
     unit: "piece"
-    grams: 9
+    grams: 5
   - name: "garlic"
-    qty: 1.5
+    qty: 0.27
     unit: "tsp"
-    grams: 7.5
+    grams: 1.2
   - name: "saffron threads"
-    qty: 0.0625
+    qty: 0.05
     unit: "tsp"
-    grams: 0.5
+    grams: 0.1
   - name: "orzo"
-    qty: 0.375
-    unit: "cup"
-    grams: 37.5
-  - name: "dry white wine"
-    qty: 0.125
+    qty: 0.3
     unit: "cup"
     grams: 30
+  - name: "dry white wine"
+    qty: 0.1
+    unit: "cup"
+    grams: 24
   - name: "water"
-    qty: 0.75
+    qty: 0.6
     unit: "cup"
-    grams: 180
+    grams: 144
   - name: "chicken broth"
-    qty: 0.5
+    qty: 0.4
     unit: "cup"
-    grams: 120
-  - name: "tomato paste"
-    qty: 0.25
+    grams: 96
+  - name: "Aleppo pepper"
+    qty: 0.2
     unit: "tbsp"
-    grams: 3.75
+    grams: 1.6
+  - name: "tomato paste"
+    qty: 0.2
+    unit: "tbsp"
+    grams: 3.2
   - name: "shrimp"
-    qty: 0.0625
-    unit: "piece"
-    grams: 42.5
+    qty: 0.2
+    unit: "pound"
+    grams: 90.8
   - name: "vegetable oil"
-    qty: 0.25
+    qty: 0.2
     unit: "tsp"
-    grams: 1.25
+    grams: 1
 ---
 
 A recipe from americastestkitchen.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

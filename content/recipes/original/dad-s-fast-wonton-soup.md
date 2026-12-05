@@ -19,33 +19,37 @@ ingredients_prose:
   - "One pack of instant ramen (noodles only)"
   - "1/2 tsp of the instant ramen spice pack (about a third of the powder)"
 normalize_skipped:
-  - prose: "Two scallions, diced with green and white separated"
-    reason: "scallions are seasonings/aromatics"
-  - prose: "2 TBSP Soy Sauce"
-    reason: "soy sauce is a seasoning"
   - prose: "1/2 tsp of the instant ramen spice pack (about a third of the powder)"
-    reason: "ramen spice pack is a seasoning"
+    reason: "minimal-calorie seasoning from ramen spice pack"
 ingredients:
   - name: "frozen wontons"
-    qty: 1
-    unit: "piece"
-    grams: 200
+    qty: 0.17
+    unit: "bag"
+    grams: 56.7
   - name: "chicken stock"
-    qty: 32
+    qty: 5.33
     unit: "fl oz"
-    grams: 240
+    grams: 160
   - name: "water"
-    qty: 2
+    qty: 0.33
     unit: "cup"
-    grams: 473
+    grams: 80
+  - name: "scallions"
+    qty: 0.33
+    unit: "piece"
+    grams: 4
   - name: "bok choy"
-    qty: 5
+    qty: 0.83
     unit: "piece"
-    grams: 100
+    grams: 20.8
+  - name: "soy sauce"
+    qty: 0.33
+    unit: "tbsp"
+    grams: 6
   - name: "ramen noodles"
-    qty: 1
-    unit: "piece"
-    grams: 85
+    qty: 0.17
+    unit: "oz"
+    grams: 14.2
 ---
 
 _Imported from Paprika._

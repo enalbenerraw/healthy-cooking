@@ -37,66 +37,68 @@ ingredients_prose:
   - "4 cups powdered sugar"
 normalize_skipped:
   - prose: "FOR THE CAKE:"
-    reason: "Section header, not an ingredient"
+    reason: "Section header"
   - prose: "1 3/4 tsp. baking powder"
-    reason: "Leavening agent, minimal caloric contribution"
+    reason: "Leavening agent, minimal caloric impact"
   - prose: "1/2 tsp. baking soda"
-    reason: "Leavening agent, minimal caloric contribution"
+    reason: "Leavening agent, minimal caloric impact"
   - prose: "3/4 tsp. kosher salt"
-    reason: "Seasoning, skip per guidelines"
+    reason: "Seasoning"
   - prose: "2 tsp. vanilla extract"
-    reason: "Flavoring extract, minimal caloric contribution"
+    reason: "Flavoring extract, minimal caloric impact"
   - prose: "Nonstick baking spray with flour"
-    reason: "Cooking spray, minimal caloric contribution"
+    reason: "Nonstick spray, negligible amount"
   - prose: "FOR THE FROSTING:"
-    reason: "Section header, not an ingredient"
-  - prose: "1 tsp. firmly packed lemon zest"
-    reason: "Garnish, skip per guidelines"
+    reason: "Section header"
 ingredients:
   - name: "all-purpose flour"
-    qty: 2.75
+    qty: 0.23
     unit: "cup"
-    grams: 31.25
+    grams: 28.7
   - name: "granulated sugar"
-    qty: 1.75
+    qty: 0.15
     unit: "cup"
-    grams: 35
+    grams: 29.2
   - name: "vegetable oil"
-    qty: 1
+    qty: 0.08
     unit: "cup"
-    grams: 218
+    grams: 18.2
   - name: "eggs"
-    qty: 3
+    qty: 0.25
     unit: "piece"
-    grams: 50
+    grams: 12.5
   - name: "buttermilk"
-    qty: 0.75
+    qty: 0.06
     unit: "cup"
-    grams: 180
+    grams: 15
   - name: "lemon juice"
-    qty: 0.33
+    qty: 0.03
     unit: "cup"
-    grams: 80
+    grams: 6.6
   - name: "lemon zest"
-    qty: 2
+    qty: 0.17
     unit: "tbsp"
-    grams: 4
+    grams: 1
   - name: "blueberries"
-    qty: 2
+    qty: 0.17
     unit: "cup"
-    grams: 130
+    grams: 24.2
   - name: "cream cheese"
     qty: 0.67
     unit: "oz"
-    grams: 19
+    grams: 18.9
   - name: "unsalted butter"
     qty: 0.02
     unit: "cup"
-    grams: 5
+    grams: 4.8
   - name: "lemon juice"
-    qty: 0.5
+    qty: 0.08
     unit: "tbsp"
-    grams: 7.5
+    grams: 1.3
+  - name: "lemon zest"
+    qty: 0.08
+    unit: "tsp"
+    grams: 0.3
   - name: "powdered sugar"
     qty: 0.33
     unit: "cup"

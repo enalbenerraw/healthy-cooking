@@ -30,28 +30,26 @@ ingredients_prose:
   - "¼ cup chopped fresh cilantro"
 normalize_skipped:
   - prose: "Salt and freshly ground black pepper"
-    reason: "Seasoning (salt and pepper)"
-  - prose: "2½ teaspoons curry powder, divided"
-    reason: "Seasoning (curry powder is a spice blend, used for flavoring)"
-  - prose: "1 tablespoon cornstarch"
-    reason: "Thickening agent (cornstarch)"
-  - prose: "2 teaspoons sugar"
-    reason: "Seasoning and sweetener (sugar)"
+    reason: "seasoning to taste"
   - prose: "¼ cup chopped fresh cilantro"
-    reason: "Garnish (fresh cilantro)"
+    reason: "garnish"
 ingredients:
   - name: "chicken breast"
-    qty: 1.25
-    unit: "lb"
-    grams: 212.5
+    qty: 0.31
+    unit: "oz"
+    grams: 53.1
+  - name: "curry powder"
+    qty: 0.63
+    unit: "tsp"
+    grams: 1.6
   - name: "vegetable oil"
     qty: 0.75
     unit: "tbsp"
     grams: 10.5
-  - name: "onion"
+  - name: "yellow onion"
     qty: 0.25
     unit: "piece"
-    grams: 65
+    grams: 37.5
   - name: "garlic"
     qty: 1
     unit: "clove"
@@ -59,19 +57,27 @@ ingredients:
   - name: "ginger"
     qty: 0.25
     unit: "tbsp"
-    grams: 3.75
+    grams: 2.3
   - name: "chicken broth"
     qty: 0.5
     unit: "cup"
     grams: 120
+  - name: "cornstarch"
+    qty: 0.25
+    unit: "tbsp"
+    grams: 2
+  - name: "sugar"
+    qty: 0.5
+    unit: "tsp"
+    grams: 2.5
   - name: "peas"
     qty: 0.25
     unit: "cup"
-    grams: 36
-  - name: "greek yogurt"
-    qty: 1
-    unit: "tbsp"
-    grams: 15
+    grams: 37.5
+  - name: "Greek yogurt"
+    qty: 0.06
+    unit: "cup"
+    grams: 15.3
 ---
 
 Note: Check out easy guidance on how to peel, grate, and chop fresh ginger here.

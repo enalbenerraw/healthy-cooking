@@ -53,148 +53,148 @@ ingredients_prose:
   - "▪240g (1 cup) neutral oil (e.g., avocado canola oil)"
 normalize_skipped:
   - prose: "▪10-12 cranks of fresh cracked black pepper"
-    reason: "seasoning (black pepper)"
+    reason: "seasoning to taste"
   - prose: "▪5g (1t) salt"
-    reason: "seasoning (salt)"
+    reason: "seasoning to taste"
   - prose: "▪5g (1t) salt"
-    reason: "seasoning (salt)"
+    reason: "seasoning to taste"
 ingredients:
   - name: "balsamic vinegar"
-    qty: 15
+    qty: 1
     unit: "g"
-    grams: 15
+    grams: 1
   - name: "honey"
-    qty: 5
+    qty: 0.33
     unit: "g"
-    grams: 5
+    grams: 0.3
   - name: "grainy mustard"
-    qty: 5
+    qty: 0.33
     unit: "g"
-    grams: 5
+    grams: 0.3
   - name: "shallots"
-    qty: 5
+    qty: 0.33
     unit: "g"
-    grams: 5
+    grams: 0.3
   - name: "garlic"
-    qty: 0.5
+    qty: 0.03
     unit: "clove"
-    grams: 2
+    grams: 0.1
   - name: "extra virgin olive oil"
-    qty: 52.5
+    qty: 3.5
     unit: "g"
-    grams: 52.5
+    grams: 3.5
   - name: "champagne vinegar"
-    qty: 6.25
+    qty: 0.42
     unit: "g"
-    grams: 6.25
+    grams: 0.4
   - name: "white distilled vinegar"
-    qty: 11.25
+    qty: 0.75
     unit: "g"
-    grams: 11.25
+    grams: 0.8
   - name: "sugar"
-    qty: 3.75
+    qty: 0.25
     unit: "g"
-    grams: 3.75
+    grams: 0.3
   - name: "grainy mustard"
-    qty: 6.25
+    qty: 0.42
     unit: "g"
-    grams: 6.25
+    grams: 0.4
   - name: "garlic"
-    qty: 0.25
+    qty: 0.02
     unit: "clove"
-    grams: 1
+    grams: 0.1
   - name: "bell pepper"
-    qty: 2.5
+    qty: 0.17
     unit: "g"
-    grams: 2.5
+    grams: 0.2
   - name: "egg yolk"
-    qty: 0.25
+    qty: 0.02
     unit: "piece"
-    grams: 5
+    grams: 0.3
   - name: "garlic"
-    qty: 0.25
+    qty: 0.02
     unit: "clove"
-    grams: 1
+    grams: 0.1
   - name: "lemon juice"
-    qty: 12.5
+    qty: 0.83
     unit: "g"
-    grams: 12.5
+    grams: 0.8
   - name: "water"
-    qty: 2.5
+    qty: 0.17
     unit: "g"
-    grams: 2.5
+    grams: 0.2
   - name: "parmesan cheese"
-    qty: 11.25
+    qty: 0.75
     unit: "g"
-    grams: 11.25
+    grams: 0.8
   - name: "anchovies"
-    qty: 12.5
+    qty: 0.83
     unit: "g"
-    grams: 12.5
+    grams: 0.8
   - name: "neutral oil"
-    qty: 68.75
+    qty: 4.58
     unit: "g"
-    grams: 68.75
+    grams: 4.6
   - name: "ginger"
-    qty: 5
+    qty: 0.33
     unit: "g"
-    grams: 5
+    grams: 0.3
   - name: "garlic"
-    qty: 1.25
+    qty: 0.08
     unit: "g"
-    grams: 1.25
+    grams: 0.1
   - name: "rice vinegar"
-    qty: 22.5
+    qty: 1.5
     unit: "g"
-    grams: 22.5
+    grams: 1.5
   - name: "soy sauce"
-    qty: 22.5
+    qty: 1.5
     unit: "g"
-    grams: 22.5
+    grams: 1.5
   - name: "sriracha"
-    qty: 7.5
+    qty: 0.5
     unit: "g"
-    grams: 7.5
+    grams: 0.5
   - name: "sugar"
-    qty: 12.5
+    qty: 0.83
     unit: "g"
-    grams: 12.5
+    grams: 0.8
   - name: "sesame oil"
-    qty: 11.25
+    qty: 0.75
     unit: "g"
-    grams: 11.25
+    grams: 0.8
   - name: "peanut butter"
-    qty: 27.5
+    qty: 1.83
     unit: "g"
-    grams: 27.5
+    grams: 1.8
   - name: "egg yolk"
-    qty: 0.25
+    qty: 0.02
     unit: "piece"
-    grams: 5
+    grams: 0.3
   - name: "shallots"
-    qty: 5
+    qty: 0.33
     unit: "g"
-    grams: 5
+    grams: 0.3
   - name: "garlic"
-    qty: 0.25
+    qty: 0.02
     unit: "clove"
-    grams: 1
+    grams: 0.1
   - name: "lemon juice"
-    qty: 3.75
+    qty: 0.25
     unit: "g"
-    grams: 3.75
+    grams: 0.3
   - name: "buttermilk"
-    qty: 15
+    qty: 1
     unit: "g"
-    grams: 15
+    grams: 1
   - name: "sour cream"
-    qty: 15
+    qty: 1
     unit: "g"
-    grams: 15
+    grams: 1
   - name: "neutral oil"
-    qty: 60
+    qty: 4
     unit: "g"
-    grams: 60
+    grams: 4
 ---
 
 <!-- CAVEAT (added during Paprika import review): this entry bundles ~7

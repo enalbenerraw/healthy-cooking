@@ -22,27 +22,29 @@ ingredients_prose:
   - "7 cups all-purpose flour, plus more for surface and dusting"
   - "4 teaspoons coarse salt"
 normalize_skipped:
-  - prose: "1 tablespoon plus 1 ½ teaspoons active dry yeast (two ¼-ounce envelopes)"
-    reason: "Active dry yeast is a leavening agent, not a food ingredient for logging"
   - prose: "4 teaspoons coarse salt"
-    reason: "Salt is a seasoning, skipped as minimal-calorie flavoring"
+    reason: "salt is a seasoning"
 ingredients:
+  - name: "active dry yeast"
+    qty: 0.06
+    unit: "tsp"
+    grams: 0.3
   - name: "water"
-    qty: 2.25
+    qty: 0.09
     unit: "cup"
-    grams: 281
+    grams: 22.5
   - name: "honey"
-    qty: 3.33
+    qty: 0.15
     unit: "tbsp"
-    grams: 50
-  - name: "butter"
-    qty: 4
+    grams: 2.2
+  - name: "unsalted butter"
+    qty: 0.17
     unit: "tbsp"
-    grams: 28
+    grams: 2.3
   - name: "all-purpose flour"
-    qty: 7
+    qty: 0.29
     unit: "cup"
-    grams: 350
+    grams: 36.5
 ---
 
 A recipe from marthastewart.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

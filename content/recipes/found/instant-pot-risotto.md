@@ -28,13 +28,13 @@ ingredients_prose:
   - "Freshly ground black pepper"
 normalize_skipped:
   - prose: "PRINT"
-    reason: "Print instruction, not an ingredient"
+    reason: "PRINT is not an ingredient"
   - prose: "1 Tbsp. fresh thyme leaves"
-    reason: "Fresh herb seasoning, skip as garnish/flavoring"
+    reason: "Fresh thyme is a seasoning herb"
   - prose: "Kosher salt"
-    reason: "Salt, skip as seasoning to taste"
+    reason: "Kosher salt is a seasoning"
   - prose: "Freshly ground black pepper"
-    reason: "Black pepper, skip as seasoning to taste"
+    reason: "Black pepper is a seasoning"
 ingredients:
   - name: "chicken broth"
     qty: 1
@@ -47,7 +47,7 @@ ingredients:
   - name: "onion"
     qty: 0.25
     unit: "piece"
-    grams: 60
+    grams: 37.5
   - name: "garlic"
     qty: 0.75
     unit: "clove"
@@ -57,13 +57,13 @@ ingredients:
     unit: "cup"
     grams: 100
   - name: "white wine"
-    qty: 1
-    unit: "tbsp"
-    grams: 15
-  - name: "parmesan cheese"
-    qty: 3
-    unit: "tbsp"
-    grams: 45
+    qty: 0.06
+    unit: "cup"
+    grams: 14.8
+  - name: "Parmesan cheese"
+    qty: 0.19
+    unit: "cup"
+    grams: 21.3
 ---
 
 A recipe from delish.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._

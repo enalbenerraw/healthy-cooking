@@ -26,40 +26,38 @@ ingredients_prose:
   - "1 egg white"
 normalize_skipped:
   - prose: "1 tablespoon plus 1 ½ teaspoons active dry yeast (two ¼-ounce envelopes)"
-    reason: "Yeast is a leavening agent, not a macronutrient-bearing ingredient"
+    reason: "Active dry yeast is a leavening agent, not a food ingredient for nutritional tracking"
+  - prose: "2 tablespoons coarse salt"
+    reason: "Salt is a seasoning, skip per guidelines"
 ingredients:
   - name: "water"
-    qty: 2.25
+    qty: 0.09
     unit: "cup"
-    grams: 562.5
+    grams: 22.5
   - name: "honey"
-    qty: 3.33
+    qty: 0.13
     unit: "tbsp"
-    grams: 50
+    grams: 2
   - name: "butter"
-    qty: 4
+    qty: 0.17
     unit: "tbsp"
-    grams: 56
+    grams: 2.4
   - name: "rye flour"
-    qty: 2.5
+    qty: 0.1
     unit: "cup"
-    grams: 250
+    grams: 12.5
   - name: "all-purpose flour"
-    qty: 4.5
+    qty: 0.19
     unit: "cup"
-    grams: 562.5
-  - name: "salt"
-    qty: 2
-    unit: "tbsp"
-    grams: 36
+    grams: 18.8
   - name: "caraway seeds"
-    qty: 2
+    qty: 0.08
     unit: "tbsp"
-    grams: 14
+    grams: 0.8
   - name: "egg white"
-    qty: 0.5
+    qty: 0.04
     unit: "piece"
-    grams: 17.5
+    grams: 1.3
 ---
 
 A recipe from marthastewart.com. _Write a few lines here about why you make it, any tweaks, and how it turned out._
