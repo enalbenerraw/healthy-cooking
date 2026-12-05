@@ -5,6 +5,10 @@
       "date": "2026-12-05",
       "entries": [
         {
+          "hash": "42f431a",
+          "subject": "Document the Cloudflare build settings that a reconnect resets"
+        },
+        {
           "hash": "31d221b",
           "subject": "Verify site builds from the public repository"
         },
