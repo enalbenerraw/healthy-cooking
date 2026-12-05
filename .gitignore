@@ -48,7 +48,7 @@ Healthy Cooking Blane Warrene 2026.pdf
 
 # Private material lives in the sibling healthy-cooking-data repo, never here:
 # meal-log backups (personal health data) and private briefs.
-data/
+/data/
 healthy-cooking-linkedin-and-deck-brief.md
 menu-planning-session-brief.md
 docs/executive-summary-designed.pdf

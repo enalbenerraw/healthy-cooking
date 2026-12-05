@@ -2,6 +2,23 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-12-05",
+      "entries": [
+        {
+          "hash": "acdf215",
+          "subject": "Add MIT and CC BY-NC licenses, security policy, and gitleaks CI"
+        },
+        {
+          "hash": "91f4d04",
+          "subject": "Move meal-log backups and private briefs to a separate data repo"
+        },
+        {
+          "hash": "0eec8f1",
+          "subject": "Check draft recipes for copied prose and strip ten copied write-ups"
+        }
+      ]
+    },
+    {
       "date": "2026-11-30",
       "entries": [
         {
