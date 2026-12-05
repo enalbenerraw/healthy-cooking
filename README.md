@@ -82,5 +82,6 @@ durable conventions for all work in this repo.
 
 ## License
 
-None yet. The repo is private, and the code and content are all rights
-reserved.
+Code: [MIT](./LICENSE). Articles, original recipes, menus, and photos:
+[CC BY-NC 4.0](./content/LICENSE.md). Found and adapted recipes belong to
+their original authors; each one credits and links its source.

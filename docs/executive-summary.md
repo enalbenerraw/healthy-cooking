@@ -3,7 +3,7 @@
 **Date:** 21 May 2026
 **Status:** Phases 0–3 complete; tracker live in daily use; phases 3.5 and 4 pending
 **Owner:** Blane Warrene
-**Repo:** github.com/enalbenerraw/healthy-cooking (private)
+**Repo:** github.com/enalbenerraw/healthy-cooking (private at the time; public since December 2026)
 
 ---
 
