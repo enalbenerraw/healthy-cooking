@@ -31,7 +31,8 @@ Modes (mutually exclusive):
                   Read-only; no recording, parsing, or writing. Combine
                   with --test to summarize the test sheet.
   --backup        Export the whole live sheet to a CSV snapshot at
-                  data/log-backup/<ISO-week>.csv (e.g. 2026-W22.csv).
+                  $HC_BACKUP_DIR/<ISO-week>.csv (e.g. 2026-W22.csv), or
+                  data/log-backup/ (gitignored) when HC_BACKUP_DIR is unset.
                   Read-only. With --dry-run, prints the target + preview
                   instead of writing.
   --dashboard     Install/refresh an at-a-glance "Dashboard" tab in the
@@ -167,14 +168,17 @@ async function main(): Promise<void> {
       throw new Error('--backup is read-only; combine it only with --dry-run.');
     }
     const rows = await readRows();
-    const file = join(REPO_ROOT, 'data', 'log-backup', `${isoWeekStamp(new Date())}.csv`);
+    // Meal logs are personal health data, so they never land in this repo:
+    // HC_BACKUP_DIR points at a private location, and the fallback is gitignored.
+    const dir = process.env.HC_BACKUP_DIR || join(REPO_ROOT, 'data', 'log-backup');
+    const file = join(dir, `${isoWeekStamp(new Date())}.csv`);
     const csv = rowsToCsv(rows);
     if (values['dry-run']) {
       console.log(`📦 DRY RUN — would write ${rows.length} row(s) to ${file}:`);
       console.log(csv.split('\n').slice(0, 4).join('\n'));
       return;
     }
-    mkdirSync(join(REPO_ROOT, 'data', 'log-backup'), { recursive: true });
+    mkdirSync(dir, { recursive: true });
     writeFileSync(file, csv);
     console.log(`📦 Backed up ${rows.length} row(s) to ${file}`);
     return;

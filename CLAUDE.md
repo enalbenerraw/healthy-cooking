@@ -218,8 +218,8 @@ the body). Everything writes `published: false`. See `docs/discovery.md`
   (kcal + macros, grouped by meal type). Add `--test` to read the test
   sheet. FDC-miss rows count as 0 and are flagged, never fabricated.
 - `pnpm log:backup` (or `pnpm log --backup`) — read-only export of the
-  whole live sheet to `data/log-backup/<ISO-week>.csv` (e.g.
-  `2026-W23.csv`). Full snapshot per week, committed for versioned
+  whole live sheet to `$HC_BACKUP_DIR/<ISO-week>.csv` (e.g.
+  `2026-W23.csv`), in the private `healthy-cooking-data` repo, never this one. Full snapshot per week, committed for versioned
   history. `--backup --dry-run` previews without writing. Runs
   automatically every Sunday 23:00 local via a `launchd` LaunchAgent
   (commit-only, no push) — see `docs/backup-schedule.md`.

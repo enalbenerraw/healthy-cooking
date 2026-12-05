@@ -11,7 +11,9 @@ set -euo pipefail
 
 # launchd starts jobs with a minimal PATH; Homebrew tools live here.
 export PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-REPO="/Users/blanewarrene/CLI_Work/healthy-cooking"
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+# Meal logs are personal health data: they go to a separate private repo.
+export HC_BACKUP_DIR="${HC_BACKUP_DIR:-$(dirname "$REPO")/healthy-cooking-data/log-backup}"
 cd "$REPO"
 
 echo "=== $(date '+%Y-%m-%d %H:%M:%S %Z'): weekly Sheet backup starting ==="
@@ -20,13 +22,13 @@ pnpm log:backup
 # Commit the snapshot only when it actually changed (new week's file, or this
 # week's file updated since the last run). %G-W%V is the ISO week-year + week,
 # matching the CSV filename stamp.
-if [ -n "$(git status --porcelain -- data/log-backup/)" ]; then
-  git add data/log-backup/
+if [ -n "$(git -C "$HC_BACKUP_DIR" status --porcelain -- .)" ]; then
+  git -C "$HC_BACKUP_DIR" add .
   # Unsigned on purpose: commits are SSH-signed globally, and a launchd job has
   # no ssh-agent, so a signed commit would hang on a passphrase prompt.
-  git -c commit.gpgsign=false commit -m "Back up food log Sheet ($(date '+%G-W%V'))"
+  git -C "$HC_BACKUP_DIR" -c commit.gpgsign=false commit -m "Back up food log Sheet ($(date '+%G-W%V'))"
   echo "Committed snapshot (not pushed)."
 else
-  echo "No change in data/log-backup/; nothing to commit."
+  echo "No change in $HC_BACKUP_DIR; nothing to commit."
 fi
 echo "=== $(date '+%Y-%m-%d %H:%M:%S %Z'): done ==="

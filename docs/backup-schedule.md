@@ -9,7 +9,9 @@ cloud agent has.
 ## Pieces
 
 - **`scripts/weekly-backup.sh`** — runs `pnpm log:backup`, then commits the
-  snapshot under `data/log-backup/` **if it changed**. Commit-only: it does
+  snapshot in `$HC_BACKUP_DIR` **if it changed**. Meal logs are personal
+  health data, so they live in a separate private repo
+  (default `../healthy-cooking-data/log-backup/`), never in this one. Commit-only: it does
   *not* push (deliberate, to avoid unattended SSH/auth surprises). Push when
   you next work in the repo.
 - **`scripts/com.thedigitalwell.sheet-backup.plist`** — the LaunchAgent
