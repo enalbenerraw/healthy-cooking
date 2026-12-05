@@ -27,7 +27,7 @@ export interface Selection {
  */
 export type SelectFn = (query: string, candidates: FoodCandidate[]) => Promise<Selection>;
 
-const SYSTEM = `You match a food a person said they ate to one entry from a USDA FoodData Central search. The entry's calories will be logged as theirs.
+export const SYSTEM = `You match a food a person said they ate to one entry from a USDA FoodData Central search. The entry's calories will be logged as theirs.
 
 Rules:
 - Pick the candidate that is the same food that was said. "potato salad" is "Potato salad, home-prepared", never "Salad dressing, coleslaw". "cherry tomatoes" are tomatoes, not cherries.

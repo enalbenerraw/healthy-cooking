@@ -278,22 +278,34 @@ async function searchFoods(apiKey: string, query: string): Promise<NonNullable<F
   return data.foods ?? [];
 }
 
-export async function lookupFood(query: string): Promise<FdcFood | null> {
+export interface LookupOptions {
+  /** Who picks among the USDA results. Defaults to Claude Haiku. */
+  select?: SelectFn;
+  /** Read and write the pick cache. Off when comparing selectors, since the
+   * cache holds Claude's picks. Defaults to true. */
+  useCache?: boolean;
+}
+
+export async function lookupFood(query: string, opts: LookupOptions = {}): Promise<FdcFood | null> {
   const apiKey = requireEnv('FDC_API_KEY');
+  const select = opts.select ?? haikuSelect;
+  const useCache = opts.useCache ?? true;
   // Required up front so a missing key fails loudly instead of quietly
   // degrading every lookup to the word-overlap fallback.
-  requireEnv('ANTHROPIC_API_KEY');
+  if (!opts.select) requireEnv('ANTHROPIC_API_KEY');
   const cacheKey = query.toLowerCase().trim();
 
   // v2: choices made by chooseFood. The v1 cache holds word-overlap picks
   // (potato salad → coleslaw dressing) that must not be reused.
-  const cache = await loadCache<FdcFood | null>(CACHE_NAME);
-  if (cacheKey in cache) {
-    return cache[cacheKey];
+  if (useCache) {
+    const cache = await loadCache<FdcFood | null>(CACHE_NAME);
+    if (cacheKey in cache) {
+      return cache[cacheKey];
+    }
   }
 
   let foods = await searchFoods(apiKey, query);
-  let { food: top, decidedBy, usdaName } = await chooseFood(query, foods);
+  let { food: top, decidedBy, usdaName } = await chooseFood(query, foods, select);
 
   // One retry when the selector says none of the results is the food but
   // names what USDA calls it. The relevance search buries some plain foods:
@@ -310,7 +322,7 @@ export async function lookupFood(query: string): Promise<FdcFood | null> {
     const retried = [...phrase, ...words].filter((f) => !seen.has(f.fdcId) && seen.add(f.fdcId));
     if (retried.length > 0) {
       foods = retried;
-      ({ food: top, decidedBy } = await chooseFood(query, retried));
+      ({ food: top, decidedBy } = await chooseFood(query, retried, select));
     }
   }
 
@@ -323,6 +335,6 @@ export async function lookupFood(query: string): Promise<FdcFood | null> {
       }
     : null;
   const settled = foods.length === 0 || (decidedBy === 'selector' && result !== null);
-  if (settled) await setCacheEntry(CACHE_NAME, cacheKey, result);
+  if (settled && useCache) await setCacheEntry(CACHE_NAME, cacheKey, result);
   return result;
 }

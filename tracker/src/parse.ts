@@ -62,7 +62,7 @@ const MealSchema = z.object({
     .describe('Each food item the user actually said they ate.'),
 });
 
-const SYSTEM = `You parse a user's spoken meal description into structured food items for a food log.
+export const SYSTEM = `You parse a user's spoken meal description into structured food items for a food log.
 
 Rules:
 - Split compound descriptions into component items only when the speaker described them ("scrambled eggs with cheese" → egg + cheese). For named dishes ("my lentil bowl", "Caesar salad") return one item with the dish name.
@@ -88,7 +88,7 @@ function getClient(): Anthropic {
 
 /** Render the recipe library as a slug→title menu for the parser to match
  * against. Empty list → empty string (no recipe-reference context added). */
-function recipeMenu(recipes: RecipeRef[]): string {
+export function recipeMenu(recipes: RecipeRef[]): string {
   if (recipes.length === 0) return '';
   const lines = recipes.map((r) => `- ${r.slug}: "${r.title}"`).join('\n');
   return (
