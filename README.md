@@ -6,9 +6,9 @@ tools behind them. Those tools log meals by voice into a Google Sheet with USDA
 FoodData Central nutrition, discover recipes from trusted cooking sites, and
 plan menus against daily nutrition targets.
 
-**Status:** Phases 0 to 4 are complete and the site is live. The remaining
-backlog is an installable phone app (a PWA manifest), a public discovery page,
-and per-user favorite sites. [PROJECT.md](./PROJECT.md) has the full plan,
+**Status:** Phases 0 to 4 are complete and the site is live. A SwiftUI
+iPhone app (`ios/`) is in TestFlight; next is an on-device version for the
+App Store that needs no server account. [PROJECT.md](./PROJECT.md) has the full plan,
 architecture, and decisions log; [CLAUDE.md](./CLAUDE.md) has the current
 state in detail.
 
