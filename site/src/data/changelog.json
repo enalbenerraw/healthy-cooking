@@ -5,6 +5,10 @@
       "date": "2026-12-05",
       "entries": [
         {
+          "hash": "9de33fa",
+          "subject": "Look up the API URL with gcloud in the iOS UI test setup"
+        },
+        {
           "hash": "c6728c3",
           "subject": "Build the site from the public repository"
         },
