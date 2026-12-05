@@ -1,9 +1,13 @@
 {
-  "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
+  "repoUrl": "https://github.com/enalbenerraw/healthy-cooking-archive",
   "days": [
     {
       "date": "2026-12-05",
       "entries": [
+        {
+          "hash": "581aa48",
+          "subject": "Scope data ignore to the top-level folder and regenerate changelog"
+        },
         {
           "hash": "acdf215",
           "subject": "Add MIT and CC BY-NC licenses, security policy, and gitleaks CI"
