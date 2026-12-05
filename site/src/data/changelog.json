@@ -5,6 +5,10 @@
       "date": "2026-12-05",
       "entries": [
         {
+          "hash": "debbc7e",
+          "subject": "Update README status for the iPhone app and App Store plan"
+        },
+        {
           "hash": "a068f2a",
           "subject": "Scope data ignore to the top-level folder and regenerate changelog"
         },
