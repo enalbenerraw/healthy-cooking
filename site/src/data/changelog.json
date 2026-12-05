@@ -5,6 +5,10 @@
       "date": "2026-12-05",
       "entries": [
         {
+          "hash": "95787b8",
+          "subject": "Divide recipe ingredients into servings in code, not by the model"
+        },
+        {
           "hash": "38a127f",
           "subject": "Keep iOS build output out of Cloud Run source uploads"
         },
