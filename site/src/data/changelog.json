@@ -5,6 +5,18 @@
       "date": "2026-12-05",
       "entries": [
         {
+          "hash": "38a127f",
+          "subject": "Keep iOS build output out of Cloud Run source uploads"
+        },
+        {
+          "hash": "7003d34",
+          "subject": "Log recipes named by weight as that weight, not as servings"
+        },
+        {
+          "hash": "7a5df17",
+          "subject": "Add ParseBench spike comparing on-device parsing with Claude"
+        },
+        {
           "hash": "42f431a",
           "subject": "Document the Cloudflare build settings that a reconnect resets"
         },
