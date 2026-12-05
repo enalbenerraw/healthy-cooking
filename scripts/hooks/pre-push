@@ -11,10 +11,10 @@
 #    No loop risk: the generator skips changelog-only commits, so a
 #    "Regenerate changelog" commit never makes the next push look stale.
 #
-# 2. Recipe provenance — published discovery-derived recipes
-#    (content/recipes/{adapted,found}/*.md) are meant to carry the owner's
-#    own write-up, not a near-copy of the source. For each such file that
-#    changed in this push and is currently `published: true`, re-fetches
+# 2. Recipe provenance — discovery-derived recipes
+#    (content/recipes/{adapted,found}/*.md) must never carry a near-copy of
+#    the source, drafts included, since every committed file is public. For
+#    each such file that changed in this push, re-fetches
 #    the source live and asks Claude Haiku whether the wording is too
 #    close. Only files that actually changed are checked — not the whole
 #    library on every push.

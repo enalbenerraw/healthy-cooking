@@ -70,8 +70,8 @@ Draft options:
                       already has content. --yes skips the [y/n/edit] review.
 
 Provenance options:
-  --check-provenance [slug...]  Confirm published adapted/found recipes'
-                      write-ups are the owner's own words, not a near-copy
+  --check-provenance [slug...]  Confirm adapted/found recipes' write-ups
+                      (drafts included) are the owner's own words, not a near-copy
                       of the source (re-fetches the source live and asks
                       Claude Haiku to judge wording similarity). With slugs,
                       checks just those files. With none, scopes to files
@@ -79,8 +79,8 @@ Provenance options:
                       falling back to every published recipe if that can't
                       be resolved. Exit codes: 0 clean, 1 confirmed
                       problem(s), 2 couldn't complete the check.
-  --all               With --check-provenance: check every published
-                      adapted/found recipe, ignoring the diff-based scope.
+  --all               With --check-provenance: check every adapted/found
+                      recipe, ignoring the diff-based scope.
 
 Import options:
   --import-paprika <path>  Import a Paprika 3 .paprikarecipes export. Each

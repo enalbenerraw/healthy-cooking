@@ -7,7 +7,7 @@ import {
   checkOne,
   extractCheckableProse,
   formatRunResult,
-  listPublishedSourced,
+  listSourced,
   looksUnedited,
   runProvenanceCheck,
   type ProvenanceCandidate,
@@ -70,6 +70,7 @@ function candidate(overrides: Partial<ProvenanceCandidate> = {}): ProvenanceCand
     subtype: 'adapted',
     path: '/tmp/does-not-matter.md',
     sourceUrl: 'https://example.com/recipe',
+    published: true,
     ...overrides,
   };
 }
@@ -122,6 +123,28 @@ test('checkOne flags the unedited placeholder without calling fetch or judge', a
   assert.equal(verdict.kind, 'flagged');
 });
 
+test('checkOne passes an unwritten draft without calling fetch or judge', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'provenance-test-'));
+  const path = join(dir, 'test-recipe.md');
+  await writeRecipeFile(path, '\n## Notes\n\n_Add your adaptation notes here._\n');
+  const never = async () => {
+    throw new Error('should not have been called');
+  };
+  const verdict = await checkOne(candidate({ path, published: false }), { fetch: never, judge: never });
+  assert.equal(verdict.kind, 'clean');
+});
+
+test('checkOne still flags copied prose in a draft', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'provenance-test-'));
+  const path = join(dir, 'test-recipe.md');
+  await writeRecipeFile(path, '\n## Notes\n\nA long passage lifted word for word from the source page.\n');
+  const verdict = await checkOne(candidate({ path, published: false }), {
+    fetch: async () => ({ status: 200, body: '<main>Source text.</main>' }),
+    judge: async () => ({ too_similar: true, reason: 'Verbatim.' }),
+  });
+  assert.equal(verdict.kind, 'flagged');
+});
+
 test('checkOne returns unverifiable when fetch throws', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'provenance-test-'));
   const path = join(dir, 'test-recipe.md');
@@ -158,7 +181,7 @@ test('checkOne maps judge too_similar:true/false to flagged/clean', async () => 
   assert.equal(clean.kind, 'clean');
 });
 
-test('listPublishedSourced excludes unpublished and source-less recipes', async () => {
+test('listSourced includes drafts and excludes source-less recipes', async () => {
   const root = await mkdtemp(join(tmpdir(), 'provenance-list-test-'));
   const adapted = join(root, 'adapted');
   const found = join(root, 'found');
@@ -182,12 +205,13 @@ test('listPublishedSourced excludes unpublished and source-less recipes', async 
     'utf8',
   );
 
-  const candidates = await listPublishedSourced({ dirs: { adapted, found } });
+  const candidates = await listSourced({ dirs: { adapted, found } });
   const slugs = candidates.map((c) => c.slug).sort();
-  assert.deepEqual(slugs, ['found-published', 'published-with-source']);
+  assert.deepEqual(slugs, ['found-published', 'published-with-source', 'unpublished']);
+  assert.equal(candidates.find((c) => c.slug === 'unpublished')!.published, false);
 });
 
-test('listPublishedSourced: undefined slugs means everything, [] means nothing', async () => {
+test('listSourced: undefined slugs means everything, [] means nothing', async () => {
   const root = await mkdtemp(join(tmpdir(), 'provenance-scope-test-'));
   const adapted = join(root, 'adapted');
   const found = join(root, 'found');
@@ -195,12 +219,12 @@ test('listPublishedSourced: undefined slugs means everything, [] means nothing',
   await mkdir(found, { recursive: true });
   await writeRecipeFile(join(adapted, 'a.md'), '\n## Notes\n\nHi.\n');
 
-  const everything = await listPublishedSourced({ dirs: { adapted, found } });
+  const everything = await listSourced({ dirs: { adapted, found } });
   assert.equal(everything.length, 1);
 
   // An empty diff (the pre-push hook found zero changed recipe files) must
   // scope to nothing — not be mistaken for "no restriction given."
-  const nothing = await listPublishedSourced({ slugs: [], dirs: { adapted, found } });
+  const nothing = await listSourced({ slugs: [], dirs: { adapted, found } });
   assert.equal(nothing.length, 0);
 });
 
@@ -216,7 +240,7 @@ test('runProvenanceCheck / formatRunResult aggregate clean, flagged, and unverif
     candidate({ slug: 'flagged-recipe', path: flagged }),
   ];
 
-  // runProvenanceCheck resolves candidates via listPublishedSourced, which
+  // runProvenanceCheck resolves candidates via listSourced, which
   // reads from the real content dirs by default — scope to our two fixture
   // slugs isn't possible without real files there, so exercise checkOne
   // directly per candidate and assemble the RunResult the same way

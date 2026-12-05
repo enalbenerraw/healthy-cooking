@@ -70,6 +70,8 @@ export interface ProvenanceCandidate {
   subtype: 'adapted' | 'found';
   path: string;
   sourceUrl: string;
+  /** Drafts may still be unwritten; they only fail if they carry copied prose. */
+  published: boolean;
 }
 
 // Subset of recipe frontmatter this check actually consumes — deliberately
@@ -98,17 +100,25 @@ async function listDir(
     const match = raw.match(/^---\n([\s\S]*?)\n---/);
     if (!match) continue;
     const parsed = RecipeFrontmatterSchema.safeParse(parseYaml(match[1]!));
-    if (!parsed.success || !parsed.data.published) continue;
+    if (!parsed.success) continue;
     const url = parsed.data.source?.url;
     if (!url) continue;
-    out.push({ slug: file.replace(/\.md$/, ''), subtype, path, sourceUrl: url });
+    out.push({
+      slug: file.replace(/\.md$/, ''),
+      subtype,
+      path,
+      sourceUrl: url,
+      published: parsed.data.published,
+    });
   }
   return out;
 }
 
 /**
- * Published, source-backed discovery recipes (adapted + found). Original
- * recipes have no `source` field and are excluded by construction.
+ * Source-backed discovery recipes (adapted + found), drafts included: the
+ * repo is public, so every committed file is published whatever its
+ * `published` flag says. Original recipes have no `source` field and are
+ * excluded by construction.
  * `opts.slugs` restricts to specific files (the pre-push hook's exact,
  * git-diff-scoped set) — `undefined` means everything, but `[]` means
  * *nothing* (a real, meaningful scope: "the diff touched zero recipe
@@ -117,7 +127,7 @@ async function listDir(
  * overrides the two source directories — test-only, mirrors
  * `WriteNormalizedOptions.outDir` in normalize.ts.
  */
-export async function listPublishedSourced(opts: {
+export async function listSourced(opts: {
   slugs?: string[];
   dirs?: { adapted: string; found: string };
 } = {}): Promise<ProvenanceCandidate[]> {
@@ -223,6 +233,12 @@ export async function checkOne(
     };
   }
 
+  // A draft with nothing written yet copies nothing; only a published recipe
+  // must carry a write-up of its own.
+  const unwritten =
+    checkable.length < MIN_PROSE_CHARS || looksUnedited(candidate.subtype, checkable);
+  if (unwritten && !candidate.published) return { kind: 'clean' };
+
   if (checkable.length < MIN_PROSE_CHARS) {
     return {
       kind: 'flagged',
@@ -275,8 +291,8 @@ export async function runProvenanceCheck(scope: {
   all?: boolean;
 } = {}): Promise<RunResult> {
   const candidates = scope.all
-    ? await listPublishedSourced()
-    : await listPublishedSourced({ slugs: scope.slugs });
+    ? await listSourced()
+    : await listSourced({ slugs: scope.slugs });
 
   const result: RunResult = { clean: [], flagged: [], unverifiable: [] };
   for (const candidate of candidates) {

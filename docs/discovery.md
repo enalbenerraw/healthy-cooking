@@ -361,12 +361,14 @@ before publishing.
 
 ## Provenance check
 
-`pnpm discover:check-provenance [slug...] [--all]` confirms a published
+`pnpm discover:check-provenance [slug...] [--all]` confirms an
 `adapted`/`found` recipe's write-up is the owner's own words, not a
-near-copy of its source. It's also the check the `pre-push` hook runs
+near-copy of its source. Drafts are checked too, because every committed
+file is public: an unwritten draft (empty or still the template) passes,
+but a draft carrying the source's prose fails just as a published one does. It's also the check the `pre-push` hook runs
 automatically (`docs/deploy.md`) — the hook scopes it to files that changed
 in the push; a manual run with no args scopes to files changed since the
-branch's upstream (or `origin/main`), falling back to every published
+branch's upstream (or `origin/main`), falling back to every
 recipe if that can't be resolved. `--all` forces the full sweep; specific
 slugs check just those files.
 
