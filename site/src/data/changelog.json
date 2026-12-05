@@ -1,23 +1,23 @@
 {
-  "repoUrl": "https://github.com/enalbenerraw/healthy-cooking-archive",
+  "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
       "date": "2026-12-05",
       "entries": [
         {
-          "hash": "581aa48",
+          "hash": "a068f2a",
           "subject": "Scope data ignore to the top-level folder and regenerate changelog"
         },
         {
-          "hash": "acdf215",
+          "hash": "5aa5d9c",
           "subject": "Add MIT and CC BY-NC licenses, security policy, and gitleaks CI"
         },
         {
-          "hash": "91f4d04",
+          "hash": "2f2031b",
           "subject": "Move meal-log backups and private briefs to a separate data repo"
         },
         {
-          "hash": "0eec8f1",
+          "hash": "4267f59",
           "subject": "Check draft recipes for copied prose and strip ten copied write-ups"
         }
       ]
@@ -26,11 +26,11 @@
       "date": "2026-11-30",
       "entries": [
         {
-          "hash": "152823c",
+          "hash": "add1717",
           "subject": "Publish iPhone app article and update deck for TestFlight roadmap"
         },
         {
-          "hash": "2a95c48",
+          "hash": "5f1ad44",
           "subject": "Match cooked USDA entries for grains, pasta, legumes, and meat"
         }
       ]
@@ -39,19 +39,15 @@
       "date": "2026-11-29",
       "entries": [
         {
-          "hash": "33476ca",
-          "subject": "Back up food log Sheet (2026-W48)"
-        },
-        {
-          "hash": "1818079",
+          "hash": "dd347a4",
           "subject": "Search USDA by POST so quoted retry queries stop failing with 400"
         },
         {
-          "hash": "24b8e35",
+          "hash": "3fdaf93",
           "subject": "Retry USDA misses with the exact name Haiku suggests"
         },
         {
-          "hash": "4a978bb",
+          "hash": "91df1b7",
           "subject": "Choose USDA matches with Claude Haiku instead of word overlap"
         }
       ]
@@ -60,33 +56,24 @@
       "date": "2026-11-28",
       "entries": [
         {
-          "hash": "b916e42",
+          "hash": "3433c48",
           "subject": "Add app icon and TestFlight upload settings for the iOS app"
         },
         {
-          "hash": "8cbdf71",
+          "hash": "2f61060",
           "subject": "Add Siri meal logging and Today widget to the iOS app"
         },
         {
-          "hash": "92edf42",
+          "hash": "888eaa1",
           "subject": "Add meal logging to the iOS app with amount edits before commit"
         },
         {
-          "hash": "3bc17c2",
+          "hash": "3b82f63",
           "subject": "Add iOS app skeleton with Keychain connection and Today screen"
         },
         {
-          "hash": "938beb7",
+          "hash": "3eb75e8",
           "subject": "Fix /today to return the local day's rows, totals, and targets"
-        }
-      ]
-    },
-    {
-      "date": "2026-11-22",
-      "entries": [
-        {
-          "hash": "ac1204a",
-          "subject": "Back up food log Sheet (2026-W47)"
         }
       ]
     },
@@ -94,79 +81,75 @@
       "date": "2026-11-14",
       "entries": [
         {
-          "hash": "9914d38",
+          "hash": "11a1d6a",
           "subject": "Rewrite README to match the live system: workspaces, guides, deploy"
         },
         {
-          "hash": "27d6859",
+          "hash": "503c52b",
           "subject": "Publish the pescatarian week article"
         },
         {
-          "hash": "8b1de6b",
+          "hash": "fd73a4b",
           "subject": "Draft article on adapting a pescatarian plan for a two-diet kitchen"
         },
         {
-          "hash": "3f5561e",
+          "hash": "0672200",
           "subject": "Remove the duplicate overnight oats recipe"
         },
         {
-          "hash": "152ffc7",
+          "hash": "6be4988",
           "subject": "Publish 7 Notion recipes and an adapted pescatarian menu for Nov 30"
         },
         {
-          "hash": "809f5e4",
+          "hash": "70c6108",
           "subject": "Import 7 recipes from the Notion Recipes database as drafts"
         },
         {
-          "hash": "89afbd3",
+          "hash": "c516f0e",
           "subject": "Lay out recipes as a sectioned card grid for easier scanning"
         },
         {
-          "hash": "4cd6e74",
+          "hash": "c806c13",
           "subject": "Update slides now that the weekly Sheet backup runs again"
         },
         {
-          "hash": "de7e14f",
+          "hash": "f857c21",
           "subject": "Skip signing on the unattended weekly backup commit"
         },
         {
-          "hash": "baad245",
-          "subject": "Back up food log Sheet (2026-W46)"
-        },
-        {
-          "hash": "e4ad908",
+          "hash": "2d8cabc",
           "subject": "Publish Irish soda bread and pizza dough with social cards"
         },
         {
-          "hash": "e6673b7",
+          "hash": "c03cbde",
           "subject": "Apply review notes to soda bread and pizza dough drafts"
         },
         {
-          "hash": "3a58d57",
+          "hash": "8c735d4",
           "subject": "Draft methods for soda bread and pizza dough; allow buttermilk in baking"
         },
         {
-          "hash": "da82e2f",
+          "hash": "fdb2ad0",
           "subject": "Publish the winter pantry menu and bring the slides current"
         },
         {
-          "hash": "ba86e6a",
+          "hash": "414b069",
           "subject": "Fix per-serving grams in the soda bread and pizza dough imports"
         },
         {
-          "hash": "1c74b37",
+          "hash": "24780c9",
           "subject": "Add winter pantry menu draft for the week of November 16"
         },
         {
-          "hash": "101a7fd",
+          "hash": "03ef6ca",
           "subject": "Wrap the header nav so phones do not scroll sideways"
         },
         {
-          "hash": "f10f0f9",
+          "hash": "fa00b28",
           "subject": "Redesign home page slideshow: wider deck, per-slide height, card grid"
         },
         {
-          "hash": "51accfc",
+          "hash": "bef554e",
           "subject": "Upgrade to Astro 7 and patch dependencies, clearing 136 audit flags"
         }
       ]
@@ -175,7 +158,7 @@
       "date": "2026-09-06",
       "entries": [
         {
-          "hash": "c8dc784",
+          "hash": "37fb198",
           "subject": "Add agent instructions, Codex config, and two content briefs"
         }
       ]
@@ -184,19 +167,19 @@
       "date": "2026-08-03",
       "entries": [
         {
-          "hash": "2bf7c53",
+          "hash": "7b39e55",
           "subject": "Add preview summaries to the 9 published original recipes"
         },
         {
-          "hash": "90f73ee",
+          "hash": "aaa7db2",
           "subject": "Publish 9 imported original recipes"
         },
         {
-          "hash": "543a00b",
+          "hash": "0f7adf2",
           "subject": "Add Paprika bulk-import tool and import 84 recipes from it"
         },
         {
-          "hash": "99a7f7b",
+          "hash": "1a4ae3f",
           "subject": "Add mobile/desktop app shell: widened Cloud Run API + /app browser pages"
         }
       ]
@@ -205,15 +188,15 @@
       "date": "2026-07-23",
       "entries": [
         {
-          "hash": "a485281",
+          "hash": "b1a319d",
           "subject": "Add adapt-on-save provenance linter"
         },
         {
-          "hash": "941a878",
+          "hash": "e1ec96a",
           "subject": "Replace the homepage Gamma embed with a self-hosted slideshow"
         },
         {
-          "hash": "2147829",
+          "hash": "db44d7e",
           "subject": "Add household dietary profile doc for menu planning"
         }
       ]
@@ -222,33 +205,24 @@
       "date": "2026-06-30",
       "entries": [
         {
-          "hash": "a89f92d",
+          "hash": "d884dfa",
           "subject": "Add backlog: refresh and then self-host the homepage presentation"
         },
         {
-          "hash": "1f9f304",
+          "hash": "404c477",
           "subject": "Publish discovery-enhancements article and overnight oats recipe"
         },
         {
-          "hash": "68fc622",
+          "hash": "08c0a17",
           "subject": "Add pre-push hook to keep the changelog artifact fresh"
         },
         {
-          "hash": "a23edb6",
+          "hash": "980006f",
           "subject": "Add discovery score floor (default 35) and --auto-save"
         },
         {
-          "hash": "f90cc3d",
+          "hash": "e222861",
           "subject": "Re-add Food Network via browser-header fetch past its WAF"
-        }
-      ]
-    },
-    {
-      "date": "2026-06-28",
-      "entries": [
-        {
-          "hash": "63564e3",
-          "subject": "Back up food log Sheet (2026-W26)"
         }
       ]
     },
@@ -256,7 +230,7 @@
       "date": "2026-06-24",
       "entries": [
         {
-          "hash": "dfa53e7",
+          "hash": "f5bc5e0",
           "subject": "Add local-dev discovery UI at /discover"
         }
       ]
@@ -265,57 +239,48 @@
       "date": "2026-06-23",
       "entries": [
         {
-          "hash": "11d48a5",
+          "hash": "6ad869f",
           "subject": "Add Changelog to the header nav"
         },
         {
-          "hash": "a2b0bcc",
+          "hash": "135a254",
           "subject": "Add a by-date changelog page linked in the footer"
         },
         {
-          "hash": "4fd270c",
+          "hash": "b80a1e6",
           "subject": "Publish week of June 29 menu, salmon recipe, and write-up"
         },
         {
-          "hash": "51d735f",
+          "hash": "1767764",
           "subject": "Add week of June 29 menu, Thursday salmon recipe, and write-up"
         },
         {
-          "hash": "8e0b0a1",
+          "hash": "2986d2f",
           "subject": "Fix FDC lookups silently logging 0 kcal for energy-less matches"
         },
         {
-          "hash": "526226b",
+          "hash": "bae148a",
           "subject": "Add discover_recipes + save_to_inbox MCP tools (PR3b/PR4)"
         },
         {
-          "hash": "7024e5f",
+          "hash": "d9f614d",
           "subject": "Add agent + endpoint check and test to CI"
         },
         {
-          "hash": "f9ebf20",
+          "hash": "c38be0e",
           "subject": "Fix CI pnpm version conflict in Site build workflow"
         },
         {
-          "hash": "a1bdf69",
+          "hash": "f5186a9",
           "subject": "Add write tools to the MCP server (PR3a)"
         },
         {
-          "hash": "ee4496e",
+          "hash": "b675a52",
           "subject": "Add read-only MCP server skeleton (agent/ workspace)"
         },
         {
-          "hash": "3bfd46b",
+          "hash": "f981808",
           "subject": "Enable recipe-by-voice on the Cloud Run voice-log endpoint"
-        }
-      ]
-    },
-    {
-      "date": "2026-06-21",
-      "entries": [
-        {
-          "hash": "f69dcff",
-          "subject": "Back up food log Sheet (2026-W25)"
         }
       ]
     },
@@ -323,25 +288,16 @@
       "date": "2026-06-17",
       "entries": [
         {
-          "hash": "3b23867",
+          "hash": "17a3a85",
           "subject": "Fix voice-log container base to Node 22 and document Cloud Build grant"
         },
         {
-          "hash": "681504e",
+          "hash": "ebe3e43",
           "subject": "Add iPhone voice-log endpoint (Cloud Run) over the tracker cores"
         },
         {
-          "hash": "f31bc03",
+          "hash": "a32002f",
           "subject": "Extract callable log cores from the tracker CLI"
-        }
-      ]
-    },
-    {
-      "date": "2026-06-14",
-      "entries": [
-        {
-          "hash": "7879037",
-          "subject": "Back up food log Sheet (2026-W24)"
         }
       ]
     },
@@ -349,7 +305,7 @@
       "date": "2026-06-11",
       "entries": [
         {
-          "hash": "706a032",
+          "hash": "a6a4baf",
           "subject": "Embed Gamma presentation on the home page"
         }
       ]
@@ -358,31 +314,31 @@
       "date": "2026-06-10",
       "entries": [
         {
-          "hash": "fb473fe",
+          "hash": "fccb5cd",
           "subject": "Publish building-in-public article on recipe nutrition and the agent decision (#36)"
         },
         {
-          "hash": "0f215a6",
+          "hash": "e7ec0fa",
           "subject": "Record the agent-layer architecture decision (local MCP server) (#35)"
         },
         {
-          "hash": "fb0c838",
+          "hash": "b3b3c6a",
           "subject": "Add LLM prose-extraction fallback; re-add brianlagerstrom (#34)"
         },
         {
-          "hash": "93adfe2",
+          "hash": "03c2732",
           "subject": "Add weekly digest CLI summarizing the log vs targets (#33)"
         },
         {
-          "hash": "05b6163",
+          "hash": "bedcae2",
           "subject": "Log recipes named in natural speech as composite meal rows (#32)"
         },
         {
-          "hash": "d454c84",
+          "hash": "15c9d0d",
           "subject": "Add per-serving recipe nutrition compute (log:recipe --nutrition) (#31)"
         },
         {
-          "hash": "311ecd8",
+          "hash": "ee47dda",
           "subject": "Add pnpm log:dashboard for at-a-glance Sheet totals (#30)"
         }
       ]
@@ -391,15 +347,15 @@
       "date": "2026-06-05",
       "entries": [
         {
-          "hash": "27acc77",
+          "hash": "b0a3ba4",
           "subject": "Add ingredient-targeted WebSearchSource for recipe discovery (#29)"
         },
         {
-          "hash": "e8fbbe7",
+          "hash": "4f1acca",
           "subject": "Add --date backdate flag to the food log CLI (#28)"
         },
         {
-          "hash": "9e325e1",
+          "hash": "d1834b3",
           "subject": "Add pnpm menu meal-selection engine and fix FDC kcal extraction (#27)"
         }
       ]
@@ -408,7 +364,7 @@
       "date": "2026-06-04",
       "entries": [
         {
-          "hash": "b408100",
+          "hash": "66878cb",
           "subject": "Rename site and add Menus section with planner design (#26)"
         }
       ]
@@ -417,67 +373,67 @@
       "date": "2026-06-03",
       "entries": [
         {
-          "hash": "7ec50bd",
+          "hash": "c9d44e1",
           "subject": "Add site favicon from the welcome article photo (#25)"
         },
         {
-          "hash": "4422090",
+          "hash": "f57cba2",
           "subject": "Backlog: favicon from the welcome article photo (#24)"
         },
         {
-          "hash": "6e349b6",
+          "hash": "de43600",
           "subject": "Set og:type=article on article pages; backlog the agent layer (#23)"
         },
         {
-          "hash": "db1bf7a",
+          "hash": "f44873a",
           "subject": "Publish the recipe-finder article (#22)"
         },
         {
-          "hash": "d0faac9",
+          "hash": "2c91055",
           "subject": "Apply author copy edits to recipe-finder draft (#21)"
         },
         {
-          "hash": "2f34468",
+          "hash": "d7a6ce2",
           "subject": "Switch on the footer contact CTA (#20)"
         },
         {
-          "hash": "68cbb0a",
+          "hash": "33eb5a0",
           "subject": "Draft recipe-finder article and add dormant contact CTA (#19)"
         },
         {
-          "hash": "bd9e1a2",
+          "hash": "cbf6bdf",
           "subject": "Correct stale discover --help wording (#18)"
         },
         {
-          "hash": "19fc4e2",
+          "hash": "bf0ea71",
           "subject": "Document the recipe discovery flow (#17)"
         },
         {
-          "hash": "7e18ccc",
+          "hash": "8dace74",
           "subject": "Render dish photo on original and adapted recipe pages (#16)"
         },
         {
-          "hash": "021ac71",
+          "hash": "0fa64a4",
           "subject": "Fail build when a published recipe is missing its social card (#15)"
         },
         {
-          "hash": "2a00911",
+          "hash": "26415f7",
           "subject": "Add article bylines and per-recipe social cards (#14)"
         },
         {
-          "hash": "34f736c",
+          "hash": "ec927c5",
           "subject": "Add social share cards and OpenGraph/Twitter meta (#13)"
         },
         {
-          "hash": "770ce9d",
+          "hash": "813bc4d",
           "subject": "Revise lemon-herb chicken recipe (boneless skinless + herbs) (#12)"
         },
         {
-          "hash": "ceab4bd",
+          "hash": "5e459f7",
           "subject": "Add pnpm recipe:draft and polish smoothie summary (#11)"
         },
         {
-          "hash": "eaaf1ed",
+          "hash": "73b5d72",
           "subject": "Publish breakfast smoothie; clarify recipe frontmatter vs body (#10)"
         }
       ]
@@ -486,31 +442,31 @@
       "date": "2026-06-01",
       "entries": [
         {
-          "hash": "2e0361e",
+          "hash": "4b9c954",
           "subject": "Add found recipe write-ups (credit + link, no reproduction) (#9)"
         },
         {
-          "hash": "a82502b",
+          "hash": "f3ce485",
           "subject": "Load recipes from any subcollection, not just original (#8)"
         },
         {
-          "hash": "7e96fae",
+          "hash": "880cf6b",
           "subject": "Add how-to for logging go-to meals by slug (#7)"
         },
         {
-          "hash": "852732c",
+          "hash": "921444d",
           "subject": "Schedule weekly Sheet backup via launchd LaunchAgent (#6)"
         },
         {
-          "hash": "363d27a",
+          "hash": "7210b82",
           "subject": "Add pnpm log:backup weekly Sheet export to versioned CSV (#5)"
         },
         {
-          "hash": "4b8f38d",
+          "hash": "e2d8d39",
           "subject": "Re-add loveandlemons to favorites via microdata fallback (#4)"
         },
         {
-          "hash": "77dd0f5",
+          "hash": "789754b",
           "subject": "Add HTML microdata fallback extractor for discovery (#3)"
         }
       ]
@@ -519,7 +475,7 @@
       "date": "2026-05-30",
       "entries": [
         {
-          "hash": "4969acc",
+          "hash": "1ef9604",
           "subject": "Add pnpm log --today daily totals summary (#2)"
         }
       ]
@@ -528,71 +484,71 @@
       "date": "2026-05-28",
       "entries": [
         {
-          "hash": "6febdfa",
+          "hash": "672a0fd",
           "subject": "Allow Anthropic/OpenAI/Google AI crawlers in robots.txt"
         },
         {
-          "hash": "1c47eb9",
+          "hash": "bcbf7d5",
           "subject": "Close Phase 4: site live at thedigitalwell.com"
         },
         {
-          "hash": "0accf8f",
+          "hash": "6771049",
           "subject": "Sync pnpm-lock.yaml with Cloudflare adapter deps; drop stray npm lockfile"
         },
         {
-          "hash": "01706e5",
+          "hash": "a2064b4",
           "subject": "Add Cloudflare Workers configuration"
         },
         {
-          "hash": "e5cbf8b",
+          "hash": "2fffccc",
           "subject": "Wire site for Cloudflare Pages deploy to thedigitalwell.com"
         },
         {
-          "hash": "907f0ce",
+          "hash": "f40db52",
           "subject": "Swap favorites: drop 3 non-viable sites, add rainbowplantlife.com"
         },
         {
-          "hash": "f2fbb83",
+          "hash": "f81b203",
           "subject": "Close Phase 3.5: verify all 10 sites end-to-end"
         },
         {
-          "hash": "cf39569",
+          "hash": "d389376",
           "subject": "Add rank.ts: coverage + protein filter + dish-type match"
         },
         {
-          "hash": "bfc5d4b",
+          "hash": "b59de80",
           "subject": "Implement category-index walker; unblock Jamie Oliver"
         },
         {
-          "hash": "3a85a51",
+          "hash": "1357154",
           "subject": "Add urlPathPattern pre-filter to skip non-recipe URLs"
         },
         {
-          "hash": "05cd48f",
+          "hash": "009f759",
           "subject": "Drop stale §12 parenthetical from PROJECT.md"
         },
         {
-          "hash": "1457c43",
+          "hash": "0d63256",
           "subject": "Document Phase 3.5 progress and inbox/normalize redesign"
         },
         {
-          "hash": "1197571",
+          "hash": "96259d0",
           "subject": "Add gochujang bucatini recipe adapted from Serious Eats"
         },
         {
-          "hash": "6f0df81",
+          "hash": "7cf485f",
           "subject": "Add discover:normalize for inbox-to-adapted promotion"
         },
         {
-          "hash": "4845a06",
+          "hash": "b57b4c4",
           "subject": "Add discovery inbox writer and --save flag"
         },
         {
-          "hash": "f5fb2f7",
+          "hash": "9db878b",
           "subject": "Require structured ingredients on every recipe"
         },
         {
-          "hash": "5a47d44",
+          "hash": "b9e9932",
           "subject": "Add validation tests for sheets.ts credential parsing"
         }
       ]
@@ -601,31 +557,31 @@
       "date": "2026-05-25",
       "entries": [
         {
-          "hash": "741148c",
+          "hash": "3021acd",
           "subject": "Wire discovery CLI end-to-end against the favorites source"
         },
         {
-          "hash": "ee241c4",
+          "hash": "790aba8",
           "subject": "Implement FavoriteSitesSource with sitemap-walking strategy"
         },
         {
-          "hash": "87f0aa7",
+          "hash": "48d3356",
           "subject": "Add fixture-based tests for the JSON-LD extractor"
         },
         {
-          "hash": "7067404",
+          "hash": "85af25d",
           "subject": "Add schema.org/Recipe JSON-LD extractor"
         },
         {
-          "hash": "100e152",
+          "hash": "645a11b",
           "subject": "Add robots-aware fetcher with per-host rate limit and disk cache"
         },
         {
-          "hash": "517ee3b",
+          "hash": "a0ab086",
           "subject": "Add discovery types and curated favorite-sites list"
         },
         {
-          "hash": "6e0d639",
+          "hash": "3e72cba",
           "subject": "Scaffold /discovery workspace for Phase 3.5"
         }
       ]
@@ -634,23 +590,23 @@
       "date": "2026-05-23",
       "entries": [
         {
-          "hash": "82db17f",
+          "hash": "e318f56",
           "subject": "Document the voice meal-logging flow"
         },
         {
-          "hash": "fe05109",
+          "hash": "5f800d4",
           "subject": "Add log:recipe path for exact-portion repeating meals"
         },
         {
-          "hash": "f7cb001",
+          "hash": "32cb256",
           "subject": "Pin socials to article URL and polish launch copy"
         },
         {
-          "hash": "ef28893",
+          "hash": "f9b2443",
           "subject": "Rewrite welcome article and socials in plainer language"
         },
         {
-          "hash": "378c89a",
+          "hash": "f431e0f",
           "subject": "Make tracker nutrients portion-accurate and dictation reliable"
         }
       ]
@@ -659,7 +615,7 @@
       "date": "2026-05-22",
       "entries": [
         {
-          "hash": "47d10aa",
+          "hash": "26593fe",
           "subject": "content: launch article + social posts (Substack + LinkedIn/X/FB/IG)"
         }
       ]
@@ -668,15 +624,15 @@
       "date": "2026-05-21",
       "entries": [
         {
-          "hash": "3746fd7",
+          "hash": "1c395ad",
           "subject": "docs: add executive summary / board-memo PRD"
         },
         {
-          "hash": "3ca3f99",
+          "hash": "b5895b4",
           "subject": "chore: untrack Ulysses metadata files; gitignore .Ulysses-*.plist"
         },
         {
-          "hash": "61abf1a",
+          "hash": "06e2d68",
           "subject": "fix(setup-gcloud-adc): skip set-quota-project when impersonation is active"
         },
         {
