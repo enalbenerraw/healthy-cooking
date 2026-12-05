@@ -5,6 +5,10 @@
       "date": "2026-12-05",
       "entries": [
         {
+          "hash": "c6728c3",
+          "subject": "Build the site from the public repository"
+        },
+        {
           "hash": "debbc7e",
           "subject": "Update README status for the iPhone app and App Store plan"
         },
