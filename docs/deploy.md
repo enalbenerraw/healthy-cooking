@@ -24,6 +24,21 @@ dead-code-eliminated from the bundle (see `docs/discovery.md`). Adding more
 SSR is the same pattern: flip `prerender` and keep machine-bound work behind a
 DEV guard or a Node backend.
 
+## Cloudflare build settings
+
+Workers & Pages → `healthy-cooking` → Settings → Build. Reconnecting the Git
+repository resets these to defaults that fail at the deploy step ("detection
+logic has been run in the root of a workspace"), so re-enter them after any
+reconnect:
+
+| Setting | Value |
+|---|---|
+| Git repository | `enalbenerraw/healthy-cooking`, branch `main` |
+| Root directory | `/site` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Build token | `healthy-cooking build token` |
+
 ## One-time setup (already done — for reference)
 
 1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Import
