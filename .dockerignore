@@ -9,3 +9,6 @@ data
 .env
 .env.*
 *.log
+# iOS builds: large, and UI-test results can hold the API token
+ios/build
+**/.build
