@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FdcFood, MealRow, ParsedMeal } from '@healthy-cooking/shared';
 import { parseDateArg } from './date.js';
-import { prepareLog, summarizeDay, type LogDeps } from './log-core.js';
+import { prepareLog, recipeServings, summarizeDay, type LogDeps } from './log-core.js';
 import type { LoadedRecipe } from './recipe.js';
 
 function food(description: string, n: FdcFood['nutrients']): FdcFood {
@@ -82,6 +82,41 @@ test('recipe_slug item resolves to one composite row from recipe nutrition', asy
   assert.equal(row.fdc_id, null); // composite, not a single FDC food
   assert.equal(row.kcal, 232); // 116 × 2 servings
   assert.equal(prepared.resolutions[0].kind, 'recipe');
+});
+
+test('a recipe named by weight logs that weight, not that many servings', async () => {
+  // "four ounces of my egg salad" once logged 4 servings (1,920 g).
+  const parsed: ParsedMeal = {
+    meal_type: 'lunch',
+    items: [{ name: 'egg salad', qty: 4, unit: 'oz', grams: 113, recipe_slug: 'lentil-bowl' }],
+  };
+  const recipe: LoadedRecipe = {
+    slug: 'lentil-bowl',
+    title: 'Lentil Bowl',
+    meal_type: 'dinner',
+    ingredients: [{ name: 'lentils', qty: 1, unit: 'cup', grams: 100 }],
+  };
+  const prepared = await prepareLog(
+    { kind: 'text', transcript: 'four ounces of lentil bowl' },
+    {
+      parse: async () => parsed,
+      listRecipes: async () => [],
+      loadRecipe: async () => recipe,
+      lookup: fakeLookup({ lentils: food('Lentils', { kcal: 116, protein_g: 9, carbs_g: 20, fat_g: 0.4, fiber_g: 8 }) }),
+    },
+  );
+  const row = prepared.rows[0]!;
+  assert.equal(row.qty, 1.13); // 113 g over a 100 g serving
+  assert.equal(row.grams, 113);
+  assert.equal(row.kcal, 131); // 116 × 1.13
+});
+
+test('recipeServings: counts are servings, measures convert through grams', () => {
+  assert.equal(recipeServings({ qty: 2, unit: 'serving', grams: 0 }, 400), 2);
+  assert.equal(recipeServings({ qty: 1, unit: 'bowl', grams: 350 }, 400), 1);
+  assert.equal(recipeServings({ qty: 1, unit: 'cup', grams: 200 }, 400), 0.5);
+  assert.equal(recipeServings({ qty: 4, unit: 'oz', grams: 113 }, 480), 0.24);
+  assert.equal(recipeServings({ qty: 0, unit: 'serving', grams: 0 }, 400), 1);
 });
 
 test('unresolvable recipe_slug falls back to a plain FDC lookup', async () => {

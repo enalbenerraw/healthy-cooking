@@ -31,30 +31,33 @@ normalize_skipped:
   - prose: "pinch of sugar"
     reason: "seasoning in minimal amount"
 ingredients:
+  # One serving of six (recipe_yield). Batch: 10 large eggs (50 g each),
+  # 1/2 cup mayonnaise, 1 tbsp Dijon, 1/4 cup celery, 1 tbsp vinegar,
+  # 3 tbsp green onion, 1 dill gherkin.
   - name: "eggs"
-    qty: 10
+    qty: 1.67
     unit: "piece"
-    grams: 300
+    grams: 83
   - name: "mayonnaise"
-    qty: 0.5
+    qty: 0.08
     unit: "cup"
-    grams: 118
+    grams: 20
   - name: "Dijon mustard"
-    qty: 1
+    qty: 0.17
     unit: "tbsp"
-    grams: 15
+    grams: 2.5
   - name: "celery"
-    qty: 0.25
+    qty: 0.04
     unit: "cup"
-    grams: 15
+    grams: 2.5
   - name: "white vinegar"
-    qty: 1
+    qty: 0.17
     unit: "tbsp"
-    grams: 15
+    grams: 2.5
   - name: "green onion"
-    qty: 3
+    qty: 0.5
     unit: "tbsp"
-    grams: 9
+    grams: 1.5
   - name: "dill gherkin"
     qty: 0.17
     unit: "piece"

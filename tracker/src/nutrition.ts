@@ -73,6 +73,11 @@ export async function computeRecipeNutrition(
  * fdc_id/description are null — a recipe is a composite, not a single FDC food —
  * which the summaries tolerate (they sum nutrients regardless of fdc_id).
  */
+/** Grams in one serving: recipe ingredients are a single serving by convention. */
+export function recipeServingGrams(recipe: LoadedRecipe): number {
+  return recipe.ingredients.reduce((sum, i) => sum + i.grams, 0);
+}
+
 export function buildRecipeRow(
   recipe: LoadedRecipe,
   nutrition: RecipeNutrition,
@@ -82,7 +87,7 @@ export function buildRecipeRow(
   transcript: string,
 ): MealRow {
   const round1 = (n: number): number => Math.round(n * 10) / 10;
-  const servingGrams = recipe.ingredients.reduce((sum, i) => sum + i.grams, 0);
+  const servingGrams = recipeServingGrams(recipe);
   return {
     timestamp,
     meal_type: mealType,

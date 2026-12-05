@@ -18,7 +18,7 @@
 import type { FdcFood, MealRow, ParsedMeal } from '@healthy-cooking/shared';
 import { parseDateArg } from './date.js';
 import { lookupFood, scale } from './fdc.js';
-import { buildRecipeRow, computeRecipeNutrition } from './nutrition.js';
+import { buildRecipeRow, computeRecipeNutrition, recipeServingGrams } from './nutrition.js';
 import { parseMeal } from './parse.js';
 import {
   listRecipes,
@@ -69,6 +69,29 @@ export interface PreparedLog {
   misses: string[];
   /** Set only on the recipe path, for the CLI's `📖 Recipe:` header. */
   recipe?: { title: string; slug: string };
+}
+
+/** Units that measure an amount of food rather than count servings. */
+const MEASURE_UNITS = new Set([
+  'g', 'gram', 'grams', 'kg', 'oz', 'ounce', 'ounces', 'lb', 'lbs', 'pound', 'pounds',
+  'cup', 'cups', 'tbsp', 'tablespoon', 'tablespoons', 'tsp', 'teaspoon', 'teaspoons',
+  'ml', 'l', 'liter', 'liters', 'fl oz',
+]);
+
+/**
+ * Servings eaten of a referenced library recipe. A recipe named with a weight
+ * or volume ("four ounces of my egg salad") is that amount, so servings come
+ * from its grams over one serving's grams; reading the 4 as servings logged
+ * 1,920 g. A count ("my lentil bowl", "2 servings") is servings as said.
+ */
+export function recipeServings(
+  item: { qty: number; unit: string; grams: number },
+  servingGrams: number,
+): number {
+  if (MEASURE_UNITS.has(item.unit.trim().toLowerCase()) && item.grams > 0 && servingGrams > 0) {
+    return Math.round((item.grams / servingGrams) * 100) / 100;
+  }
+  return item.qty > 0 ? item.qty : 1;
 }
 
 /** Build one FDC-backed log row, scaling per-100g nutrients to the portion. A
@@ -150,7 +173,7 @@ export async function prepareLog(input: LogInput, deps: LogDeps = {}): Promise<P
       }
       if (recipe) {
         const nutrition = await computeRecipeNutrition(recipe, lookup);
-        const servings = item.qty > 0 ? item.qty : 1;
+        const servings = recipeServings(item, recipeServingGrams(recipe));
         out.push({
           resolution: {
             kind: 'recipe',
