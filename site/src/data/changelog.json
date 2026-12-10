@@ -2,6 +2,15 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-12-10",
+      "entries": [
+        {
+          "hash": "0e1b4c5",
+          "subject": "Log drinks as brewed, not as dry mix, in USDA selection"
+        }
+      ]
+    },
+    {
       "date": "2026-12-05",
       "entries": [
         {
