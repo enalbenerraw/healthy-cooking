@@ -88,3 +88,25 @@ export function requireEnv(name: string): string {
     : `${name} is not set. Add it to .env.`;
   throw new Error(hint);
 }
+
+/**
+ * Model for meal parsing and USDA picks. HC_MODEL overrides it, so ParseBench
+ * can score another model against the same meals.
+ */
+export const MODEL = process.env.HC_MODEL || 'claude-haiku-4-5';
+
+/**
+ * Request settings for MODEL. Haiku 4.5 runs without thinking. Later models
+ * think by default and that thinking counts toward max_tokens, so they get
+ * room for it, at medium effort: on ParseBench (December 2026) Haiku 5.5 at
+ * low effort picked dry instant tea for brewed tea, and at medium it still
+ * trailed Haiku 4.5, so 4.5 stays the default.
+ */
+export function modelParams(answerTokens: number): {
+  model: string;
+  max_tokens: number;
+  effort?: 'medium';
+} {
+  if (MODEL === 'claude-haiku-4-5') return { model: MODEL, max_tokens: answerTokens };
+  return { model: MODEL, max_tokens: answerTokens + 8192, effort: 'medium' };
+}

@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
-import { requireEnv } from './config.js';
+import { modelParams, requireEnv } from './config.js';
 
 /** One USDA search result, as offered to the selector. */
 export interface FoodCandidate {
@@ -34,6 +34,7 @@ Rules:
 - A close variant of the same food is a good match: another preparation, variety, or cut with similar nutrition ("roasted cauliflower" → "Cauliflower, raw"; "sea salt" → "Salt, table"; "neutral oil" → a vegetable oil such as canola; "natural peanut butter" → "Peanut butter"; "cheddar jack cheese" → "Cheese, cheddar"; "unsalted butter" → "Butter, salted" when no unsalted butter is offered). Prefer the candidate closest to what was said.
 - Among same-food candidates, prefer the plain, typical form over a specialty one (whole or regular over fat-free, reduced-fat, imitation, meatless, tofu-based, babyfood, dried, or powdered), unless the person said the specialty form.
 - Raw (or dry, uncooked) and cooked entries of grains, rice, pasta, oats, beans, lentils, meat, poultry, and fish are NOT close variants: cooking adds or removes water, so calories per gram differ up to 3x. Match the state that was said ("cooked brown rice" → a cooked brown rice entry; "grilled salmon" → a cooked salmon entry). When no state was said, as in a recipe ingredient list, pick the raw or dry entry. If no candidate is in the right state, answer "none".
+- Drinks are logged as drunk: tea, coffee, and drinks made from a mix or concentrate are the brewed or prepared drink, NOT the dry powder, leaves, grounds, or concentrate, whose calories per gram are up to 100x higher. "lemon ginger tea" → a brewed tea entry, never "tea, instant" powder. If only dry or concentrate entries are offered, answer "none".
 - A light, reduced-fat, fat-free, sugar-free, or diet version is NOT a close variant of the regular food: its calories differ too much. Pick one only if the person said that version; if those are the only same-food candidates, answer "none".
 - Answer "none" only when every candidate is a different food (for example, a dish USDA doesn't list, like "tomato aspic" with only fresh tomatoes offered). Different food means different calories, which is worse than logging a miss.
 - Answer only with an id from the list or "none".
@@ -69,13 +70,13 @@ export const haikuSelect: SelectFn = async (query, candidates) => {
   // Selection normally takes about a second. A stalled request must not hold
   // a Siri log for the SDK's 10-minute default: time out, and let chooseFood
   // fall back (uncached) instead.
+  const { effort, ...params } = modelParams(256);
   const response = await getClient().messages.parse(
     {
-      model: 'claude-haiku-4-5',
-      max_tokens: 256,
+      ...params,
       system: SYSTEM,
       messages: [{ role: 'user', content: `Food said: "${query}"\n\nUSDA candidates:\n${list}` }],
-      output_config: { format: zodOutputFormat(schema) },
+      output_config: { format: zodOutputFormat(schema), ...(effort && { effort }) },
     },
     { timeout: 15_000, maxRetries: 1 },
   );

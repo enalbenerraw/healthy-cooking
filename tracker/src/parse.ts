@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import type { ParsedMeal } from '@healthy-cooking/shared';
-import { requireEnv } from './config.js';
+import { modelParams, requireEnv } from './config.js';
 import type { RecipeRef } from './recipe.js';
 
 // Zod schema mirroring the ParsedMeal shape from shared.
@@ -101,9 +101,9 @@ export async function parseMeal(
   transcript: string,
   recipes: RecipeRef[] = [],
 ): Promise<ParsedMeal> {
+  const { effort, ...params } = modelParams(1024);
   const response = await getClient().messages.parse({
-    model: 'claude-haiku-4-5',
-    max_tokens: 1024,
+    ...params,
     system: SYSTEM,
     messages: [
       {
@@ -111,7 +111,7 @@ export async function parseMeal(
         content: `Parse this meal description:\n\n"${transcript}"${recipeMenu(recipes)}`,
       },
     ],
-    output_config: { format: zodOutputFormat(MealSchema) },
+    output_config: { format: zodOutputFormat(MealSchema), ...(effort && { effort }) },
   });
 
   if (!response.parsed_output) {
