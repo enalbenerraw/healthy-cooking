@@ -5,6 +5,10 @@
       "date": "2026-12-10",
       "entries": [
         {
+          "hash": "196af55",
+          "subject": "Add public parse route for the App Store app"
+        },
+        {
           "hash": "0e1b4c5",
           "subject": "Log drinks as brewed, not as dry mix, in USDA selection"
         }
