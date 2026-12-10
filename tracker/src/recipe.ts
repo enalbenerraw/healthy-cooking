@@ -121,6 +121,8 @@ export async function loadRecipe(slug: string, root: string = recipesRoot()): Pr
 export interface RecipeRef {
   slug: string;
   title: string;
+  /** `published: true` in frontmatter: on the public site, so offered to public app users. */
+  published: boolean;
 }
 
 /**
@@ -147,7 +149,8 @@ export async function listRecipes(root: string = recipesRoot()): Promise<RecipeR
         const raw = await readFile(join(root, collection, file), 'utf8');
         const fm = raw.match(/^---\n([\s\S]*?)\n---/);
         const title = fm?.[1]?.match(/^title:\s*(.+?)\s*$/m)?.[1]?.replace(/^["']|["']$/g, '');
-        if (title) refs.push({ slug, title });
+        const published = /^published:\s*true\s*$/m.test(fm?.[1] ?? '');
+        if (title) refs.push({ slug, title, published });
       } catch {
         // Unreadable file — skip; it just isn't offered as a match.
       }

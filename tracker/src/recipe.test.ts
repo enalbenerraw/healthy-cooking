@@ -94,6 +94,20 @@ test('listRecipes returns slug + title across all collections', async () => {
   );
 });
 
+test('listRecipes reports whether each recipe is published', async () => {
+  await withRecipes(
+    {
+      'original/draft.md': VALID,
+      'original/live.md': VALID.replace('title: Test Recipe', 'title: Live\npublished: true'),
+    },
+    async (root) => {
+      const refs = await listRecipes(root);
+      const bySlug = Object.fromEntries(refs.map((r) => [r.slug, r.published]));
+      assert.deepEqual(bySlug, { draft: false, live: true });
+    },
+  );
+});
+
 test('listRecipes skips a file with no title (matching context, never throws)', async () => {
   const noTitle = VALID.replace(/^title: Test Recipe\n/m, '');
   await withRecipes(

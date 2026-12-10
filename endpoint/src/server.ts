@@ -22,6 +22,7 @@ import type { DailyTargets, MealRow } from '@healthy-cooking/shared';
 import { runDiscover, type DiscoverInput, type DiscoverResult } from 'discovery/discover-core';
 import { isoWeekStamp } from 'tracker/backup';
 import { prepareLog, summarizeDay, type DaySummary, type PreparedLog } from 'tracker/log-core';
+import { listRecipes, loadRecipe } from 'tracker/recipe';
 import { appendRows, readRows } from 'tracker/sheets';
 import { formatDigestMarkdown, weeklyDigest, type WeeklyDigest } from 'tracker/digest';
 import { computeTargets } from 'planner/targets';
@@ -37,9 +38,15 @@ const ALLOWED_ORIGINS = new Set([
 /** Reject bodies larger than this (defends the parse + Sheets write). */
 const MAX_BODY_BYTES = 256 * 1024;
 
+/** Longest transcript the public route parses. A spoken meal runs 50 to 300
+ * characters; the cap bounds what one App Store request can cost. */
+export const MAX_PUBLIC_TRANSCRIPT = 500;
+
 /** Injectable backends so the handlers are unit-testable without network. */
 export interface ServerDeps {
   prepare: (transcript: string) => Promise<PreparedLog>;
+  /** The App Store app's parse: published recipes only, never a Sheet. */
+  publicPrepare: (transcript: string) => Promise<PreparedLog>;
   commit: (
     rows: MealRow[],
     test: boolean,
@@ -55,6 +62,22 @@ const defaultDeps: ServerDeps = {
   // logs as one composite row from the recipe's computed nutrition, and an
   // unvalidated slug falls back to a plain FDC lookup. Same path as the CLI.
   prepare: (transcript) => prepareLog({ kind: 'text', transcript }),
+  // Public users see only recipes published on the site. The load guard keeps
+  // a slug the parser was never offered from reaching an unpublished draft.
+  publicPrepare: async (transcript) => {
+    const published = (await listRecipes()).filter((r) => r.published);
+    const slugs = new Set(published.map((r) => r.slug));
+    return prepareLog(
+      { kind: 'text', transcript },
+      {
+        listRecipes: async () => published,
+        loadRecipe: async (slug) => {
+          if (!slugs.has(slug)) throw new Error(`Recipe ${slug} is not published.`);
+          return loadRecipe(slug);
+        },
+      },
+    );
+  },
   commit: (rows, test) => appendRows(rows, { test }),
   // Targets ride along so phone clients (the iOS widget) compare against the
   // same profile the digest uses instead of duplicating targets.config.ts.
@@ -110,6 +133,20 @@ export async function handlePrepare(body: unknown, deps: ServerDeps): Promise<Ha
     status: 200,
     body: { rows: prepared.rows, misses: prepared.misses, summary: summarize(prepared) },
   };
+}
+
+/** POST /public/prepare: the App Store app's parse, reached only through the
+ * Cloudflare Worker that checks App Attest and the per-device daily cap. */
+export async function handlePublicPrepare(body: unknown, deps: ServerDeps): Promise<HandlerResult> {
+  const transcript = (body as { transcript?: unknown })?.transcript;
+  if (typeof transcript !== 'string' || transcript.trim() === '') {
+    return { status: 400, body: { error: 'Body must be JSON { "transcript": "<non-empty string>" }' } };
+  }
+  if (transcript.length > MAX_PUBLIC_TRANSCRIPT) {
+    return { status: 400, body: { error: `Transcript is over ${MAX_PUBLIC_TRANSCRIPT} characters.` } };
+  }
+  const prepared = await deps.publicPrepare(transcript);
+  return { status: 200, body: { rows: prepared.rows, misses: prepared.misses } };
 }
 
 /** POST /commit — append previously-prepared rows to the Sheet. */
@@ -217,7 +254,13 @@ function readJson(req: IncomingMessage): Promise<unknown> {
   });
 }
 
-async function route(req: IncomingMessage, res: ServerResponse, deps: ServerDeps, token: string): Promise<void> {
+async function route(
+  req: IncomingMessage,
+  res: ServerResponse,
+  deps: ServerDeps,
+  token: string,
+  publicToken: string | undefined,
+): Promise<void> {
   const method = req.method ?? 'GET';
   const [urlPath, rawQuery = ''] = (req.url ?? '/').split('?');
   const url = urlPath;
@@ -226,6 +269,25 @@ async function route(req: IncomingMessage, res: ServerResponse, deps: ServerDeps
   // Health check (Cloud Run startup/liveness) — unauthenticated.
   if (method === 'GET' && (url === '/' || url === '/health')) {
     return send(res, 200, { ok: true, service: 'healthy-cooking-api' });
+  }
+
+  // The public route has its own token, held only by the Cloudflare Worker.
+  // Neither token opens the other's routes. Without PUBLIC_PARSE_TOKEN the
+  // route doesn't exist.
+  if (url === '/public/prepare' && publicToken) {
+    if (method !== 'POST') return send(res, 405, { error: 'Use POST' });
+    if (!authorized(req, publicToken)) return send(res, 401, { error: 'Unauthorized' });
+    let publicBody: unknown;
+    try {
+      publicBody = await readJson(req);
+    } catch (err) {
+      return send(res, 400, { error: err instanceof Error ? err.message : 'Invalid request body' });
+    }
+    try {
+      return send(res, ...resultArgs(await handlePublicPrepare(publicBody, deps)));
+    } catch (err) {
+      return send(res, 502, { error: err instanceof Error ? err.message : 'Upstream error' });
+    }
   }
 
   if (!authorized(req, token)) {
@@ -282,7 +344,7 @@ export function applyCors(req: IncomingMessage, res: ServerResponse): void {
 }
 
 /** Build the HTTP server. `token` and `deps` are injectable for tests. */
-export function createApp(token: string, deps: ServerDeps = defaultDeps) {
+export function createApp(token: string, deps: ServerDeps = defaultDeps, publicToken?: string) {
   return createServer((req, res) => {
     applyCors(req, res);
     if (req.method === 'OPTIONS') {
@@ -290,7 +352,7 @@ export function createApp(token: string, deps: ServerDeps = defaultDeps) {
       res.end();
       return;
     }
-    route(req, res, deps, token).catch((err: unknown) => {
+    route(req, res, deps, token, publicToken).catch((err: unknown) => {
       send(res, 500, { error: err instanceof Error ? err.message : 'Internal error' });
     });
   });
@@ -310,7 +372,7 @@ function requireToken(): string {
 // Start only when run directly (not when imported by tests).
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 8080);
-  createApp(requireToken()).listen(port, () => {
+  createApp(requireToken(), defaultDeps, process.env.PUBLIC_PARSE_TOKEN || undefined).listen(port, () => {
     console.log(`voice-log endpoint listening on :${port}`);
   });
 }

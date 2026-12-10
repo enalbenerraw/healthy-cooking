@@ -103,6 +103,33 @@ only fetches made from inside a page are subject to it. Add an origin to
 `ALLOWED_ORIGINS` in `server.ts` before pointing a new client at the API from
 a browser context.
 
+## Public parse route (App Store app)
+
+`POST /public/prepare` is the free App Store app's parse. The app never calls
+Cloud Run directly: a Cloudflare Worker checks Apple App Attest and a daily cap
+of 6 meals per device, then forwards here with `PUBLIC_PARSE_TOKEN`.
+
+| | `/prepare` (personal) | `/public/prepare` (App Store) |
+|---|---|---|
+| Token | `LOG_ENDPOINT_TOKEN` | `PUBLIC_PARSE_TOKEN`, held only by the Worker |
+| Recipes offered to the parser | all | `published: true` only; an unpublished slug can't load |
+| Transcript limit | body size only | 500 characters |
+| Response | rows, misses, summary | rows, misses |
+| Writes | none (commit is separate) | none, and no commit route: logs stay on the phone |
+
+Neither token opens the other's routes. With `PUBLIC_PARSE_TOKEN` unset (the
+default locally) the route doesn't exist and returns 404.
+
+Enable it on Cloud Run once:
+
+```bash
+openssl rand -hex 32 | gcloud secrets create public-parse-token --data-file=-
+gcloud secrets add-iam-policy-binding public-parse-token \
+  --member="serviceAccount:$SA_EMAIL" --role=roles/secretmanager.secretAccessor
+gcloud run deploy voice-log --source . --region us-central1 \
+  --update-secrets PUBLIC_PARSE_TOKEN=public-parse-token:latest
+```
+
 ## Run it locally
 
 ```bash

@@ -3,9 +3,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { test } from 'node:test';
 import type { MealRow, ParsedMeal } from '@healthy-cooking/shared';
 import type { PreparedLog } from 'tracker/log-core';
+import type { AddressInfo } from 'node:net';
 import {
   applyCors,
   authorized,
+  createApp,
+  handlePublicPrepare,
+  MAX_PUBLIC_TRANSCRIPT,
   handleCommit,
   handleDigest,
   handleDiscover,
@@ -57,6 +61,7 @@ const day = (text: string, rows: MealRow[] = [row()]) => ({
 
 const fakeDeps = (over: Partial<ServerDeps> = {}): ServerDeps => ({
   prepare: async () => prepared(),
+  publicPrepare: async () => prepared(),
   commit: async (rows) => ({ rowsAppended: rows.length, spreadsheetId: 'sheet123', tab: 'Log' }),
   today: async () => day('lunch: 105 kcal'),
   digest: async (weekStamp) => ({
@@ -254,4 +259,53 @@ test('applyCors reflects an allowed origin and rejects an unknown one', () => {
   const unknown = fakeResponse();
   applyCors({ headers: { origin: 'https://evil.example' } } as IncomingMessage, unknown);
   assert.equal(unknown.headers['access-control-allow-origin'], undefined);
+});
+
+test('handlePublicPrepare rejects blank and over-long transcripts', async () => {
+  assert.equal((await handlePublicPrepare({ transcript: ' ' }, fakeDeps())).status, 400);
+  const long = 'a'.repeat(MAX_PUBLIC_TRANSCRIPT + 1);
+  assert.equal((await handlePublicPrepare({ transcript: long }, fakeDeps())).status, 400);
+});
+
+test('handlePublicPrepare returns rows and misses from the public parse only', async () => {
+  let personal = 0;
+  const deps = fakeDeps({ prepare: async () => (personal++, prepared()) });
+  const result = await handlePublicPrepare({ transcript: 'a banana' }, deps);
+  assert.equal(result.status, 200);
+  assert.deepEqual(Object.keys(result.body as object), ['rows', 'misses']);
+  assert.equal(personal, 0);
+});
+
+/** Start the real server on a free port and call `fn` with its base URL. */
+async function withServer(publicToken: string | undefined, fn: (base: string) => Promise<void>) {
+  const server = createApp('personal-token', fakeDeps(), publicToken);
+  await new Promise<void>((done) => server.listen(0, done));
+  try {
+    await fn(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  } finally {
+    server.close();
+  }
+}
+
+const post = (url: string, token: string) =>
+  fetch(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transcript: 'a banana' }),
+  });
+
+test('the public token opens only /public/prepare, and the personal token never opens it', async () => {
+  await withServer('public-token', async (base) => {
+    assert.equal((await post(`${base}/public/prepare`, 'public-token')).status, 200);
+    assert.equal((await post(`${base}/public/prepare`, 'personal-token')).status, 401);
+    assert.equal((await post(`${base}/prepare`, 'public-token')).status, 401);
+    assert.equal((await post(`${base}/commit`, 'public-token')).status, 401);
+    assert.equal((await post(`${base}/prepare`, 'personal-token')).status, 200);
+  });
+});
+
+test('without PUBLIC_PARSE_TOKEN the public route does not exist', async () => {
+  await withServer(undefined, async (base) => {
+    assert.equal((await post(`${base}/public/prepare`, 'personal-token')).status, 404);
+  });
 });
