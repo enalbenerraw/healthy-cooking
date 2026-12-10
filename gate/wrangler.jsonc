@@ -1,0 +1,34 @@
+// The App Store app's gate. Design and checks: docs/app-gate.md.
+// Secrets (wrangler secret put): PUBLIC_PARSE_TOKEN, CHALLENGE_SECRET,
+// UPSTREAM_URL (the Cloud Run service URL, kept out of this public repo).
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "healthy-cooking-gate",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "api.thedigitalwell.com", "custom_domain": true }],
+  "vars": {
+    "APP_ID": "JHM67A2Q8N.com.thedigitalwell.HealthyCooking",
+    // Accept development-environment keys. Keep "false": Xcode builds can use
+    // production App Attest by setting the app's
+    // com.apple.developer.devicecheck.appattest-environment entitlement to production.
+    "ALLOW_DEVELOPMENT": "false",
+    "PARSES_PER_KEY": "6",
+    "PARSES_PER_DAY": "300",
+    "ATTESTS_PER_DAY": "20"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "DEVICE", "class_name": "DeviceGate" },
+      { "name": "GLOBAL", "class_name": "GlobalGate" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DeviceGate", "GlobalGate"] }],
+  "ratelimits": [
+    // New-key attempts per client IP, on top of ATTESTS_PER_DAY
+    { "name": "ATTEST_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    // Parse requests per client IP (carrier NAT can put many phones on one address)
+    { "name": "PARSE_LIMITER", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+  ]
+}

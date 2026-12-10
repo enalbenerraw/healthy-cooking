@@ -286,7 +286,10 @@ async function route(
     try {
       return send(res, ...resultArgs(await handlePublicPrepare(publicBody, deps)));
     } catch (err) {
-      return send(res, 502, { error: err instanceof Error ? err.message : 'Upstream error' });
+      // Public callers get no upstream detail (it can name providers or keys);
+      // the full error goes to the Cloud Run log.
+      console.error('public/prepare failed:', err);
+      return send(res, 502, { error: "Couldn't parse that meal" });
     }
   }
 

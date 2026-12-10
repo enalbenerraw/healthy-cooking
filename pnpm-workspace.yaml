@@ -5,12 +5,14 @@ packages:
   - "planner"
   - "endpoint"
   - "agent"
+  - "gate"
   - "packages/*"
 
 # pnpm 11 requires postinstall build scripts to be explicitly allowlisted.
 # esbuild and sharp are pulled in by Astro and need their native binaries
 # unpacked at install time; without this the site build fails.
 allowBuilds:
+  cbor-extract: false # optional Node speed-up for cbor-x; Workers cannot load it
   esbuild: true
   sharp: true
   workerd: true

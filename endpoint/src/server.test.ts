@@ -277,8 +277,12 @@ test('handlePublicPrepare returns rows and misses from the public parse only', a
 });
 
 /** Start the real server on a free port and call `fn` with its base URL. */
-async function withServer(publicToken: string | undefined, fn: (base: string) => Promise<void>) {
-  const server = createApp('personal-token', fakeDeps(), publicToken);
+async function withServer(
+  publicToken: string | undefined,
+  fn: (base: string) => Promise<void>,
+  deps: ServerDeps = fakeDeps(),
+) {
+  const server = createApp('personal-token', deps, publicToken);
   await new Promise<void>((done) => server.listen(0, done));
   try {
     await fn(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
@@ -308,4 +312,20 @@ test('without PUBLIC_PARSE_TOKEN the public route does not exist', async () => {
   await withServer(undefined, async (base) => {
     assert.equal((await post(`${base}/public/prepare`, 'personal-token')).status, 404);
   });
+});
+
+test('a public upstream failure returns a generic message, never the error text', async () => {
+  const deps = fakeDeps({ publicPrepare: async () => { throw new Error('Anthropic 401: invalid x-api-key sk-ant-123'); } });
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    await withServer('public-token', async (base) => {
+      const res = await post(`${base}/public/prepare`, 'public-token');
+      assert.equal(res.status, 502);
+      const text = await res.text();
+      assert.ok(!/Anthropic|sk-ant/.test(text), text);
+    }, deps);
+  } finally {
+    console.error = quiet;
+  }
 });
