@@ -5,6 +5,10 @@
       "date": "2026-12-10",
       "entries": [
         {
+          "hash": "af32371",
+          "subject": "Add phone mode to the iOS app via the App Attest gate"
+        },
+        {
           "hash": "ddb77c7",
           "subject": "Add App Attest gate Worker for the App Store app"
         },
