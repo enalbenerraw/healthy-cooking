@@ -70,20 +70,23 @@ struct DailyTargets: Codable, Hashable, Sendable {
     var fiberG: Double
 }
 
-/// `GET /today`: only the local day's rows, with totals and targets.
+/// `GET /today`: only the local day's rows, with totals and targets. The
+/// phone log builds the same shape locally (`PhoneLog.today`).
 struct TodayResponse: Codable, Sendable {
     var date: String
     var rows: [MealRow]
     var totals: DayTotals
     var targets: DailyTargets
-    var text: String
 }
 
-/// `POST /prepare`: parsed rows, no write.
+/// `POST /prepare` (your own server) or the gate's `/v1/parse` (the phone):
+/// parsed rows, no write.
 struct PrepareResponse: Codable, Sendable {
     var rows: [MealRow]
     var misses: [String]
-    var summary: String
+    /// Meals left today under the gate's per-device cap (its `X-Parses-Left`
+    /// header); nil from your own server, which has no cap.
+    var parsesLeft: Int?
 }
 
 struct CommitRequest: Encodable, Sendable {

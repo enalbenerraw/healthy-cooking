@@ -82,11 +82,14 @@ struct PreparedMeal: Sendable {
     /// One meal type for the whole batch. The parser falls back to "snack"
     /// when it can't tell, so the user can correct it once here.
     var mealType: MealType
+    /// From the gate's cap; nil on your own server.
+    var parsesLeft: Int?
 
     init(transcript: String, response: PrepareResponse) {
         self.transcript = transcript
         edits = response.rows.map { RowEdit(original: $0) }
         misses = response.misses
+        parsesLeft = response.parsesLeft
         mealType = response.rows.first?.mealType ?? .snack
     }
 

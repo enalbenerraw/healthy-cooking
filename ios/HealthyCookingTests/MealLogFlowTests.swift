@@ -14,7 +14,7 @@ struct MealLogFlowTests {
     struct Declined: Error {}
 
     static func prepared(_ rows: [MealRow] = [RowEditTests.fdcRow()], misses: [String] = []) -> PrepareResponse {
-        PrepareResponse(rows: rows, misses: misses, summary: "")
+        PrepareResponse(rows: rows, misses: misses)
     }
 
     static func todayResponse() throws -> TodayResponse {

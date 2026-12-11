@@ -1,8 +1,18 @@
 # Healthy Cooking iOS app
 
-A personal SwiftUI client of the healthy-cooking API (`endpoint/`), shipped
-through TestFlight only. `project.yml` is the source of truth; the
-`.xcodeproj` is generated and gitignored.
+A SwiftUI meal logger with two modes:
+
+- **Phone (the default, and the App Store app).** Meals are parsed through
+  the App Attest gate at `api.thedigitalwell.com` (`gate/`, see
+  `docs/app-gate.md`), 6 lookups per device per rolling day, and logged on
+  the phone only (SwiftData). Daily targets start at the FDA Daily Values
+  and are editable in Settings.
+- **Your own server.** Settings → "Connect your own server" takes the
+  healthy-cooking API URL and token (`endpoint/`); meals then log to that
+  server's Google Sheet, with the test-sheet toggle and the Today widget.
+
+`project.yml` is the source of truth; the `.xcodeproj` is generated and
+gitignored.
 
 ## Build and test
 
@@ -18,8 +28,10 @@ Keep `CODE_SIGN_IDENTITY=-` (ad-hoc signing). Building with
 `CODE_SIGNING_ALLOWED=NO` strips entitlements, and every Keychain call then
 fails with `-34018`, so the connection can't be saved.
 
-The UI test (`HealthyCookingUITests`) enters the connection against the live
-API and is skipped unless both of these are exported before `xcodebuild`:
+App Attest has no simulator support, so on the simulator phone mode stops at
+"can't verify the app"; `testPhoneModeByDefault` checks exactly that. The
+server-mode UI tests enter the connection against the live API and are
+skipped unless both of these are exported before `xcodebuild`:
 
 ```sh
 export TEST_RUNNER_HC_API_URL=$(gcloud run services describe voice-log --region us-central1 --format='value(status.url)')
@@ -32,6 +44,15 @@ run.
 
 ## What's here
 
+- `HealthyCooking/Gate/`: `GateClient` (challenge, one-time key
+  registration, a signed assertion over the exact body of every parse,
+  requests sent one at a time so assertion counters arrive in order,
+  re-registration once if iOS or the gate lost the key) and the App Attest
+  wrapper. Debug builds add Settings → Developer → "Capture App Attest
+  fixture", which produced `gate/test/fixtures/real-device.json`.
+- `HealthyCooking/Backend/`: `MealBackend`, with `PhoneBackend` (gate +
+  on-device `PhoneLog`) and `ServerBackend` (your API). Views and Siri use
+  whichever `ConnectionModel.backend()` returns.
 - `HealthyCooking/API/`: `Models.swift` mirrors the endpoint's JSON
   (snake_case on the wire), `APIClient.swift` adds the bearer token.
 - `HealthyCooking/Storage/ConnectionStore.swift`: the API URL and token

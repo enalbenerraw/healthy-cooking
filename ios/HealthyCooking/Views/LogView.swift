@@ -1,14 +1,12 @@
 import SwiftUI
-import WidgetKit
 
 /// Type or dictate (keyboard mic) a meal, review the parsed rows, adjust
 /// amounts, then log once. Changing *what* was eaten means editing the
 /// transcript and preparing again, which keeps the parser's full context.
 struct LogView: View {
-    let useTestSheet: Bool
+    let backend: any MealBackend
     var onLogged: () -> Void = {}
 
-    @Environment(ConnectionModel.self) private var connection
     @Environment(\.dismiss) private var dismiss
 
     @State private var transcript = ""
@@ -31,7 +29,7 @@ struct LogView: View {
                 compose
             }
         }
-        .navigationTitle(useTestSheet ? "Log (test sheet)" : "Log a meal")
+        .navigationTitle(backend.isTest ? "Log (test sheet)" : "Log a meal")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -60,7 +58,7 @@ struct LogView: View {
             }
             .disabled(transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || phase == .preparing)
         } footer: {
-            Text("Tap the mic on the keyboard to dictate. Nothing is written until you tap Log it.")
+            Text("Tap the mic on the keyboard to dictate. Nothing is saved until you tap Log it. Logs go to \(backend.destination).")
         }
     }
 
@@ -82,8 +80,13 @@ struct LogView: View {
         } header: {
             Text("Items")
         } footer: {
-            if !meal.wrappedValue.misses.isEmpty {
-                Text("No USDA match for \(meal.wrappedValue.misses.joined(separator: ", ")). Logged with blank nutrition, never guessed.")
+            VStack(alignment: .leading, spacing: 4) {
+                if !meal.wrappedValue.misses.isEmpty {
+                    Text("No USDA match for \(meal.wrappedValue.misses.joined(separator: ", ")). Logged with blank nutrition, never guessed.")
+                }
+                if let left = meal.wrappedValue.parsesLeft {
+                    Text("\(left) meal lookup\(left == 1 ? "" : "s") left today.")
+                }
             }
         }
 
@@ -95,7 +98,7 @@ struct LogView: View {
                 if phase == .committing {
                     HStack { ProgressView(); Text("Logging…") }
                 } else {
-                    Text(useTestSheet ? "Log it to the test sheet" : "Log it").bold()
+                    Text(backend.isTest ? "Log it to the test sheet" : "Log it").bold()
                 }
             }
             .disabled(meal.wrappedValue.edits.isEmpty || phase == .committing)
@@ -112,12 +115,11 @@ struct LogView: View {
     // MARK: Actions
 
     private func prepare() async {
-        guard let client = connection.client else { return }
         let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         phase = .preparing
         error = nil
         do {
-            let response = try await client.prepare(transcript: text)
+            let response = try await backend.prepare(text)
             if response.rows.isEmpty {
                 error = "Nothing to log was found in that description."
                 phase = .composing
@@ -132,14 +134,13 @@ struct LogView: View {
     }
 
     /// One attempt only. On failure the rows stay on screen; check Today
-    /// before trying again, because the write may have landed.
+    /// before trying again, because a server write may have landed.
     private func commit() async {
-        guard let client = connection.client, let rows = meal?.rowsToCommit, !rows.isEmpty else { return }
+        guard let rows = meal?.rowsToCommit, !rows.isEmpty else { return }
         phase = .committing
         error = nil
         do {
-            _ = try await client.commit(rows: rows, test: useTestSheet)
-            WidgetCenter.shared.reloadAllTimelines()
+            try await backend.commit(rows)
             onLogged()
             dismiss()
         } catch {

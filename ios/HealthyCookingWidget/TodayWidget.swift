@@ -83,7 +83,7 @@ struct TodayWidgetView: View {
         case let .loaded(today):
             loaded(today)
         case .notConnected:
-            message("Open Healthy Cooking to connect.")
+            message("The widget shows your own server. Connect one in Settings.")
         case .failed:
             message("Couldn't reach the API. Pull to refresh in the app.")
         }
@@ -157,7 +157,6 @@ extension TodayResponse {
         date: "2026-01-01",
         rows: [],
         totals: DayTotals(kcal: 1450, proteinG: 72, carbsG: 180, fatG: 50, fiberG: 22, itemCount: 6, missingNutrition: 0),
-        targets: DailyTargets(kcal: 2400, proteinG: 100, carbsG: 320, fatG: 80, fiberG: 34),
-        text: ""
+        targets: DailyTargets(kcal: 2400, proteinG: 100, carbsG: 320, fatG: 80, fiberG: 34)
     )
 }

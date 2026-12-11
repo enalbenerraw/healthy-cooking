@@ -7,7 +7,7 @@ struct TodayView: View {
     @State private var error: String?
     @State private var loading = false
     @State private var useTestSheet = false
-    @State private var showingConnection = false
+    @State private var showingSettings = false
     @State private var showingLog = false
 
     var body: some View {
@@ -38,6 +38,9 @@ struct TodayView: View {
                         if !rows.isEmpty {
                             Section(meal.rawValue.capitalized) {
                                 ForEach(rows, id: \.self) { MealRowView(row: $0) }
+                                    .onDelete(perform: backend?.canDelete == true ? { offsets in
+                                        Task { await delete(offsets.map { rows[$0] }) }
+                                    } : nil)
                             }
                         }
                     }
@@ -46,14 +49,16 @@ struct TodayView: View {
                 Section { ProgressView() }
             }
 
-            Section {
-                Toggle("Test sheet", isOn: $useTestSheet)
+            if connection.settings != nil {
+                Section {
+                    Toggle("Test sheet", isOn: $useTestSheet)
+                }
             }
         }
         .navigationTitle("Today")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Connection", systemImage: "gearshape") { showingConnection = true }
+                Button("Settings", systemImage: "gearshape") { showingSettings = true }
             }
             ToolbarItem(placement: .bottomBar) {
                 Button("Log a meal", systemImage: "plus.circle.fill") { showingLog = true }
@@ -61,24 +66,46 @@ struct TodayView: View {
                     .font(.headline)
             }
         }
-        .sheet(isPresented: $showingConnection) {
-            NavigationStack { ConnectionView() }
+        .sheet(isPresented: $showingSettings, onDismiss: { Task { await load() } }) {
+            NavigationStack { SettingsView() }
         }
         .sheet(isPresented: $showingLog) {
-            NavigationStack {
-                LogView(useTestSheet: useTestSheet) { Task { await load() } }
+            if let backend {
+                NavigationStack {
+                    LogView(backend: backend) { Task { await load() } }
+                }
             }
         }
         .refreshable { await load() }
-        .task(id: useTestSheet) { await load() }
+        .task(id: TaskKey(test: useTestSheet, server: connection.settings)) { await load() }
+    }
+
+    private struct TaskKey: Equatable {
+        var test: Bool
+        var server: ConnectionSettings?
+    }
+
+    private var backend: (any MealBackend)? { connection.backend(test: useTestSheet) }
+
+    private func delete(_ rows: [MealRow]) async {
+        guard let backend else { return }
+        do {
+            for row in rows { try await backend.delete(row) }
+        } catch {
+            self.error = error.localizedDescription
+        }
+        await load()
     }
 
     private func load() async {
-        guard let client = connection.client else { return }
+        guard let backend else {
+            error = connection.loadError
+            return
+        }
         loading = true
         defer { loading = false }
         do {
-            today = try await client.today(test: useTestSheet)
+            today = try await backend.today()
             error = nil
         } catch is CancellationError {
             return

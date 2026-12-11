@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct HealthyCookingApp: App {
-    @State private var connection = ConnectionModel()
+    @State private var connection = ConnectionModel.shared
 
     init() {
         // Tell Siri about the "Log a meal" phrases on every launch. Without
@@ -19,23 +19,44 @@ struct HealthyCookingApp: App {
     }
 }
 
-/// App-wide connection state, loaded from the Keychain at launch.
+/// App-wide state: the phone log and gate (the App Store default), and your
+/// own server's connection if one is saved, which then takes over.
 @MainActor
 @Observable
 final class ConnectionModel {
     private(set) var settings: ConnectionSettings?
     private(set) var loadError: String?
     private let store = ConnectionStore()
+    let gate = GateClient()
+    /// Nil only if the on-device store can't open; `loadError` says why.
+    let phoneLog: PhoneLog?
 
-    init() {
+    /// Shared by the app and the Siri intent, so both use one store.
+    static let shared = ConnectionModel()
+
+    private init() {
+        var problems: [String] = []
+        do {
+            phoneLog = try PhoneLog()
+        } catch {
+            phoneLog = nil
+            problems.append("Couldn't open the meal log on this iPhone: \(error.localizedDescription)")
+        }
         do {
             settings = try store.load()
         } catch {
-            loadError = error.localizedDescription
+            problems.append(error.localizedDescription)
         }
+        loadError = problems.isEmpty ? nil : problems.joined(separator: " ")
     }
 
     var client: APIClient? { settings.map { APIClient(settings: $0) } }
+
+    /// Your server when one is connected, otherwise the phone.
+    func backend(test: Bool = false) -> (any MealBackend)? {
+        if let client { return ServerBackend(client: client, test: test) }
+        return phoneLog.map { PhoneBackend(gate: gate, log: $0) }
+    }
 
     func save(_ new: ConnectionSettings) throws {
         try store.save(new)
@@ -53,11 +74,7 @@ struct RootView: View {
 
     var body: some View {
         NavigationStack {
-            if connection.settings != nil {
-                TodayView()
-            } else {
-                ConnectionView()
-            }
+            TodayView()
         }
     }
 }

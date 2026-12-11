@@ -26,6 +26,9 @@ targets:
       properties:
         keychain-access-groups:
           - $(AppIdentifierPrefix)com.thedigitalwell.HealthyCooking.shared
+        # The gate accepts production App Attest keys only, including from
+        # Xcode builds (docs/app-gate.md).
+        com.apple.developer.devicecheck.appattest-environment: production
     info:
       path: HealthyCooking/Info.plist
       properties:

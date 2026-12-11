@@ -88,5 +88,5 @@ Before any Durable Object is touched, the Worker rejects a body over 2 KB, malfo
 
 ## Before App Store release
 
-- **Real-device fixture.** The tests' fake Apple shares the verifier's reading of Apple's docs. Capture one real attestation and assertion from the iOS build (step 3) and add them as a fixture checked against the real pinned root with a fixed date.
-- **Key accumulation (open decision).** Keys never expire, so one person reinstalling 20 times a day for 3 days holds 60 keys, which is 360 parses a day, above the 300 global cap. Spend stays capped; availability for everyone else does not. Options: a smaller shared daily budget for keys under N days old, or the fraud-metric receipt check.
+- ~~Real-device fixture.~~ Done 2026-12-10: `gate/test/fixtures/real-device.json` (an iPhone 17 Pro Max, production environment, never registered) verifies against the real Apple root in `gate/test/real-device.test.ts`.
+- **Key accumulation.** Keys never expire, so one person reinstalling 20 times a day for 3 days holds 60 keys, which is 360 parses a day, above the 300 global cap; the same person can also use up the 20 new installs a day. Spend stays capped; availability for everyone else does not. A young-key budget only delays this a week, so the fix is Apple's fraud-metric check on the stored receipt (it counts keys per physical device), which needs a DeviceCheck key from the developer account.

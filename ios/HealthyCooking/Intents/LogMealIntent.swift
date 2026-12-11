@@ -1,8 +1,8 @@
 import AppIntents
-import WidgetKit
 
 /// "Log a meal in Healthy Cooking": Siri asks what you ate, reads back the
-/// parsed items and macros, and logs to the live sheet only after you confirm.
+/// parsed items and macros, and logs only after you confirm: to this iPhone,
+/// or to your server's live sheet when one is connected.
 struct LogMealIntent: AppIntent {
     static let title: LocalizedStringResource = "Log a Meal"
     static let description = IntentDescription(
@@ -15,34 +15,32 @@ struct LogMealIntent: AppIntent {
     var meal: String?
 
     enum IntentError: Error, CustomLocalizedStringResourceConvertible {
-        case notConnected
+        case logUnavailable
 
         var localizedStringResource: LocalizedStringResource {
             switch self {
-            case .notConnected: "Open Healthy Cooking and save the API connection first."
+            case .logUnavailable: "Open Healthy Cooking: the meal log on this iPhone couldn't be opened."
             }
         }
     }
 
+    @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard let settings = try ConnectionStore().load() else { throw IntentError.notConnected }
-        let client = APIClient(settings: settings)
+        // Siri always logs for real: the test sheet is an in-app toggle only.
+        guard let backend = ConnectionModel.shared.backend() else { throw IntentError.logUnavailable }
         let parameter = $meal
 
         let flow = MealLogFlow(
             ask: { try await parameter.requestValue("What did you eat?") },
-            prepare: { try await client.prepare(transcript: $0) },
+            prepare: { try await backend.prepare($0) },
             confirm: { text in
                 try await requestConfirmation(
                     actionName: .log,
                     dialog: IntentDialog(stringLiteral: text)
                 )
             },
-            commit: { rows in
-                _ = try await client.commit(rows: rows, test: false)
-                WidgetCenter.shared.reloadAllTimelines()
-            },
-            today: { try await client.today(test: false) }
+            commit: { try await backend.commit($0) },
+            today: { try await backend.today() }
         )
 
         switch try await flow.run(meal: meal) {

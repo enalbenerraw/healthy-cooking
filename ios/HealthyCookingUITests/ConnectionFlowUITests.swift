@@ -19,11 +19,7 @@ final class ConnectionFlowUITests: XCTestCase {
         }
         let app = XCUIApplication()
         app.launch()
-
-        if app.buttons["Connection"].waitForExistence(timeout: 3) {
-            app.buttons["Connection"].tap()
-            if app.buttons["Forget connection"].exists { app.buttons["Forget connection"].tap() }
-        }
+        Self.openServerSettings(app)
 
         let urlField = app.textFields.firstMatch
         XCTAssertTrue(urlField.waitForExistence(timeout: 5))
@@ -39,9 +35,11 @@ final class ConnectionFlowUITests: XCTestCase {
         app.buttons["Save"].tap()
 
         // iOS offers to save the typed token to Passwords; that system sheet
-        // covers Today and swallows taps until answered.
+        // covers the app and swallows taps until answered.
         let notNow = app.buttons["Not Now"]
         if notNow.waitForExistence(timeout: 5) { notNow.tap() }
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
 
         XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 30))
         // MacroRow combines its children, so match the combined label.
@@ -49,6 +47,53 @@ final class ConnectionFlowUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH 'Calories'")).firstMatch
         XCTAssertTrue(calories.waitForExistence(timeout: 30), "Today totals never loaded")
         XCTAssertTrue(calories.label.contains("2,400") || calories.label.contains("2400"), calories.label)
+    }
+
+    /// The App Store default: no server, FDA targets, meals on the phone. The
+    /// simulator has no App Attest, so a lookup must fail with that reason
+    /// (and never fall through to anything else).
+    @MainActor
+    func testPhoneModeByDefault() throws {
+        let app = XCUIApplication()
+        app.launch()
+        Self.forgetServer(app)
+
+        XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 10))
+        let calories = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Calories'")).firstMatch
+        XCTAssertTrue(calories.waitForExistence(timeout: 10), "Today totals never loaded")
+        XCTAssertTrue(calories.label.contains("2,000") || calories.label.contains("2000"), calories.label)
+        XCTAssertFalse(app.switches["Test sheet"].exists, "test sheet toggle is server-only")
+
+        app.buttons["Log a meal"].tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("one banana")
+        app.buttons["Prepare"].tap()
+        let unsupported = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'App Attest'")).firstMatch
+        XCTAssertTrue(unsupported.waitForExistence(timeout: 10), "expected the App Attest message on the simulator")
+    }
+
+    /// Settings → the server screen, forgetting any saved connection first.
+    @MainActor
+    static func openServerSettings(_ app: XCUIApplication) {
+        forgetServer(app)
+        app.buttons["Settings"].tap()
+        app.buttons["Connect your own server"].tap()
+    }
+
+    /// Leaves the app on Today with no server connected.
+    @MainActor
+    static func forgetServer(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 10))
+        app.buttons["Settings"].tap()
+        if app.buttons["Your server"].waitForExistence(timeout: 2) {
+            app.buttons["Your server"].tap()
+            app.buttons["Forget connection"].tap()
+            app.buttons["BackButton"].tap()
+        }
+        app.buttons["Done"].tap()
     }
 
     /// Prepare → edit grams → log, against SHEETS_ID_TEST only (the toggle is

@@ -147,7 +147,7 @@ struct RowEditTests {
     }
 
     @Test func batchMealTypeOverridesEveryRow() throws {
-        let response = PrepareResponse(rows: [Self.fdcRow(), Self.recipeRow()], misses: [], summary: "")
+        let response = PrepareResponse(rows: [Self.fdcRow(), Self.recipeRow()], misses: [])
         var meal = PreparedMeal(transcript: "chicken and lentils", response: response)
         #expect(meal.mealType == .lunch)
         meal.mealType = .dinner
