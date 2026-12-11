@@ -5,6 +5,10 @@
       "date": "2026-12-10",
       "entries": [
         {
+          "hash": "a1edc02",
+          "subject": "Cap gate CPU at 100 ms on Workers Paid"
+        },
+        {
           "hash": "af32371",
           "subject": "Add phone mode to the iOS app via the App Attest gate"
         },
