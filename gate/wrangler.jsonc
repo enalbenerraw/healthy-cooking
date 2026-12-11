@@ -7,6 +7,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // Workers Paid. A cold attest verification measured 14 to 38 ms, over the
+  // Free plan's 10 ms; 100 ms leaves room while capping any one request.
+  "limits": { "cpu_ms": 100 },
   "routes": [{ "pattern": "api.thedigitalwell.com", "custom_domain": true }],
   "vars": {
     "APP_ID": "JHM67A2Q8N.com.thedigitalwell.HealthyCooking",
