@@ -5,6 +5,10 @@
       "date": "2026-12-13",
       "entries": [
         {
+          "hash": "335d67b",
+          "subject": "Add personal USDA food fallbacks to the backlog"
+        },
+        {
           "hash": "35f9967",
           "subject": "Add sauce and prepared-component USDA matching to the backlog"
         },
