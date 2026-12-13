@@ -5,6 +5,18 @@
       "date": "2026-12-13",
       "entries": [
         {
+          "hash": "35f9967",
+          "subject": "Add sauce and prepared-component USDA matching to the backlog"
+        },
+        {
+          "hash": "b10d119",
+          "subject": "Rerun USDA nutrition for the DASH week Friday dinner"
+        },
+        {
+          "hash": "1aab7a3",
+          "subject": "Fall back to whole-grain bread when USDA has no match for a bread"
+        },
+        {
           "hash": "a3926e1",
           "subject": "Publish post on the two DASH holiday menus"
         },
