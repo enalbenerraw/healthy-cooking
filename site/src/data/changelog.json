@@ -5,6 +5,18 @@
       "date": "2026-12-13",
       "entries": [
         {
+          "hash": "6032628",
+          "subject": "Add DASH week menu draft for December 14"
+        },
+        {
+          "hash": "1e8ffcd",
+          "subject": "Replace support email with a Turnstile-protected contact form"
+        },
+        {
+          "hash": "38d2d59",
+          "subject": "Add Privacy and Support links to the site footer"
+        },
+        {
           "hash": "ac8c797",
           "subject": "Re-register when iOS reports a leftover attest key as invalid input"
         },
