@@ -4,12 +4,11 @@ type: menu
 published: true
 date: 2026-12-21
 week_start: 2026-12-21
-focus_ingredients: [salmon, scallops, shrimp, pomegranate, citrus, winter squash]
-tags: [dash, heart-healthy, low-sodium, holiday, christmas, seafood, entertaining]
+focus_ingredients: [ salmon, scallops, shrimp, pomegranate, citrus, winter squash ]
+tags: [ dash, heart-healthy, low-sodium, holiday, christmas, seafood, entertaining ]
 summary: A low-sodium Christmas Day built around a citrus-roasted side of salmon with pomegranate-pistachio gremolata, served alongside a guest's beef roast, with seared scallops for anyone who skips fish.
 
-# No `targets:` block: a feast day isn't judged against weekday targets, and
-# only the library recipes below carry FDC-validated nutrition.
+# No `targets:` block: a feast day isn't judged against weekday targets.
 
 days:
   - label: Christmas morning
@@ -24,12 +23,31 @@ days:
         fiber_g: 1.3
       - meal_type: breakfast
         title: "Clementines, pomegranate arils, and plain Greek yogurt with cinnamon"
+        kcal: 405
+        protein_g: 23.6
+        carbs_g: 55.5
+        fat_g: 12.1
+        fiber_g: 9.6
   - label: Christmas afternoon
     meals:
       - meal_type: snack
         title: "Shrimp cocktail with a no-salt-added tomato, lemon, and fresh horseradish sauce"
+        kcal: 124
+        protein_g: 21.9
+        carbs_g: 10.3
+        fat_g: 0.9
+        fiber_g: 2.8
+        nutrition_misses:
+          - fresh horseradish
       - meal_type: snack
         title: "Crudité wreath (endive, radishes, snap peas, rainbow carrots) around a white bean, rosemary, and roasted garlic dip"
+        kcal: 400
+        protein_g: 24.6
+        carbs_g: 77.2
+        fat_g: 1.6
+        fiber_g: 23.4
+        nutrition_misses:
+          - roasted garlic
   - label: Christmas dinner
     meals:
       - meal_type: dinner
@@ -42,14 +60,48 @@ days:
         fiber_g: 7.8
       - meal_type: dinner
         title: "Centerpiece: citrus and herb roasted side of salmon with pomegranate-pistachio gremolata"
+        kcal: 374
+        protein_g: 45.4
+        carbs_g: 4.6
+        fat_g: 18.4
+        fiber_g: 1.5
+        nutrition_misses:
+          - citrus herb sauce
       - meal_type: dinner
         title: "For non-fish eaters: seared scallops with the same gremolata and a squeeze of blood orange"
+        kcal: 194
+        protein_g: 31.2
+        carbs_g: 15
+        fat_g: 1.4
+        fiber_g: 1.4
+        nutrition_misses:
+          - gremolata
       - meal_type: dinner
         title: "Wild rice and farro pilaf with cranberries, toasted pecans, and lacinato kale"
+        kcal: 494
+        protein_g: 10.4
+        carbs_g: 73.1
+        fat_g: 21.8
+        fiber_g: 9.5
+        nutrition_misses:
+          - cooked farro
       - meal_type: dinner
         title: "Maple-orange roasted rainbow carrots and delicata squash rings with thyme"
+        kcal: 63
+        protein_g: 1.5
+        carbs_g: 14.6
+        fat_g: 0.4
+        fiber_g: 4.3
+        nutrition_misses:
+          - roasted delicata squash
+          - maple-orange glaze
       - meal_type: dinner
         title: "Garlic-lemon green beans with toasted slivered almonds"
+        kcal: 211
+        protein_g: 8.5
+        carbs_g: 17
+        fat_g: 14.4
+        fiber_g: 8
       - meal_type: dinner
         title: "Walnut and flaxseed boule, sliced warm with olive oil for dipping"
         recipe: original/walnut-flaxseed-boule
@@ -60,6 +112,13 @@ days:
         fiber_g: 2.2
       - meal_type: snack
         title: "Dessert: red wine and star anise poached pears with dark chocolate, pistachio, and orange-zest bark"
+        kcal: 92
+        protein_g: 0.9
+        carbs_g: 23.8
+        fat_g: 0.5
+        fiber_g: 5
+        nutrition_misses:
+          - dark chocolate pistachio orange-zest bark
 ---
 
 Christmas this year is a two-centerpiece table. One guest is bringing a beef
@@ -103,7 +162,9 @@ plates heavy on vegetables, fruit, and whole grains.
   (about 20 minutes at 400°F for a full side); sear the scallops and finish
   the green beans while the salmon rests.
 
-> **Nutrition note.** Numbers appear only on the three library recipes (the
-> muffins, the salad, and the boule), which carry FDC-validated ingredients.
-> The rest are planned dishes, so their macros are blank rather than invented.
-> The beef roast is a guest's dish and isn't part of this plan.
+> **Nutrition note.** The three library recipes (the muffins, the salad, and
+> the boule) use their exact ingredient weights. Every other dish was split
+> into ingredients with estimated one-serving portions, and USDA FoodData
+> Central supplied every nutrient. Where USDA had no match for an ingredient,
+> it counts as 0 and the dish shows as a floor (≥), never a guess. The beef
+> roast is a guest's dish and isn't part of this plan.
