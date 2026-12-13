@@ -51,7 +51,11 @@ actor GateClient {
             return try await post(body, keyId: try await registeredKey())
         } catch GateError.unknownKey {
             try keys.clear()
-        } catch let error as DCError where error.code == .invalidKey {
+        } catch let error as DCError where error.code == .invalidKey || error.code == .invalidInput {
+            // The Keychain outlives a reinstall but the attest key does not, so a
+            // stored key id can be unknown to iOS. It reports that as invalidKey,
+            // or as invalidInput (TestFlight over a debug install, 2026-12-13);
+            // our input is always a 32-byte hash, so either means: register anew.
             try keys.clear()
         }
         return try await post(body, keyId: try await registeredKey())

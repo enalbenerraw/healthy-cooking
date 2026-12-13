@@ -9,7 +9,7 @@
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
   // Workers Paid. A cold install (attestation plus fraud receipt check)
-  // measures about 50 ms, over the Free plan's 10 ms; 200 ms leaves room while
+  // used 101 ms live, over the Free plan's 10 ms; 200 ms leaves room while
   // still capping any one request.
   "limits": { "cpu_ms": 200 },
   "routes": [{ "pattern": "api.thedigitalwell.com", "custom_domain": true }],

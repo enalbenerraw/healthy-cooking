@@ -96,4 +96,5 @@ On a new install, after the attestation verifies, the gate exchanges Apple's att
 
 - **Fails open.** If Apple is unreachable, refuses the exchange, or returns a receipt that fails verification, the gate logs a warning and registers the key with no metric. The daily caps still bound spend.
 - **Verified live 2026-12-12:** the real-device fixture's receipt exchanged for a verified RECEIPT with risk metric 5.
-- **CPU:** a cold install (attestation plus receipt verification) measures about 52 ms under Node, so `limits.cpu_ms` is 200. The exchange's network wait is not CPU time.
+- **Verified through the app 2026-12-13** (TestFlight 1.0.0 (3) on a real iPhone): attest 204 with no fail-open warning, then parse 200.
+- **CPU:** a cold install (attestation plus receipt verification) measures about 52 ms under Node but used 101 ms live (`wrangler tail`), so `limits.cpu_ms` is 200. The exchange's network wait is not CPU time.

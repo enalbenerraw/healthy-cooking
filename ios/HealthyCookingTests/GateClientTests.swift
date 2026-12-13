@@ -14,7 +14,7 @@ struct GateClientTests {
             var generated = 0
             var attested: [(keyId: String, hash: Data)] = []
             var asserted: [(keyId: String, hash: Data)] = []
-            var invalidOnNextAssertion = false
+            var failNextAssertion: DCError.Code?
         }
         var isSupported: Bool { true }
 
@@ -29,9 +29,9 @@ struct GateClientTests {
 
         func generateAssertion(_ keyId: String, clientDataHash: Data) async throws -> Data {
             try state.withLock {
-                if $0.invalidOnNextAssertion {
-                    $0.invalidOnNextAssertion = false
-                    throw DCError(.invalidKey)
+                if let code = $0.failNextAssertion {
+                    $0.failNextAssertion = nil
+                    throw DCError(code)
                 }
                 $0.asserted.append((keyId, clientDataHash))
             }
@@ -120,10 +120,13 @@ struct GateClientTests {
         #expect(try keys.load() == "key-1")
     }
 
-    @Test func reRegistersWhenIOSInvalidatedTheKey() async throws {
+    /// A reinstall keeps the Keychain but not the attest key: iOS answers the
+    /// leftover key id with invalidInput (seen on TestFlight), or invalidKey.
+    @Test(arguments: [DCError.Code.invalidKey, .invalidInput])
+    func reRegistersWhenIOSNoLongerHasTheKey(_ code: DCError.Code) async throws {
         let (attest, keys, gate) = (FakeAttest(), MemoryKeys(), FakeGate())
         try keys.save("restored-key")
-        attest.state.withLock { $0.invalidOnNextAssertion = true }
+        attest.state.withLock { $0.failNextAssertion = code }
         gate.parseReplies.withLock { $0 = [Self.okParse] }
         _ = try await client(attest, keys, gate).parse("x")
         #expect(gate.paths() == ["/v1/challenge", "/v1/attest", "/v1/parse"])
