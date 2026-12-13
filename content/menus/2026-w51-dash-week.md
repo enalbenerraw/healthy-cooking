@@ -1,7 +1,7 @@
 ---
 title: "Week of December 14: A DASH Week for Blood Pressure"
 type: menu
-published: false
+published: true
 date: 2026-12-14
 week_start: 2026-12-14
 focus_ingredients: [salmon, chicken, lentils, white beans, tofu, oats]
