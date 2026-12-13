@@ -37,7 +37,15 @@ struct LogView: View {
             }
         }
         .interactiveDismissDisabled(phase == .committing)
-        .onAppear { transcriptFocused = meal == nil }
+        .onAppear {
+            #if DEBUG
+            if DemoData.reviewRequested, meal == nil {
+                meal = DemoData.review
+                phase = .reviewing
+            }
+            #endif
+            transcriptFocused = meal == nil
+        }
     }
 
     // MARK: Compose

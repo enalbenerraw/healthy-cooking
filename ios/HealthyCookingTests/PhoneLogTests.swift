@@ -45,6 +45,6 @@ struct PhoneLogTests {
         mine.proteinG = 120
         store.save(mine)
         #expect(store.load().proteinG == 120)
-        UserDefaults.standard.removeObject(forKey: store.key)
+        UserDefaults(suiteName: PhoneLog.appGroup)?.removeObject(forKey: store.key)
     }
 }

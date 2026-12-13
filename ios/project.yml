@@ -12,8 +12,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   HealthyCooking:
     type: application
@@ -26,6 +26,9 @@ targets:
       properties:
         keychain-access-groups:
           - $(AppIdentifierPrefix)com.thedigitalwell.HealthyCooking.shared
+        # The phone log and targets, shared with the widget.
+        com.apple.security.application-groups:
+          - group.com.thedigitalwell.HealthyCooking
         # The gate accepts production App Attest keys only, including from
         # Xcode builds (docs/app-gate.md).
         com.apple.developer.devicecheck.appattest-environment: production
@@ -49,16 +52,19 @@ targets:
   HealthyCookingWidget:
     type: app-extension
     platform: iOS
-    # Shares the API client, models, and Keychain store with the app.
+    # Shares the API client, models, Keychain store, and phone log with the app.
     sources:
       - HealthyCookingWidget
       - HealthyCooking/API
       - HealthyCooking/Storage
+      - HealthyCooking/Backend/PhoneLog.swift
     entitlements:
       path: HealthyCookingWidget/HealthyCookingWidget.entitlements
       properties:
         keychain-access-groups:
           - $(AppIdentifierPrefix)com.thedigitalwell.HealthyCooking.shared
+        com.apple.security.application-groups:
+          - group.com.thedigitalwell.HealthyCooking
     info:
       path: HealthyCookingWidget/Info.plist
       properties:

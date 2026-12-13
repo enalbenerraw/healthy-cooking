@@ -76,6 +76,9 @@ struct TodayView: View {
                 }
             }
         }
+        #if DEBUG
+        .onAppear { if DemoData.reviewRequested { showingLog = true } }
+        #endif
         .refreshable { await load() }
         .task(id: TaskKey(test: useTestSheet, server: connection.settings)) { await load() }
     }

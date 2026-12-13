@@ -18,7 +18,6 @@ struct TodayWidgetIntent: WidgetConfigurationIntent {
 struct TodayEntry: TimelineEntry {
     enum State {
         case loaded(TodayResponse)
-        case notConnected
         case failed(String)
     }
 
@@ -39,12 +38,16 @@ struct TodayProvider: AppIntentTimelineProvider {
         Timeline(entries: [await fetch()], policy: .after(Self.nextRefresh(after: .now)))
     }
 
+    /// Your server's day when one is connected, otherwise this iPhone's log
+    /// (shared with the app through the App Group).
     private func fetch() async -> TodayEntry {
         do {
-            guard let settings = try ConnectionStore().load() else {
-                return TodayEntry(date: .now, state: .notConnected)
+            let today: TodayResponse
+            if let settings = try ConnectionStore().load() {
+                today = try await APIClient(settings: settings).today(test: false)
+            } else {
+                today = try await MainActor.run { try PhoneLog().today(targets: TargetsStore().load()) }
             }
-            let today = try await APIClient(settings: settings).today(test: false)
             return TodayEntry(date: .now, state: .loaded(today))
         } catch {
             return TodayEntry(date: .now, state: .failed(error.localizedDescription))
@@ -82,8 +85,6 @@ struct TodayWidgetView: View {
         switch entry.state {
         case let .loaded(today):
             loaded(today)
-        case .notConnected:
-            message("The widget shows your own server. Connect one in Settings.")
         case .failed:
             message("Couldn't reach the API. Pull to refresh in the app.")
         }

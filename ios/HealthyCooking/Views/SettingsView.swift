@@ -35,7 +35,7 @@ struct SettingsView: View {
             } footer: {
                 Text(connection.settings == nil
                     ? "For people running their own copy of the open-source healthy-cooking API. Not needed to use the app."
-                    : "Connected: meals log to your server's sheet instead of this iPhone.")
+                    : "Connected: meals log to your server's sheet instead of this iPhone, and the widget shows your server's day.")
             }
 
             #if DEBUG

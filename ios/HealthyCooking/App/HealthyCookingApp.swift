@@ -37,7 +37,11 @@ final class ConnectionModel {
     private init() {
         var problems: [String] = []
         do {
-            phoneLog = try PhoneLog()
+            let log = try PhoneLog()
+            #if DEBUG
+            if DemoData.mealsRequested { try DemoData.seed(log) }
+            #endif
+            phoneLog = log
         } catch {
             phoneLog = nil
             problems.append("Couldn't open the meal log on this iPhone: \(error.localizedDescription)")

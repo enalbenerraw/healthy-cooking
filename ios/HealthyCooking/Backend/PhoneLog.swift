@@ -15,15 +15,21 @@ final class LoggedItem {
 }
 
 /// The App Store app's food log: on this phone only, never sent anywhere.
+/// Stored in the App Group container so the Today widget can read it.
 @MainActor
 final class PhoneLog {
+    nonisolated static let appGroup = "group.com.thedigitalwell.HealthyCooking"
+
     let container: ModelContainer
     private var context: ModelContext { container.mainContext }
 
     init(inMemory: Bool = false) throws {
         container = try ModelContainer(
             for: LoggedItem.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory)
+            configurations: ModelConfiguration(
+                isStoredInMemoryOnly: inMemory,
+                groupContainer: inMemory ? .none : .identifier(Self.appGroup)
+            )
         )
     }
 
@@ -86,19 +92,21 @@ final class PhoneLog {
     }
 }
 
-/// Daily targets for the phone log, editable in Settings. Defaults are the
-/// FDA Daily Values on a 2,000-calorie diet.
+/// Daily targets for the phone log, editable in Settings and shared with the
+/// widget. Defaults are the FDA Daily Values on a 2,000-calorie diet.
 struct TargetsStore: Sendable {
     static let fdaDailyValues = DailyTargets(kcal: 2000, proteinG: 50, carbsG: 275, fatG: 78, fiberG: 28)
     var key = "dailyTargets"
 
+    private var defaults: UserDefaults { UserDefaults(suiteName: PhoneLog.appGroup) ?? .standard }
+
     func load() -> DailyTargets {
-        guard let data = UserDefaults.standard.data(forKey: key),
+        guard let data = defaults.data(forKey: key),
               let targets = try? JSONDecoder().decode(DailyTargets.self, from: data) else { return Self.fdaDailyValues }
         return targets
     }
 
     func save(_ targets: DailyTargets) {
-        UserDefaults.standard.set(try? JSONEncoder().encode(targets), forKey: key)
+        defaults.set(try? JSONEncoder().encode(targets), forKey: key)
     }
 }

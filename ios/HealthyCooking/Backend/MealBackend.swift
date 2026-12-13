@@ -36,6 +36,7 @@ struct PhoneBackend: MealBackend {
 
     func commit(_ rows: [MealRow]) async throws {
         try log.add(rows)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     func today() async throws -> TodayResponse {
@@ -44,6 +45,7 @@ struct PhoneBackend: MealBackend {
 
     func delete(_ row: MealRow) async throws {
         try log.delete(row)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }
 
@@ -62,7 +64,6 @@ struct ServerBackend: MealBackend {
 
     func commit(_ rows: [MealRow]) async throws {
         _ = try await client.commit(rows: rows, test: test)
-        // The Today widget reads your server, so refresh it.
         WidgetCenter.shared.reloadAllTimelines()
     }
 
