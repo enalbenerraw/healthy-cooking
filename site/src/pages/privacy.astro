@@ -1,0 +1,86 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Privacy Policy · Healthy Cooking app"
+  description="What the Healthy Cooking iPhone app collects, where your meals go, and what is kept."
+>
+  <h1>Privacy Policy: Healthy Cooking for iPhone</h1>
+  <p class="lead">
+    Your meal log stays on your iPhone. The app has no accounts, no ads, no
+    analytics, and no tracking. The only data that leaves your phone is the
+    meal you ask it to look up.
+  </p>
+  <p>Effective December 11, 2026.</p>
+
+  <h2>What stays on your iPhone</h2>
+  <ul>
+    <li>Every meal you log, with its nutrition.</li>
+    <li>Your daily targets.</li>
+  </ul>
+  <p>
+    Nothing in this list is sent to us. Deleting a meal in the app removes it;
+    deleting the app removes all of it.
+  </p>
+
+  <h2>What happens when you look up a meal</h2>
+  <p>
+    When you tap Prepare (or ask Siri to log a meal), the words you typed or
+    dictated go over an encrypted connection to our service, which:
+  </p>
+  <ol>
+    <li>
+      Receives the request on Cloudflare (<code>api.thedigitalwell.com</code>),
+      which checks that it comes from a genuine copy of the app and is within
+      the daily limit.
+    </li>
+    <li>Forwards the meal text to our server on Google Cloud.</li>
+    <li>
+      Sends the meal text to Anthropic (Claude) to identify the foods and
+      amounts, and sends the food names to USDA FoodData Central to look up
+      their nutrition.
+    </li>
+    <li>Returns the result to your phone.</li>
+  </ol>
+  <p>
+    We do not store the meal text, and it is not linked to you. Anthropic
+    processes it under its commercial terms, which do not use it to train
+    models; see the <a href="https://www.anthropic.com/legal/privacy">Anthropic Privacy Policy</a>.
+    Dictation is handled by your iPhone's keyboard under Apple's privacy terms.
+  </p>
+
+  <h2>What our service keeps</h2>
+  <ul>
+    <li>
+      <strong>A device key.</strong> Apple App Attest creates a key on your
+      iPhone so our service can tell a genuine copy of the app from a script.
+      We keep its identifier, its public key, Apple's receipt for it, Apple's
+      fraud risk count for the device, and the times of your lookups in the
+      last 24 hours (to enforce the daily limit). None of it identifies you.
+    </li>
+    <li>
+      <strong>Network logs.</strong> Cloudflare and Google Cloud see your IP
+      address to deliver the request; we use it only to limit how many
+      requests one network can make. Their request logs (without meal text)
+      are kept for a short period for troubleshooting, then deleted.
+    </li>
+  </ul>
+  <p>We do not sell, share, or use any of this for advertising.</p>
+
+  <h2>Connecting your own server</h2>
+  <p>
+    The app can connect to a server you run yourself (from the open-source
+    project). In that mode your meals go to your server and its Google Sheet,
+    not to our service.
+  </p>
+
+  <h2>Children</h2>
+  <p>The app is not directed to children under 13.</p>
+
+  <h2>Changes and contact</h2>
+  <p>
+    If this policy changes, the new version will be posted here with a new
+    effective date. Questions: <a href="mailto:blane@blanewarrene.com">blane@blanewarrene.com</a>.
+  </p>
+</BaseLayout>

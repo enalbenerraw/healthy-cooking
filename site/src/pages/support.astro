@@ -1,0 +1,62 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Support · Healthy Cooking app"
+  description="How the Healthy Cooking iPhone app works, its daily limit, and how to get help."
+>
+  <h1>Healthy Cooking for iPhone: Support</h1>
+  <p class="lead">
+    Say or type what you ate. The app looks up each food in USDA FoodData
+    Central, shows you the match and its nutrition, and logs it on your
+    iPhone once you confirm.
+  </p>
+
+  <h2>How do I log a meal?</h2>
+  <ol>
+    <li>Tap the plus button, then type or dictate the meal ("two eggs and toast for breakfast").</li>
+    <li>Tap Prepare. Check each item, its USDA match, and the grams; adjust any amount.</li>
+    <li>Tap Log it.</li>
+  </ol>
+  <p>You can also say "Log a meal in Healthy Cooking" to Siri.</p>
+
+  <h2>Why is there a daily limit?</h2>
+  <p>
+    Each lookup uses a paid AI service, and the app is free. Each iPhone gets
+    6 meal lookups in any 24 hours; the app shows how many are left and when
+    the next one frees up. Logged meals never count against the limit.
+  </p>
+
+  <h2>What if a food has no match?</h2>
+  <p>
+    It is logged with blank nutrition and flagged, never guessed, so your
+    totals are a floor rather than an estimate.
+  </p>
+
+  <h2>"This device can't verify the app"</h2>
+  <p>
+    The app uses Apple App Attest to show it is a genuine copy. It needs an
+    iPhone with a Secure Enclave and an internet connection. If the message
+    persists, update iOS and try again, or contact us.
+  </p>
+
+  <h2>How do I delete my data?</h2>
+  <p>
+    Swipe left on any item in Today to delete it. Deleting the app deletes
+    the whole log. See the <a href="/privacy">privacy policy</a> for what our
+    service keeps.
+  </p>
+
+  <h2>Are the targets medical advice?</h2>
+  <p>
+    No. The default targets are the FDA Daily Values for a 2,000-calorie
+    diet. Set your own with your doctor or a registered dietitian.
+  </p>
+
+  <h2>Contact</h2>
+  <p>
+    Email <a href="mailto:blane@blanewarrene.com">blane@blanewarrene.com</a>.
+    The app is open source: <a href="https://github.com/enalbenerraw/healthy-cooking">github.com/enalbenerraw/healthy-cooking</a>.
+  </p>
+</BaseLayout>
