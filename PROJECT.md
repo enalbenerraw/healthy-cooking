@@ -660,6 +660,23 @@ Future work, ordered roughly by likely value:
     `tracker/src/fdc.ts`) would cover these, with the substitution named in
     the description.
 
+- **Personal food fallbacks ("always use this USDA food").** Proposed
+  2026-12-13. Each user keeps a list of foods they eat constantly, each
+  pinned to one USDA food they picked from real search results (by FDC id,
+  so it's fixed data, not an AI pick). Generalizes the bread stand-in and
+  covers the sauce and variety gaps above per person.
+  - **Lookup order:** personal list (exact normalized name, skips the search
+    and the AI matching step) → normal USDA search and pick → built-in
+    fallbacks (whole-grain bread) → miss.
+  - **Setup:** mainly from a miss ("Always use..." plus a USDA search, saved
+    on pick), plus a Settings list to review, edit, or remove entries.
+  - **Phase 1, CLI (about 2 to 3 hours):** a repo file read by the tracker
+    and `menu:nutrition`, with an "always use" prompt in the log review step.
+  - **Phase 2, iPhone app (roughly 1 to 2 days plus App Store review):** the
+    list stays on the phone and is sent with each lookup request, so the
+    server keeps nothing; a Swift settings screen plus a request field.
+    Start after 1.0 clears review.
+
 ---
 
 ## Next step
