@@ -5,6 +5,10 @@
       "date": "2026-12-13",
       "entries": [
         {
+          "hash": "ac8c797",
+          "subject": "Re-register when iOS reports a leftover attest key as invalid input"
+        },
+        {
           "hash": "b22546f",
           "subject": "Add app privacy and support pages and App Store listing drafts"
         },
