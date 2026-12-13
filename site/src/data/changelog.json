@@ -5,6 +5,18 @@
       "date": "2026-12-13",
       "entries": [
         {
+          "hash": "a3926e1",
+          "subject": "Publish post on the two DASH holiday menus"
+        },
+        {
+          "hash": "16f66c0",
+          "subject": "Fill USDA nutrition into the DASH week and Christmas menus"
+        },
+        {
+          "hash": "449731b",
+          "subject": "Add menu:nutrition to backfill USDA macros into menus"
+        },
+        {
           "hash": "52b0ef2",
           "subject": "Publish DASH-friendly Christmas menu with a salmon centerpiece"
         },
