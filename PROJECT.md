@@ -641,6 +641,25 @@ Future work, ordered roughly by likely value:
   `site/public/`, wired via `<link rel="icon">` in `BaseLayout.astro`
   (replaced the blank `data:,` icon).
 
+- **USDA matching for sauces and prepared components.** Found 2026-12-13
+  while backfilling menu nutrition. These miss in FDC and count as 0, so the
+  meal shows as a floor:
+  - **Sauces and dressings:** hollandaise, balsamic and Dijon-herb
+    vinaigrettes, gremolata, homemade glazes. Likely fix: decompose a sauce
+    into its base ingredients before lookup (hollandaise → egg yolk, butter,
+    lemon juice), either by having the parser expand known sauces or by
+    keeping house sauce recipes in the library (`three-seafood-pan-sauces` is
+    a start) so they resolve like any other recipe reference.
+  - **Cooking-method qualifiers on vegetables:** "roasted zucchini" and
+    "roasted red onion" miss because the selector treats the raw entry as a
+    different food. Consider mapping dry-heat vegetables with no added fat to
+    the raw entry, scaled for water loss, or to a cooked entry where USDA has
+    one.
+  - **Specific varieties:** kalamata olives, cooked farro. A stand-in table
+    like the whole-grain bread fallback (`BREAD_STAND_IN` in
+    `tracker/src/fdc.ts`) would cover these, with the substitution named in
+    the description.
+
 ---
 
 ## Next step
