@@ -2,6 +2,23 @@
   "repoUrl": "https://github.com/enalbenerraw/healthy-cooking",
   "days": [
     {
+      "date": "2026-12-13",
+      "entries": [
+        {
+          "hash": "b22546f",
+          "subject": "Add app privacy and support pages and App Store listing drafts"
+        },
+        {
+          "hash": "9e05a8f",
+          "subject": "Show the phone log in the widget via an App Group, bump to 1.0.0"
+        },
+        {
+          "hash": "4269f0d",
+          "subject": "Refuse new installs above Apple's App Attest risk metric"
+        }
+      ]
+    },
+    {
       "date": "2026-12-10",
       "entries": [
         {
