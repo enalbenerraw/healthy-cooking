@@ -227,3 +227,30 @@ non-goal. Menus deliberately revisit that: targets here are a *nutritional
 accuracy check on a menu*, computed from your own stats against published DRI
 references — not generalized coaching advice. Recorded in PROJECT.md's
 decisions log.
+
+## Backfilling nutrition (`pnpm menu:nutrition`)
+
+Hand-authored menus start with blank macros. `pnpm menu:nutrition <slug>`
+fills them from USDA FoodData Central using the tracker's own pipeline
+(`prepareLog` in `tracker/src/log-core.ts`):
+
+- **Library meals** (`recipe:` set) use the recipe's exact ingredient grams.
+- **Planned dishes** go through the meal parser as one adult serving of the
+  title, split into ingredients with estimated portions (the "count only my own
+  plate" framing handles split plates). Claude estimates grams; every nutrient
+  comes from USDA.
+- **Misses** count as 0 and are written to `nutrition_misses:` on the meal.
+  The menu page then shows that meal as a floor (`≥ N kcal`, misses on hover)
+  and flags the day total. Never guessed.
+
+```
+pnpm menu:nutrition 2026-w51-dash-week --dry-run   # show the work, write nothing
+pnpm menu:nutrition 2026-w51-dash-week             # review, then [y/n]
+pnpm menu:nutrition 2026-w51-dash-week --yes       # skip the prompt
+pnpm menu:nutrition 2026-w51-dash-week --force     # recompute filled meals too
+```
+
+Meals already carrying `kcal` are skipped unless `--force`. Meals resolve one
+at a time: resolving a whole week concurrently bursts USDA into 503s. Each run
+re-parses the titles, so portions (and totals) can shift slightly between runs.
+Code: `planner/src/menu-nutrition.ts`.

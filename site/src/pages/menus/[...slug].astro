@@ -30,9 +30,10 @@ type Meal = CollectionEntry<'menus'>['data']['days'][number]['meals'][number];
 // Sum a day's meals. Null nutrition (an FDC miss) contributes 0 but is tallied
 // so a day total is never silently understated — same posture as the tracker.
 function sumDay(meals: Meal[]) {
-  const t = { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, missing: 0 };
+  const t = { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, missing: 0, partial: 0 };
   for (const m of meals) {
     if (m.kcal === null || m.kcal === undefined) t.missing++;
+    else if (m.nutrition_misses?.length) t.partial++;
     t.kcal += m.kcal ?? 0;
     t.protein_g += m.protein_g ?? 0;
     t.carbs_g += m.carbs_g ?? 0;
@@ -99,8 +100,13 @@ function macros(t: { kcal: number; protein_g: number; carbs_g: number; fat_g: nu
                         m.title
                       )}
                     </td>
-                    <td class="meal-macros">
-                      {m.kcal === null || m.kcal === undefined ? '—' : `${Math.round(m.kcal)} kcal`}
+                    <td
+                      class="meal-macros"
+                      title={m.nutrition_misses?.length ? `No USDA match for: ${m.nutrition_misses.join(', ')} (counted as 0)` : undefined}
+                    >
+                      {m.kcal === null || m.kcal === undefined
+                        ? '—'
+                        : `${m.nutrition_misses?.length ? '≥ ' : ''}${Math.round(m.kcal)} kcal`}
                     </td>
                   </tr>
                 ))}
@@ -116,6 +122,9 @@ function macros(t: { kcal: number; protein_g: number; carbs_g: number; fat_g: nu
               )}
               {t.missing > 0 && (
                 <span class="missing"> · ⚠️ {t.missing} item(s) missing nutrition (counted as 0)</span>
+              )}
+              {t.partial > 0 && (
+                <span class="missing"> · {t.partial} meal(s) partly unmatched in USDA, so the total is a floor</span>
               )}
             </p>
           </section>

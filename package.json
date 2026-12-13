@@ -30,6 +30,7 @@
     "discover:test": "pnpm --filter discovery test",
     "menu": "pnpm --filter planner menu",
     "menu:targets": "pnpm --filter planner menu:targets",
+    "menu:nutrition": "pnpm --filter planner menu:nutrition",
     "menu:check": "pnpm --filter planner check",
     "menu:test": "pnpm --filter planner test",
     "serve": "pnpm --filter endpoint serve",

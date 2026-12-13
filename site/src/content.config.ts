@@ -97,6 +97,8 @@ const menuMealSchema = z.object({
   carbs_g: z.number().nullable().optional(),
   fat_g: z.number().nullable().optional(),
   fiber_g: z.number().nullable().optional(),
+  // Foods in the meal with no FDC match (counted as 0): the macros are a floor.
+  nutrition_misses: z.array(z.string()).optional(),
 });
 
 // A published weekly menu. Built (by hand now, by the planner CLI later) from a

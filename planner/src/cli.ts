@@ -10,6 +10,7 @@ import { readRows } from 'tracker/sheets';
 import { createGapFiller } from './discover.js';
 import { buildMenu, upcomingMonday, weekdayLabels, writeMenu } from './emit.js';
 import { gatherFocus } from './focus.js';
+import { fillMenuFile, writeMenuFile } from './menu-nutrition.js';
 import { loadLibrary } from './library.js';
 import { computeMealNutrition } from './nutrition.js';
 import { profile } from './targets.config.js';
@@ -176,6 +177,58 @@ async function runDigest(argv: string[]): Promise<void> {
   console.log(`\n✅ Wrote ${file} (${digest.daysLogged}/7 days logged).`);
 }
 
+/** `pnpm menu:nutrition <slug>`: backfill FDC nutrition into a menu file's
+ * blank meals (see menu-nutrition.ts), show the work, confirm, write. */
+async function runMenuNutrition(argv: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      'dry-run': { type: 'boolean', default: false },
+      yes: { type: 'boolean', default: false },
+      force: { type: 'boolean', default: false },
+    },
+  });
+  const slug = positionals[0]?.replace(/\.md$/, '');
+  if (!slug) throw new Error('Usage: pnpm menu:nutrition <menu-slug> [--dry-run] [--yes] [--force]');
+  const file = join(REPO_ROOT, 'content', 'menus', `${slug}.md`);
+
+  console.log(`🥗 Looking up nutrition for ${slug}...`);
+  const plan = await fillMenuFile(file, { force: values.force });
+  if (plan.results.length === 0) {
+    console.log('Every meal already has nutrition (use --force to recompute).');
+    return;
+  }
+
+  let day = '';
+  for (const r of plan.results) {
+    if (r.day !== day) console.log(`\n${(day = r.day)}`);
+    const t = r.totals;
+    console.log(
+      `  ${r.meal_type.padEnd(9)} ${t.kcal} kcal · ${t.protein_g}P · ${t.carbs_g}C · ${t.fat_g}F · ${t.fiber_g}fiber  ${r.basis === 'recipe' ? '(library recipe)' : ''}`,
+    );
+    console.log(`            ${r.title}`);
+    if (r.basis === 'parsed') {
+      for (const i of r.items) console.log(`              - ${i.name}, ${i.grams} g → ${i.fdc ?? 'NO FDC MATCH'}`);
+    }
+    if (r.misses.length) console.log(`            ⚠ FDC miss (counted as 0): ${r.misses.join(', ')}`);
+  }
+
+  if (values['dry-run']) {
+    console.log('\n(dry run: nothing written)');
+    return;
+  }
+  if (!values.yes) {
+    const answer = (await ask(`\nWrite these numbers to content/menus/${slug}.md? [y/n] `)).toLowerCase();
+    if (answer !== 'y' && answer !== 'yes') {
+      console.log('Nothing written.');
+      return;
+    }
+  }
+  writeMenuFile(file, plan);
+  console.log(`\n✅ Updated ${plan.results.length} meals in content/menus/${slug}.md`);
+}
+
 async function main(): Promise<void> {
   const command = process.argv[2] ?? 'targets';
   switch (command) {
@@ -188,9 +241,12 @@ async function main(): Promise<void> {
     case 'digest':
       await runDigest(process.argv.slice(3));
       break;
+    case 'nutrition':
+      await runMenuNutrition(process.argv.slice(3));
+      break;
     default:
       console.error(
-        `Unknown command: ${command}\nUsage: pnpm menu | pnpm menu:targets | pnpm digest`,
+        `Unknown command: ${command}\nUsage: pnpm menu | pnpm menu:targets | pnpm menu:nutrition <slug> | pnpm digest`,
       );
       process.exit(1);
   }

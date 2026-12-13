@@ -9,6 +9,7 @@
   "scripts": {
     "menu": "tsx src/cli.ts menu",
     "menu:targets": "tsx src/cli.ts targets",
+    "menu:nutrition": "tsx src/cli.ts nutrition",
     "digest": "tsx src/cli.ts digest",
     "check": "tsc --noEmit",
     "test": "tsx --test src/*.test.ts"
