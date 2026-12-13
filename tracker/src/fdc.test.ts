@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseFood, extractNutrients, pickBestMatch } from './fdc.js';
+import { chooseFood, extractNutrients, isBreadQuery, pickBestMatch } from './fdc.js';
 import type { FoodCandidate } from './fdc-select.js';
 
 // Mirrors the FDC search-record shape pickBestMatch reads.
@@ -134,4 +134,13 @@ test('chooseFood passes on the USDA name to retry when the selector says none', 
   const foods = [withId(170845, 'Cheese, mozzarella, whole milk', 300)];
   const choice = await chooseFood('whole milk', foods, async () => ({ fdcId: null, usdaName: 'Milk, whole' }));
   assert.deepEqual(choice, { food: null, decidedBy: 'selector', usdaName: 'Milk, whole' });
+});
+
+test('isBreadQuery recognizes breads and rejects bread-adjacent foods', () => {
+  for (const bread of ['whole-grain sourdough', 'sprouted bread', 'dinner roll', 'whole-grain roll', 'pita', 'toast', 'brioche bun']) {
+    assert.equal(isBreadQuery(bread), true, bread);
+  }
+  for (const other of ['bread crumbs', 'bread pudding', 'french toast', 'bread flour', 'breadfruit', 'spring roll', 'cinnamon roll', 'hollandaise']) {
+    assert.equal(isBreadQuery(other), false, other);
+  }
 });

@@ -286,6 +286,19 @@ export interface LookupOptions {
   useCache?: boolean;
 }
 
+/** The stand-in for a bread USDA has no entry for (user decision 2026-12-13):
+ * whole-grain bread, the closest default for how this household eats bread. */
+export const BREAD_STAND_IN = 'whole-wheat bread';
+
+const BREAD_WORDS =
+  /\b(breads?|sourdough|toast|pita|bagels?|baguettes?|boule|ciabatta|focaccia|flatbreads?|naan|brioche|buns?)\b|\b(dinner|bread|wheat|grain|kaiser|sandwich) rolls?\b/i;
+const NOT_A_BREAD = /crumb|pudding|stuffing|french toast|flour|bread ?fruit/i;
+
+/** Whether a food name is a bread (and not bread crumbs, flour, pudding...). */
+export function isBreadQuery(query: string): boolean {
+  return BREAD_WORDS.test(query) && !NOT_A_BREAD.test(query);
+}
+
 export async function lookupFood(query: string, opts: LookupOptions = {}): Promise<FdcFood | null> {
   const apiKey = requireEnv('FDC_API_KEY');
   const select = opts.select ?? haikuSelect;
@@ -336,5 +349,14 @@ export async function lookupFood(query: string, opts: LookupOptions = {}): Promi
     : null;
   const settled = foods.length === 0 || (decidedBy === 'selector' && result !== null);
   if (settled && useCache) await setCacheEntry(CACHE_NAME, cacheKey, result);
+
+  // A bread USDA doesn't carry ("whole-grain sourdough") logs as whole-grain
+  // bread rather than a miss. The description names the stand-in, so the
+  // substitution is visible in every row; it is not cached under the original
+  // query, so a later direct USDA match still wins.
+  if (result === null && isBreadQuery(query) && cacheKey !== BREAD_STAND_IN) {
+    const standIn = await lookupFood(BREAD_STAND_IN, opts);
+    if (standIn) return { ...standIn, description: `${standIn.description} (stand-in for "${query}")` };
+  }
   return result;
 }

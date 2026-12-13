@@ -298,6 +298,11 @@ the body). Everything writes `published: false`. See `docs/discovery.md`
   ingredient) gets the raw/dry entry, which matches recipe amounts.
   Meal items and recipe ingredients are looked up concurrently;
   cache writes go through `setCacheEntry` (queued, atomic).
+  **Bread stand-in (user decision 2026-12-13):** a bread USDA has no
+  match for (`isBreadQuery`) logs as whole-wheat bread (`BREAD_STAND_IN`)
+  instead of a miss, with `(stand-in for "...")` appended to the FDC
+  description so the swap stays visible. It's the one sanctioned exception
+  to the null-on-miss rule; don't extend it without asking.
 
 ## Repo layout (planned — see PROJECT.md §5 for the full tree)
 
