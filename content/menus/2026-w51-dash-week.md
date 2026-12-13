@@ -165,16 +165,15 @@ days:
         fiber_g: 17.4
       - meal_type: dinner
         title: "Split sheet pan: cod for me, shrimp for my wife, roasted with zucchini, red onion, cherry tomatoes, rinsed kalamata olives, and rosemary over whole-wheat couscous"
-        kcal: 295
-        protein_g: 39.8
-        carbs_g: 31.5
-        fat_g: 0.7
-        fiber_g: 2
+        kcal: 355
+        protein_g: 41.7
+        carbs_g: 43.6
+        fat_g: 1.7
+        fiber_g: 5.6
         nutrition_misses:
           - roasted zucchini
           - roasted red onion
-          - roasted cherry tomatoes
-          - rinsed kalamata olives
+          - kalamata olives
       - meal_type: snack
         title: "1 pear and 1 oz (about 24) unsalted raw almonds"
         kcal: 249
