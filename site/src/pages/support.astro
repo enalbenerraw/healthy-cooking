@@ -1,5 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/app.css';
+
+// Turnstile site key (public by design). Dev uses Cloudflare's always-pass
+// test key so the form works under `pnpm dev`; the matching test secret goes
+// in site/.dev.vars as TURNSTILE_SECRET.
+const TURNSTILE_SITE_KEY = import.meta.env.DEV
+  ? '1x00000000000000000000AA'
+  : '0x4AAAAAAGtqZCVASHVD-JAu';
 ---
 
 <BaseLayout
@@ -54,9 +62,43 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     diet. Set your own with your doctor or a registered dietitian.
   </p>
 
-  <h2>Contact</h2>
+  <h2 id="contact">Contact</h2>
   <p>
-    Email <a href="mailto:blane@blanewarrene.com">blane@blanewarrene.com</a>.
+    Send a question, a bug, or a data request and it comes straight to me.
     The app is open source: <a href="https://github.com/enalbenerraw/healthy-cooking">github.com/enalbenerraw/healthy-cooking</a>.
   </p>
+
+  <p class="app-success" data-status="sent" hidden>Thanks, your message is on its way. I'll reply to the email you gave.</p>
+  <p class="app-error" data-status="invalid" hidden>Please fill in every field with a valid email address, then send again.</p>
+  <p class="app-error" data-status="verify" hidden>The spam check didn't pass. Please try again.</p>
+  <p class="app-error" data-status="failed" hidden>Your message couldn't be sent just now. Please try again in a few minutes.</p>
+
+  <form class="app-form" method="post" action="/api/support">
+    <div class="row">
+      <label>Name <input type="text" name="name" required maxlength="100" autocomplete="name" /></label>
+      <label>Email <input type="email" name="email" required maxlength="254" autocomplete="email" /></label>
+    </div>
+    <label>
+      Topic
+      <select name="topic" required>
+        <option>App help</option>
+        <option>Data and privacy</option>
+        <option>Bug report</option>
+        <option>Something else</option>
+      </select>
+    </label>
+    <label>Message <textarea name="message" required maxlength="5000" rows="6"></textarea></label>
+    <label style="position:absolute;left:-9999px" aria-hidden="true">
+      Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" />
+    </label>
+    <div class="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY}></div>
+    <div class="app-actions"><button class="app-button" type="submit">Send message</button></div>
+  </form>
+
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script is:inline>
+    const status = new URLSearchParams(location.search).get('status');
+    const note = status && document.querySelector(`[data-status="${CSS.escape(status)}"]`);
+    if (note) note.hidden = false;
+  </script>
 </BaseLayout>

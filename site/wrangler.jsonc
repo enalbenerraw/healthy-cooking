@@ -10,6 +10,14 @@
     "global_fetch_strictly_public",
     "nodejs_compat"
   ],
+  // Support form (src/pages/api/support.ts) mails each submission through
+  // Cloudflare Email Service. TURNSTILE_SECRET is a Worker secret
+  // (`wrangler secret put TURNSTILE_SECRET`), never committed.
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": {
+    "SUPPORT_TO": "blane@blanewarrene.com",
+    "SUPPORT_FROM": "support@thedigitalwell.com"
+  },
   "assets": {
     "binding": "ASSETS",
     "directory": "dist"

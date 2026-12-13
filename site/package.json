@@ -9,7 +9,7 @@
     "preview": "npm run build && wrangler dev",
     "check": "astro check",
     "deploy": "npm run build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types --include-runtime=false"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.7",

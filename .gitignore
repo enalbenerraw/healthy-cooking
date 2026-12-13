@@ -55,3 +55,6 @@ docs/executive-summary-designed.pdf
 
 # Codex local config
 .codex/
+
+# Wrangler local secrets
+.dev.vars*

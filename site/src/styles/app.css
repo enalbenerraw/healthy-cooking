@@ -104,6 +104,7 @@
 }
 
 .app-form input[type='text'],
+.app-form input[type='email'],
 .app-form input[type='password'],
 .app-form input[type='number'],
 .app-form textarea,
