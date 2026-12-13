@@ -1,3 +1,4 @@
 PUBLIC_PARSE_TOKEN=local-public
 CHALLENGE_SECRET=local-challenge-secret
 UPSTREAM_URL=http://localhost:8787
+APPLE_DEVICECHECK_KEY=

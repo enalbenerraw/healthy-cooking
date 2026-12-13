@@ -113,6 +113,10 @@ export interface AttestationInput {
 export interface AttestedKey {
   publicKey: Uint8Array;
   receipt: Uint8Array;
+  /** The credential certificate (DER), which a fraud receipt's field 3 must match. */
+  credential: Uint8Array;
+  /** Attested in Apple's development environment (only when allowed). */
+  development: boolean;
 }
 
 /** Turn any throw from attacker-supplied bytes into an AttestError (a 401, not a 500). */
@@ -171,7 +175,7 @@ async function attestationSteps(input: AttestationInput): Promise<AttestedKey> {
   if (!prod && !(dev && input.allowDevelopment)) fail('attestation: environment not allowed');
   if (!equal(auth.credentialId!, input.keyId)) fail('attestation: credential id mismatch');
 
-  return { publicKey: point, receipt: bytesOf(obj.attStmt?.receipt, 'receipt') };
+  return { publicKey: point, receipt: bytesOf(obj.attStmt?.receipt, 'receipt'), credential: new Uint8Array(credential!.rawData), development: dev };
 }
 
 // --- assertion ---------------------------------------------------------------

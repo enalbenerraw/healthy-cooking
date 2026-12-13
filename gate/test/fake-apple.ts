@@ -112,7 +112,7 @@ export async function attestation(apple: FakeApple, device: Device, challenge: s
 }
 
 /** Raw r || s to the DER form Apple sends. */
-function rawToDer(raw: Uint8Array): Uint8Array {
+export function rawToDer(raw: Uint8Array): Uint8Array {
   const int = (n: Uint8Array) => {
     let i = 0;
     while (i < n.length - 1 && n[i] === 0) i++;

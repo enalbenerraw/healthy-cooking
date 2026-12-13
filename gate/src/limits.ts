@@ -19,26 +19,33 @@ export class DeviceGate extends DurableObject<Env> {
           public_key BLOB NOT NULL,
           receipt BLOB NOT NULL,
           counter INTEGER NOT NULL,
-          registered_at INTEGER NOT NULL
+          registered_at INTEGER NOT NULL,
+          risk_metric INTEGER
         );
         CREATE TABLE IF NOT EXISTS parses (at INTEGER NOT NULL);
       `);
+      // Keys registered before the fraud check have no risk_metric column.
+      const columns = this.ctx.storage.sql.exec<{ name: string }>('PRAGMA table_info(device)').toArray();
+      if (!columns.some((c) => c.name === 'risk_metric')) {
+        this.ctx.storage.sql.exec('ALTER TABLE device ADD COLUMN risk_metric INTEGER');
+      }
     });
   }
 
   /**
    * Store the attested key. False when this key already registered. The
-   * receipt is kept because Apple issues it only at attestation, and it is
-   * what a later fraud-metric check would need.
+   * receipt is the latest from Apple (exchanged when the fraud check ran),
+   * kept for a later re-check; `riskMetric` is null when the check couldn't run.
    */
-  register(publicKey: Uint8Array, receipt: Uint8Array, now: number): boolean {
+  register(publicKey: Uint8Array, receipt: Uint8Array, riskMetric: number | null, now: number): boolean {
     const sql = this.ctx.storage.sql;
     if (sql.exec('SELECT 1 FROM device').toArray().length) return false;
     sql.exec(
-      'INSERT INTO device (id, public_key, receipt, counter, registered_at) VALUES (1, ?, ?, 0, ?)',
+      'INSERT INTO device (id, public_key, receipt, counter, registered_at, risk_metric) VALUES (1, ?, ?, 0, ?, ?)',
       publicKey,
       receipt,
       now,
+      riskMetric,
     );
     return true;
   }

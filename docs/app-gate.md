@@ -83,10 +83,17 @@ Before any Durable Object is touched, the Worker rejects a body over 2 KB, malfo
 
 ## Not in v1
 
-- Checking Apple's fraud-metric receipt. The receipt is stored at registration (Apple issues it only then), so the check can be added later without re-attesting everyone.
 - Accounts or cross-device limits. The app has none by design.
 
 ## Before App Store release
 
 - ~~Real-device fixture.~~ Done 2026-12-10: `gate/test/fixtures/real-device.json` (an iPhone 17 Pro Max, production environment, never registered) verifies against the real Apple root in `gate/test/real-device.test.ts`.
-- **Key accumulation.** Keys never expire, so one person reinstalling 20 times a day for 3 days holds 60 keys, which is 360 parses a day, above the 300 global cap; the same person can also use up the 20 new installs a day. Spend stays capped; availability for everyone else does not. A young-key budget only delays this a week, so the fix is Apple's fraud-metric check on the stored receipt (it counts keys per physical device), which needs a DeviceCheck key from the developer account.
+- **Key accumulation.** Keys never expire, so one person reinstalling 20 times a day for 3 days holds 60 keys, which is 360 parses a day, above the 300 global cap; the same person can also use up the 20 new installs a day. Spend stays capped; availability for everyone else does not. A young-key budget only delays this a week, so the fix is Apple's fraud-metric check on the stored receipt (it counts keys per physical device), which needs a DeviceCheck key from the developer account. Done 2026-12-12, see "Fraud risk check" below.
+
+## Fraud risk check
+
+On a new install, after the attestation verifies, the gate exchanges Apple's attestation receipt at `data.appattest.apple.com/v1/attestationData` (ES256 JWT from the DeviceCheck key `APPLE_DEVICECHECK_KEY_ID`, private key in the secret `APPLE_DEVICECHECK_KEY`). `gate/src/receipt.ts` verifies the returned receipt (CMS signature chained to Apple Root CA G3, app ID, same credential, created within 5 minutes) and reads the risk metric: Apple's count of attested keys on that physical device over about 30 days. Above `RISK_METRIC_MAX` (10) the install gets a 403 and is not registered; otherwise the exchanged receipt and metric are stored with the key.
+
+- **Fails open.** If Apple is unreachable, refuses the exchange, or returns a receipt that fails verification, the gate logs a warning and registers the key with no metric. The daily caps still bound spend.
+- **Verified live 2026-12-12:** the real-device fixture's receipt exchanged for a verified RECEIPT with risk metric 5.
+- **CPU:** a cold install (attestation plus receipt verification) measures about 52 ms under Node, so `limits.cpu_ms` is 200. The exchange's network wait is not CPU time.

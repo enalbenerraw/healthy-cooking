@@ -20,7 +20,7 @@ afterEach(() => vi.restoreAllMocks());
 /** A device already through attestation (registered directly in its Durable Object). */
 async function registered(): Promise<Device> {
   const device = await newDevice();
-  expect(await env.DEVICE.getByName(hex(device.keyId)).register(device.point, new Uint8Array([1]), Date.now())).toBe(true);
+  expect(await env.DEVICE.getByName(hex(device.keyId)).register(device.point, new Uint8Array([1]), null, Date.now())).toBe(true);
   return device;
 }
 

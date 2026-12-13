@@ -1,10 +1,11 @@
 // The App Store app's front door (docs/app-gate.md). A request reaches Cloud
 // Run's /public/prepare only from an attested copy of the app on a device
 // under its daily cap, while the whole app is under its daily total.
-import { APPLE_APP_ATTESTATION_ROOT_CA } from './apple-root';
+import { APPLE_APP_ATTESTATION_ROOT_CA, APPLE_ROOT_CA_G3 } from './apple-root';
 import { AttestError, type AttestedKey, verifyAssertion, verifyAttestation } from './appattest';
 import { canonicalKeyId, concat, fromBase64 } from './bytes';
 import { checkChallenge, issueChallenge } from './challenge';
+import { checkExchanged, exchangeReceipt, verifyReceipt } from './receipt';
 
 export { DeviceGate, GlobalGate } from './limits';
 
@@ -82,14 +83,48 @@ async function attest(request: Request, env: Env, now: number): Promise<Response
 
   const device = env.DEVICE.getByName(key.id);
   if (await device.isRegistered()) return json(409, { error: 'Key already registered' });
+  const risk = await assessRisk(attested, env, now);
+  if (risk.metric !== null && risk.metric > Number(env.RISK_METRIC_MAX)) {
+    console.warn(`attest refused: risk metric ${risk.metric}`);
+    return json(403, { error: 'This device has set up the app too many times recently' });
+  }
   // Counted per key: concurrent copies of one attestation take one place.
   if (!(await env.GLOBAL.getByName('global').reserveAttest(key.id, utcDay(now), Number(env.ATTESTS_PER_DAY)))) {
     return json(503, { error: 'New installs are paused for today' });
   }
-  if (!(await device.register(attested.publicKey, attested.receipt, now))) {
+  if (!(await device.register(attested.publicKey, risk.receipt, risk.metric, now))) {
     return json(409, { error: 'Key already registered' });
   }
   return new Response(null, { status: 204 });
+}
+
+/**
+ * Apple's fraud risk metric for this install. Fails open (metric null, the
+ * attestation's own receipt kept) when it can't be had: no DeviceCheck key
+ * configured, Apple unreachable or refusing, or a receipt that doesn't check
+ * out. A client can't cause any of those, and real users shouldn't be blocked
+ * by them; the daily install cap and per-IP limit still apply.
+ */
+async function assessRisk(attested: AttestedKey, env: Env, now: number): Promise<{ metric: number | null; receipt: Uint8Array }> {
+  const unassessed = (why: string) => {
+    console.warn(`risk metric unavailable: ${why}`);
+    return { metric: null, receipt: attested.receipt };
+  };
+  if (!env.APPLE_DEVICECHECK_KEY || !env.APPLE_DEVICECHECK_KEY_ID) return unassessed('no DeviceCheck key configured');
+  const exchange = await exchangeReceipt(attested.receipt, {
+    keyPem: env.APPLE_DEVICECHECK_KEY,
+    keyId: env.APPLE_DEVICECHECK_KEY_ID,
+    teamId: env.APP_ID.split('.')[0]!,
+    development: attested.development,
+  }, new Date(now));
+  if (!exchange.ok) return unassessed(`Apple returned ${exchange.status}: ${exchange.reason}`);
+  try {
+    const receipt = await verifyReceipt(exchange.receipt, { rootPem: APPLE_ROOT_CA_G3, appId: env.APP_ID, now: new Date(now) });
+    checkExchanged(receipt, attested.credential, new Date(now));
+    return { metric: receipt.riskMetric!, receipt: exchange.receipt };
+  } catch (err) {
+    return unassessed(err instanceof Error ? err.message : String(err));
+  }
 }
 
 async function parse(request: Request, env: Env, now: number): Promise<Response> {

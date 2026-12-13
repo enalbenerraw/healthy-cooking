@@ -1,15 +1,17 @@
 // The App Store app's gate. Design and checks: docs/app-gate.md.
 // Secrets (wrangler secret put): PUBLIC_PARSE_TOKEN, CHALLENGE_SECRET,
-// UPSTREAM_URL (the Cloud Run service URL, kept out of this public repo).
+// UPSTREAM_URL (the Cloud Run service URL, kept out of this public repo),
+// APPLE_DEVICECHECK_KEY (the DeviceCheck .p8 file's contents).
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
   "name": "healthy-cooking-gate",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
-  // Workers Paid. A cold attest verification measured 14 to 38 ms, over the
-  // Free plan's 10 ms; 100 ms leaves room while capping any one request.
-  "limits": { "cpu_ms": 100 },
+  // Workers Paid. A cold install (attestation plus fraud receipt check)
+  // measures about 50 ms, over the Free plan's 10 ms; 200 ms leaves room while
+  // still capping any one request.
+  "limits": { "cpu_ms": 200 },
   "routes": [{ "pattern": "api.thedigitalwell.com", "custom_domain": true }],
   "vars": {
     "APP_ID": "JHM67A2Q8N.com.thedigitalwell.HealthyCooking",
@@ -19,7 +21,13 @@
     "ALLOW_DEVELOPMENT": "false",
     "PARSES_PER_KEY": "6",
     "PARSES_PER_DAY": "300",
-    "ATTESTS_PER_DAY": "20"
+    "ATTESTS_PER_DAY": "20",
+    // Refuse a new install when Apple's fraud risk metric (keys this app
+    // attested on the device in 30 days) is above this.
+    "RISK_METRIC_MAX": "10",
+    // DeviceCheck key id (not secret); the key itself is the
+    // APPLE_DEVICECHECK_KEY secret. Empty skips the fraud check.
+    "APPLE_DEVICECHECK_KEY_ID": "M275XNNKLK"
   },
   "durable_objects": {
     "bindings": [
